@@ -372,26 +372,54 @@ export default function App() {
   if (!isLoggedIn) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#0b1b36] via-[#122b54] to-[#0f3460] flex items-center justify-center p-4">
-        <div className="w-full max-w-5xl grid md:grid-cols-12 bg-white rounded-3xl shadow-2xl overflow-hidden">
+        <div className="w-full max-w-5xl grid md:grid-cols-12 bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/20">
           <div className="md:col-span-7 bg-gradient-to-br from-[#0f2952] to-[#1d4ed8] text-white p-8 md:p-10 flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl font-bold">ビ</div>
+                <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center text-2xl font-bold border border-white/20">
+                  ビ
+                </div>
                 <div>
-                  <h1 className="text-2xl md:text-3xl font-extrabold">ビジョイ日本語ラボ</h1>
+                  <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">ビジョイ日本語ラボ</h1>
                   <p className="text-blue-200 text-sm">Bijoy Nihongo Lab • জাপানি লার্নিং প্ল্যাটফর্ম</p>
                 </div>
               </div>
-              <div className="bg-white/10 rounded-2xl p-6 space-y-3 text-sm">
-                <h2 className="text-lg font-bold text-amber-300">স্বাগতম!</h2>
-                <p className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-300" /> Irodori ৭২টি লেসন ও পার্ট-বাই-পার্ট কাঞ্জি</p>
-                <p className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-300" /> অডিও ফ্ল্যাশকার্ড ও স্পিকিং প্র্যাকটিস</p>
-                <p className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-300" /> স্মার্ট কুইজ ও ভুলের রিভিউ বক্স</p>
+
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/15 space-y-4">
+                <h2 className="text-lg font-bold text-amber-300">
+                  ビジョイ日本語ラボ (Bijoy Nihongo Lab)-এ স্বাগতম!
+                </h2>
+                <p className="text-sm text-blue-100 font-medium">
+                  এই ওয়েবসাইটে একাউন্ট খুললে আপনি যা যা পাবেন:
+                </p>
+                <ul className="space-y-3 text-sm leading-relaxed text-white/95">
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" />
+                    <span><strong>Irodori ভিত্তিক ৪টি লেভেল:</strong> Starter (A1) থেকে Pre-Intermediate (A2/B1) পর্যন্ত প্রতিটি লেভেলের ১ থেকে ১৮টি করে মোট ৭২টি লেসন।</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" />
+                    <span><strong>পার্ট-বাই-পার্ট কাঞ্জি:</strong> প্রতিটি লেসনের সাথে আলাদা কাঞ্জি শেখার সুবিধা।</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" />
+                    <span><strong>অডিও ও ফ্ল্যাশকার্ড:</strong> প্রতিটি শব্দের জাপানি উচ্চারণ ও ইন্টারঅ্যাক্টিভ কার্ড।</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" />
+                    <span><strong>স্মার্ট কুইজ ও ভুলের তালিকা:</strong> কুইজে না পারা বা ভুল করা প্রশ্নগুলো আলাদাভাবে রিভিউ করার সুবিধা।</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" />
+                    <span><strong>পার্সোনাল প্রগ্রেস ট্র্যাকার:</strong> প্রতিদিনের অনুশীলন ও গড় স্কোর দেখার ড্যাশবোর্ড।</span>
+                  </li>
+                </ul>
               </div>
             </div>
-            <div className="mt-6 flex items-center gap-2 text-xs text-blue-200">
+
+            <div className="mt-6 flex items-center gap-2 text-xs text-blue-200/90">
               <Lock className="w-4 h-4 text-amber-300" />
-              <span>এডমিন অনুমোদনের পর সকল লেসন উন্মুক্ত হবে।</span>
+              <span>নিরাপত্তা নীতি: এখানে কোনো ফ্রি বা ডেমো কনটেন্ট নেই। এডমিন অনুমোদনের পর সকল লেসন উন্মুক্ত হবে।</span>
             </div>
           </div>
 
@@ -399,17 +427,24 @@ export default function App() {
             <div className="flex bg-slate-200/80 p-1 rounded-xl mb-6">
               <button
                 onClick={() => { setAuthMode('login'); setAuthError(''); }}
-                className={`flex-1 py-2.5 text-sm font-bold rounded-lg ${authMode === 'login' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}
+                className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition cursor-pointer ${authMode === 'login' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
               >
-                লগইন
+                লগইন করুন
               </button>
               <button
                 onClick={() => { setAuthMode('register'); setAuthError(''); }}
-                className={`flex-1 py-2.5 text-sm font-bold rounded-lg ${authMode === 'register' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}
+                className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition cursor-pointer ${authMode === 'register' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
               >
-                রেজিস্ট্রেশন
+                নতুন একাউন্ট খুলুন
               </button>
             </div>
+
+            <h3 className="text-xl font-bold text-slate-800 mb-1">
+              {authMode === 'login' ? 'আপনার একাউন্টে প্রবেশ করুন' : 'নতুন একাউন্ট খুলুন (রেজিস্ট্রেশন)'}
+            </h3>
+            <p className="text-xs text-slate-500 mb-5">
+              {authMode === 'login' ? 'ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন' : 'এডমিন অনুমোদনের পর সব ৭২টি লেসন ও কনভারসেশন দেখতে পাবেন'}
+            </p>
 
             {authError && (
               <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
@@ -418,40 +453,59 @@ export default function App() {
               </div>
             )}
 
-            <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+            <form onSubmit={handleAuthSubmit} className="space-y-4">
               {authMode === 'register' && (
-                <input
-                  type="text"
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  placeholder="পূর্ণ নাম"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
-                />
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">পূর্ণ নাম</label>
+                  <input
+                    type="text"
+                    value={formName}
+                    onChange={(e) => setFormName(e.target.value)}
+                    placeholder="যেমন: মো: বিজয় হোসেন"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                  />
+                </div>
               )}
-              <input
-                type="email"
-                value={formEmail}
-                onChange={(e) => setFormEmail(e.target.value)}
-                placeholder="ইমেইল / জিমেইল"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
-              />
-              <input
-                type="password"
-                value={formPassword}
-                onChange={(e) => setFormPassword(e.target.value)}
-                placeholder="পাসওয়ার্ড"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
-              />
-              {authMode === 'register' && (
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">ইমেইল / জিমেইল</label>
+                <input
+                  type="email"
+                  value={formEmail}
+                  onChange={(e) => setFormEmail(e.target.value)}
+                  placeholder="example@gmail.com"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">পাসওয়ার্ড</label>
                 <input
                   type="password"
-                  value={formConfirmPassword}
-                  onChange={(e) => setFormConfirmPassword(e.target.value)}
-                  placeholder="পাসওয়ার্ড নিশ্চিত করুন"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
+                  value={formPassword}
+                  onChange={(e) => setFormPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                 />
+              </div>
+
+              {authMode === 'register' && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">পাসওয়ার্ড নিশ্চিত করুন</label>
+                  <input
+                    type="password"
+                    value={formConfirmPassword}
+                    onChange={(e) => setFormConfirmPassword(e.target.value)}
+                    placeholder="পাসওয়ার্ডটি আবার লিখুন"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                  />
+                </div>
               )}
-              <button type="submit" className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-600/25 transition cursor-pointer"
+              >
                 {authMode === 'login' ? 'লগইন করুন' : 'নতুন একাউন্ট তৈরি করুন'}
               </button>
             </form>
@@ -851,11 +905,34 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
   const [isRecording, setIsRecording] = useState(false);
   const [evalResult, setEvalResult] = useState(null);
   const [showBuilder, setShowBuilder] = useState(false);
-  const [newChapter, setNewChapter] = useState('আমার নিজের বাক্য');
+  const [newChapter, setNewChapter] = useState('১। প্রাথমিক পরিচয় দেওয়া');
   const [newJp, setNewJp] = useState('');
   const [newBn, setNewBn] = useState('');
+  const [openChapters, setOpenChapters] = useState({});
   const recognitionRef = useRef(null);
+
+  const groupedChapters = useMemo(() => {
+    const map = new Map();
+    conversations.forEach((item, idx) => {
+      const chap = item.chapter || 'সাধারণ কথোপকথন';
+      if (!map.has(chap)) map.set(chap, []);
+      map.get(chap).push({ item, idx });
+    });
+    return Array.from(map.entries());
+  }, [conversations]);
+
   const currentItem = conversations[selectedIdx];
+  const currentChapterItems = useMemo(() => {
+    if (!currentItem) return [];
+    const chap = currentItem.chapter || 'সাধারণ কথোপকথন';
+    return conversations.filter((c) => (c.chapter || 'সাধারণ কথোপকথন') === chap);
+  }, [conversations, currentItem]);
+
+  const posInChapter = useMemo(() => {
+    if (!currentItem || currentChapterItems.length === 0) return 0;
+    const idx = currentChapterItems.findIndex((c) => c.id === currentItem.id);
+    return idx >= 0 ? idx : 0;
+  }, [currentItem, currentChapterItems]);
 
   const handleToggleMic = () => {
     if (isRecording) {
@@ -869,14 +946,29 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
     rec.lang = 'ja-JP';
     recognitionRef.current = rec;
     setIsRecording(true);
+    setEvalResult(null);
     rec.onresult = async (e) => {
       const spoken = e.results[0][0].transcript;
       const score = calculateSimilarity(currentItem?.japanese || '', spoken);
-      setEvalResult({ score, spoken });
+      const feedback =
+        score >= 85
+          ? 'চমৎকার উচ্চারণ! একদম স্পষ্টভাবে জাপানি বাক্যটি বলেছেন।'
+          : score >= 60
+          ? 'ভালো চেষ্টা! আরেকটু ধীরে ও স্পষ্টভাবে উচ্চারণ করুন।'
+          : 'আদর্শ উত্তর শুনে আবার চেষ্টা করুন।';
+      setEvalResult({ score, spoken, feedback });
       await updateUserDoc({
         totalAttempts: (user?.totalAttempts || 0) + 1,
-        todayPractice: (user?.todayPractice || 0) + 1
+        todayPractice: (user?.todayPractice || 0) + 1,
+        recentPractice: [
+          ...(user?.recentPractice || []),
+          { title: currentItem?.bengali || 'কনভারসেশন', score: `${score}/100`, date: new Date().toLocaleTimeString('bn-BD') }
+        ]
       });
+    };
+    rec.onerror = () => {
+      setIsRecording(false);
+      notify('ভয়েস শোনা যায়নি, আবার চেষ্টা করুন', 'error');
     };
     rec.onend = () => setIsRecording(false);
     rec.start();
@@ -886,7 +978,7 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
     e.preventDefault();
     if (!newJp.trim() || !newBn.trim()) return;
     await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), {
-      chapter: newChapter.trim() || 'আমার নিজের বাক্য',
+      chapter: newChapter.trim() || '১। প্রাথমিক পরিচয় দেওয়া',
       japanese: newJp.trim(),
       bengali: newBn.trim(),
       audioUrl: '',
@@ -908,7 +1000,7 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
         </div>
         <button
           onClick={() => setShowBuilder(!showBuilder)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold cursor-pointer"
         >
           <MessageSquarePlus className="w-4 h-4" /> নতুন বাক্য তৈরি করুন
         </button>
@@ -923,55 +1015,178 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
         </form>
       )}
 
-      <div className="grid lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-3 bg-white rounded-3xl p-4 border border-slate-200 max-h-[560px] overflow-y-auto space-y-2">
-          <h3 className="font-extrabold text-sm text-slate-800 px-2 pb-2 border-b">চ্যাপ্টার ও পাঠসমূহ</h3>
-          {conversations.length === 0 ? (
-            <p className="text-xs text-slate-400 p-3 text-center">কোনো কনভারসেশন নেই।</p>
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
+        {/* Left Column: Chapters & Sentences Accordion */}
+        <div className="lg:col-span-3 bg-white rounded-3xl p-4 border border-slate-200 shadow-sm max-h-[680px] overflow-y-auto space-y-3">
+          <div className="flex items-center justify-between px-1 pb-2 border-b">
+            <h3 className="font-extrabold text-sm text-slate-800">চ্যাপ্টার ও পাঠসমূহ</h3>
+            <span className="text-[11px] font-bold text-blue-600">{conversations.length} টি</span>
+          </div>
+
+          {groupedChapters.length === 0 ? (
+            <p className="text-xs text-slate-400 p-4 text-center">কোনো কনভারসেশন নেই।</p>
           ) : (
-            conversations.map((item, idx) => (
-              <button
-                key={item.id}
-                onClick={() => { setSelectedIdx(idx); setEvalResult(null); }}
-                className={`w-full text-left p-3 rounded-2xl text-xs font-semibold ${selectedIdx === idx ? 'bg-blue-600 text-white' : 'bg-slate-50'}`}
-              >
-                <div className="opacity-75 text-[10px] mb-0.5">{item.chapter}</div>
-                <div className="line-clamp-2">{item.bengali}</div>
-              </button>
-            ))
+            groupedChapters.map(([chap, entries], cIdx) => {
+              const isCurrentChap = currentItem && (currentItem.chapter || 'সাধারণ কথোপকথন') === chap;
+              const isExpanded = openChapters[chap] ?? (isCurrentChap || cIdx === 0);
+              return (
+                <div key={chap} className="rounded-2xl border border-slate-200/90 overflow-hidden bg-slate-50/50">
+                  <button
+                    type="button"
+                    onClick={() => setOpenChapters((prev) => ({ ...prev, [chap]: !isExpanded }))}
+                    className="w-full px-3.5 py-3 flex items-center justify-between text-left bg-white hover:bg-blue-50/40 transition cursor-pointer"
+                  >
+                    <div className="pr-2">
+                      <div className="text-xs font-extrabold text-slate-800 leading-snug">{chap}</div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">0/{entries.length}</div>
+                    </div>
+                    <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition ${isExpanded ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {isExpanded && (
+                    <div className="p-2 space-y-1.5 bg-slate-50/80 border-t border-slate-100">
+                      {entries.map(({ item, idx }, i) => {
+                        const active = idx === selectedIdx;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => { setSelectedIdx(idx); setEvalResult(null); }}
+                            className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                              active
+                                ? 'bg-blue-600 text-white shadow-sm'
+                                : 'bg-white hover:bg-blue-50 text-slate-700 border border-slate-200/60'
+                            }`}
+                          >
+                            {i + 1}। {item.bengali}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
 
-        <div className="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200 space-y-5 text-center">
+        {/* Middle Column: Structured Studio Card */}
+        <div className="lg:col-span-6 bg-white rounded-3xl p-6 md:p-7 border border-slate-200 shadow-sm space-y-6">
           {currentItem ? (
             <>
-              <div className="text-2xl font-extrabold">{currentItem.japanese}</div>
-              <div className="text-sm text-emerald-700 font-bold">{currentItem.bengali}</div>
-              <div className="flex justify-center gap-3">
-                <button onClick={() => playAudio(currentItem.japanese, currentItem.audioUrl)} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">শুনুন</button>
-                <button onClick={handleToggleMic} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold flex items-center gap-2">
-                  {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />} বলুন
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-blue-600 mb-1">শিখি • শুনুন এবং বলুন</div>
+                  <h3 className="text-2xl font-extrabold text-slate-900">{currentItem.chapter || 'কথোপকথন'}</h3>
+                  <div className="text-xs font-semibold text-slate-500 mt-1">
+                    পাঠ {posInChapter + 1} / {currentChapterItems.length || conversations.length}
+                  </div>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold shrink-0">
+                  মডিউল {selectedIdx + 1}
+                </span>
+              </div>
+
+              {/* Ideal Answer Box */}
+              <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-emerald-700">আদর্শ উত্তর (কান দিয়ে শুনে শিখুন)</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => playAudio(currentItem.japanese, currentItem.audioUrl, 1.0)}
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" /> উত্তর শুনুন
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => playAudio(currentItem.japanese, currentItem.audioUrl, 0.78)}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer"
+                    >
+                      ধীরে (০.৮x)
+                    </button>
+                  </div>
+                </div>
+                <div className="text-xs font-bold text-emerald-800">উত্তরের বাংলা অর্থ ও জাপানি বাক্য:</div>
+                <div className="text-xl md:text-2xl font-extrabold text-slate-900">{currentItem.bengali}</div>
+                <div className="text-sm font-bold text-slate-700">{currentItem.japanese}</div>
+                <p className="text-[11px] text-emerald-800/80">
+                  অডিওটি বারবার শুনে হুবহু আসল জাপানি সুর ও উচ্চারণ নকল করে বলুন।
+                </p>
+              </div>
+
+              {/* Big Red Mic Stage */}
+              <div className="border border-slate-200 rounded-2xl p-7 text-center space-y-4 bg-slate-50/60">
+                <p className="text-sm font-extrabold text-slate-800">
+                  {isRecording ? 'শুনছি... এখন জাপানিতে বলুন' : 'এবার জাপানি কথাটি বলুন।'}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleToggleMic}
+                  className={`w-24 h-24 rounded-full mx-auto flex items-center justify-center shadow-xl transition cursor-pointer ${
+                    isRecording ? 'bg-red-600 animate-pulse ring-8 ring-red-200' : 'bg-rose-500 hover:bg-rose-600'
+                  } text-white`}
+                >
+                  {isRecording ? <MicOff className="w-10 h-10" /> : <Mic className="w-10 h-10" />}
+                </button>
+                <div>
+                  <div className="text-xs font-bold text-slate-700">কথা বলতে এখানে চাপ দিন</div>
+                  <div className="text-[11px] text-slate-400">কথা বলা শুরু ও শেষ করতে একই বোতাম চাপুন।</div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="grid sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setEvalResult(null)}
+                  className="py-3.5 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" /> আবার চেষ্টা করি
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedIdx((prev) => (prev + 1) % conversations.length);
+                    setEvalResult(null);
+                  }}
+                  className="py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow cursor-pointer"
+                >
+                  পরের কথা <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
-              <button onClick={() => setEvalResult(null)} className="px-4 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1">
-                <RotateCcw className="w-3.5 h-3.5" /> আবার চেষ্টা করি
-              </button>
+
+              <div className="rounded-2xl bg-slate-50 border border-slate-200/80 px-4 py-3 text-xs text-slate-600">
+                মনোযোগ দিয়ে শুনুন এবং নিজে জাপানিতে বলুন। কথার পর স্বয়ংক্রিয়ভাবে আপনার অগ্রগতি যোগ হবে।
+              </div>
             </>
           ) : (
-            <div className="text-slate-400 py-10">কোনো বাক্য নির্বাচিত নেই।</div>
+            <div className="text-slate-400 py-16 text-center">কোনো বাক্য নির্বাচিত নেই।</div>
           )}
         </div>
 
-        <div className="lg:col-span-3 bg-white rounded-3xl p-5 border border-slate-200 space-y-3">
+        {/* Right Column: Evaluation */}
+        <div className="lg:col-span-3 bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3">
           <h3 className="font-extrabold text-base text-slate-800">আপনার কথার মূল্যায়ন</h3>
           {!evalResult ? (
-            <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 text-xs text-slate-600">
-              জাপানিতে বলুন। স্কোর এখানে দেখা যাবে।
+            <div className="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-4 text-xs text-slate-600 leading-relaxed space-y-1.5">
+              <div className="font-bold text-slate-800">আপনার উত্তর এখানে দেখা যাবে।</div>
+              জাপানিতে বলুন। স্কোর এবং বাংলা উচ্চারণ মূল্যায়ন এখানে সাথে সাথে দেখানো হবে।
             </div>
           ) : (
-            <div className="space-y-2">
-              <div className="text-3xl font-extrabold text-blue-600 text-center">{evalResult.score}%</div>
-              <div className="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl">{evalResult.spoken}</div>
+            <div className="space-y-3">
+              <div className="text-center p-4 rounded-2xl bg-blue-50 border border-blue-200">
+                <div className="text-xs font-bold text-blue-600">সঠিকতার স্কোর</div>
+                <div className="text-3xl font-extrabold text-blue-700">{evalResult.score}%</div>
+              </div>
+              <div className="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border">
+                <div className="font-bold text-slate-500 mb-0.5">আপনি যা বলেছেন:</div>
+                {evalResult.spoken}
+              </div>
+              <div className="text-xs text-emerald-900 bg-emerald-50 p-3 rounded-xl border border-emerald-200 font-medium">
+                {evalResult.feedback}
+              </div>
             </div>
           )}
         </div>
