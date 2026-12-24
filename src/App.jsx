@@ -546,8 +546,13 @@ export default function App() {
       <header className="sticky top-0 z-40 bg-[#0b1f3f] text-white shadow-lg">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('dashboard')}>
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg">ビ</div>
-            <div className="font-extrabold text-base md:text-lg">ビジョイ日本語ラボ</div>
+            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg shrink-0">ビ</div>
+            <div className="leading-tight">
+              <div className="font-extrabold text-base md:text-lg">ビジョイ日本語ラボ</div>
+              <div className="text-[11px] text-blue-200 max-w-md hidden sm:block">
+                পড়াটি আপনার ভালো লাগলে এবং উপকারে আসলে, আমার জন্য একটু দোয়া করবেন যেন আরও সহজভাবে আপনাদের সামনে জাপানি ভাষা তুলে ধরতে পারি।
+              </div>
+            </div>
           </div>
 
           <nav className="flex items-center bg-[#152d54] p-1 rounded-full overflow-x-auto max-w-full">
@@ -805,25 +810,42 @@ function StatBox({ title, value, sub, icon }) {
 
 function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
   const [cardType, setCardType] = useState('vocab');
+  const [studyMode, setStudyMode] = useState('all'); // 'all' | 'missed'
+  const [direction, setDirection] = useState('jpToBn'); // 'jpToBn' | 'bnToJp'
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
-  const filteredCards = useMemo(
+  const lessonCards = useMemo(
     () => cards.filter((c) => c.level === level && Number(c.lesson) === Number(lesson) && c.type === cardType),
     [cards, level, lesson, cardType]
   );
 
+  const learnedIds = user?.learnedCardIds || [];
+  const missedCardIds = user?.missedCardIds || [];
+
+  const filteredCards = useMemo(() => {
+    if (studyMode === 'missed') {
+      return lessonCards.filter((c) => missedCardIds.includes(c.id));
+    }
+    return lessonCards;
+  }, [lessonCards, studyMode, missedCardIds]);
+
+  const totalCount = lessonCards.length;
+  const learnedCount = lessonCards.filter((c) => learnedIds.includes(c.id)).length;
+  const remainingCount = Math.max(0, totalCount - learnedCount);
+  const lessonMissedCount = lessonCards.filter((c) => missedCardIds.includes(c.id)).length;
+
   useEffect(() => {
     setCurrentIndex(0);
     setFlipped(false);
-  }, [level, lesson, cardType]);
+  }, [level, lesson, cardType, studyMode]);
 
   const currentCard = filteredCards[currentIndex];
-  const learnedIds = user?.learnedCardIds || [];
 
   const handleMarkLearned = async () => {
     if (!currentCard) return;
     const isNew = !learnedIds.includes(currentCard.id);
+    const nextMissed = missedCardIds.filter((id) => id !== currentCard.id);
     const lessonKey = `${level}-${lesson}`;
     const completedLessons = user?.completedLessons || [];
     const nextRecent = [
@@ -832,6 +854,7 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
     ];
     await updateUserDoc({
       learnedCardIds: isNew ? [...learnedIds, currentCard.id] : learnedIds,
+      missedCardIds: nextMissed,
       completedLessons: completedLessons.includes(lessonKey) ? completedLessons : [...completedLessons, lessonKey],
       todayPractice: (user?.todayPractice || 0) + (isNew ? 1 : 0),
       totalAttempts: (user?.totalAttempts || 0) + 1,
@@ -844,10 +867,29 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
     }
   };
 
+  const handleMarkMissed = async () => {
+    if (!currentCard) return;
+    const nextMissed = missedCardIds.includes(currentCard.id) ? missedCardIds : [...missedCardIds, currentCard.id];
+    const nextWrong = user?.wrongQuestions || [];
+    const existsInWrong = nextWrong.some((w) => w.japanese === currentCard.japanese);
+    await updateUserDoc({
+      missedCardIds: nextMissed,
+      wrongQuestions: existsInWrong
+        ? nextWrong
+        : [...nextWrong, { japanese: currentCard.japanese, bengali: currentCard.bengali, reading: currentCard.reading || '' }],
+      totalAttempts: (user?.totalAttempts || 0) + 1
+    });
+    notify('পারিনি লিস্টে যুক্ত হয়েছে — পরে রিভিশন দিন!', 'error');
+    if (currentIndex < filteredCards.length - 1) {
+      setCurrentIndex(currentIndex + 1);
+      setFlipped(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-3xl p-5 border border-slate-200 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <select value={level} onChange={(e) => setLevel(e.target.value)} className="px-4 py-2.5 rounded-xl border text-sm font-bold">
             {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
@@ -855,43 +897,130 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
             {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
           </select>
         </div>
-        <div className="flex bg-slate-100 p-1 rounded-xl">
-          <button onClick={() => setCardType('vocab')} className={`px-4 py-2 rounded-lg text-sm font-bold ${cardType === 'vocab' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>ভোকাবুলারি</button>
-          <button onClick={() => setCardType('kanji')} className={`px-4 py-2 rounded-lg text-sm font-bold ${cardType === 'kanji' ? 'bg-indigo-600 text-white' : 'text-slate-600'}`}>পার্ট-বাই-পার্ট কাঞ্জি</button>
+        <div className="flex flex-wrap bg-slate-100 p-1 rounded-xl gap-1">
+          <button onClick={() => setCardType('vocab')} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${cardType === 'vocab' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>ভোকাবুলারি</button>
+          <button onClick={() => setCardType('kanji')} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${cardType === 'kanji' ? 'bg-indigo-600 text-white' : 'text-slate-600'}`}>পার্ট-বাই-পার্ট কাঞ্জি</button>
+        </div>
+      </div>
+
+      {/* Direction Switcher (Japanese <-> Bengali) */}
+      <div className="max-w-2xl mx-auto flex flex-wrap items-center justify-center gap-2 bg-blue-50/70 border border-blue-200 rounded-2xl p-2.5">
+        <span className="text-xs font-extrabold text-blue-900 px-2">শেখার ধরন:</span>
+        <button
+          type="button"
+          onClick={() => { setDirection('jpToBn'); setFlipped(false); }}
+          className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${direction === 'jpToBn' ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-700 border'}`}
+        >
+          জাপানি → বাংলা
+        </button>
+        <button
+          type="button"
+          onClick={() => { setDirection('bnToJp'); setFlipped(false); }}
+          className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${direction === 'bnToJp' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-700 border'}`}
+        >
+          বাংলা → জাপানি
+        </button>
+      </div>
+
+      {/* Flashcard Counters & Revision Mode Bar */}
+      <div className="max-w-2xl mx-auto bg-white rounded-2xl p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+          <span className="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800">মোট কার্ড: {totalCount}</span>
+          <span className="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800">পড়েছি: {learnedCount}</span>
+          <span className="px-3 py-1.5 rounded-full bg-amber-100 text-amber-800">বাকি: {remainingCount}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setStudyMode('all')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${studyMode === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+          >
+            সব কার্ড
+          </button>
+          <button
+            type="button"
+            onClick={() => setStudyMode('missed')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${studyMode === 'missed' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700 border border-rose-200'}`}
+          >
+            পারিনি / রিভিশন ({lessonMissedCount})
+          </button>
         </div>
       </div>
 
       {!currentCard ? (
         <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 text-slate-500">
-          এই লেসনে কোনো কার্ড নেই।
+          {studyMode === 'missed' ? 'এই লেসনে রিভিশনের জন্য কোনো কার্ড নেই।' : 'এই লেসনে কোনো কার্ড নেই।'}
         </div>
       ) : (
         <div className="max-w-2xl mx-auto space-y-5">
+          <div className="flex justify-between items-center text-xs font-bold text-slate-500 px-1">
+            <span>কার্ড {currentIndex + 1} / {filteredCards.length}</span>
+            <span>{learnedIds.includes(currentCard.id) ? '✓ পড়া হয়েছে' : missedCardIds.includes(currentCard.id) ? '↺ রিভিশন লিস্টে আছে' : 'নতুন'}</span>
+          </div>
           <div
             onClick={() => setFlipped(!flipped)}
             className="min-h-[300px] bg-white rounded-3xl p-8 shadow-lg border-2 border-blue-100 flex flex-col items-center justify-center text-center cursor-pointer"
           >
             {!flipped ? (
-              <div className="space-y-3">
-                <div className="text-4xl md:text-6xl font-extrabold text-slate-900">{currentCard.reading || currentCard.japanese}</div>
-                {currentCard.kanji && <div className="text-2xl font-bold text-indigo-700">কাঞ্জি: {currentCard.kanji}</div>}
-              </div>
-            ) : (
+              direction === 'jpToBn' ? (
+                <div className="space-y-3">
+                  <div className="text-4xl md:text-6xl font-extrabold text-slate-900">{currentCard.reading || currentCard.japanese}</div>
+                  {currentCard.kanji && <div className="text-2xl font-bold text-indigo-700">কাঞ্জি: {currentCard.kanji}</div>}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="text-3xl md:text-5xl font-extrabold text-emerald-700">{currentCard.bengali}</div>
+                  <div className="text-xs font-bold text-slate-400">জাপানি উচ্চারণ ও কাঞ্জি দেখতে ট্যাপ করুন</div>
+                </div>
+              )
+            ) : direction === 'jpToBn' ? (
               <div className="space-y-4">
                 <div className="text-3xl font-extrabold text-emerald-700">{currentCard.bengali}</div>
+                {currentCard.exampleSentence && <div className="text-sm font-bold text-slate-700">{currentCard.exampleSentence}</div>}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="text-4xl md:text-5xl font-extrabold text-slate-900">{currentCard.reading || currentCard.japanese}</div>
+                {currentCard.kanji && <div className="text-2xl font-bold text-indigo-700">কাঞ্জি: {currentCard.kanji}</div>}
                 {currentCard.exampleSentence && <div className="text-sm font-bold text-slate-700">{currentCard.exampleSentence}</div>}
               </div>
             )}
           </div>
           <div className="flex flex-wrap justify-center gap-3">
-            <button onClick={() => playAudio(currentCard.japanese, currentCard.audioUrl, 1.0)} className="px-5 py-3 rounded-2xl bg-emerald-600 text-white font-bold text-sm flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => { setCurrentIndex((p) => (p - 1 + filteredCards.length) % filteredCards.length); setFlipped(false); }}
+              className="px-4 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm cursor-pointer"
+            >
+              ← ব্যাক
+            </button>
+            <button
+              type="button"
+              onClick={() => playAudio(currentCard.japanese, currentCard.audioUrl, 1.0)}
+              className="px-5 py-3 rounded-2xl bg-emerald-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer"
+            >
               <Volume2 className="w-4 h-4" /> শুনুন
             </button>
-            <button onClick={handleMarkLearned} className="px-6 py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleMarkLearned}
+              className="px-6 py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer"
+            >
               <Check className="w-4 h-4" /> শিখেছি
             </button>
-            <button onClick={() => { setCurrentIndex((p) => (p + 1) % filteredCards.length); setFlipped(false); }} className="px-5 py-3 rounded-2xl bg-slate-200 text-slate-800 font-bold text-sm">
-              পরেরটি
+            <button
+              type="button"
+              onClick={handleMarkMissed}
+              className="px-5 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer"
+            >
+              পারিনি
+            </button>
+            <button
+              type="button"
+              onClick={() => { setCurrentIndex((p) => (p + 1) % filteredCards.length); setFlipped(false); }}
+              className="px-5 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm cursor-pointer"
+            >
+              পরেরটি →
             </button>
           </div>
         </div>
@@ -1196,263 +1325,231 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
 }
 
 function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
+  const [quizMode, setQuizMode] = useState('normal'); // 'normal' | 'wrongOnly'
+  const [direction, setDirection] = useState('jpToBn'); // 'jpToBn' | 'bnToJp'
   const [qIdx, setQIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [answered, setAnswered] = useState(null);
+  const [completedInSession, setCompletedInSession] = useState([]);
 
-  const pool = useMemo(() => cards.filter((c) => c.level === level && Number(c.lesson) === Number(lesson)), [cards, level, lesson]);
+  const wrongList = user?.wrongQuestions || [];
+
+  const pool = useMemo(() => {
+    if (quizMode === 'wrongOnly') {
+      return wrongList.map((w, idx) => ({
+        id: `wrong-${idx}-${w.japanese}`,
+        japanese: w.japanese,
+        reading: w.reading || w.japanese,
+        bengali: w.bengali
+      }));
+    }
+    return cards.filter((c) => c.level === level && Number(c.lesson) === Number(lesson));
+  }, [quizMode, wrongList, cards, level, lesson]);
+
+  useEffect(() => {
+    setQIdx(0);
+    setScore(0);
+    setAnswered(null);
+    setCompletedInSession([]);
+  }, [level, lesson, quizMode, direction]);
+
   const currentQ = pool[qIdx];
+
+  const getPrompt = (item) => (direction === 'jpToBn' ? (item.reading || item.japanese) : item.bengali);
+  const getAnswer = (item) => (direction === 'jpToBn' ? item.bengali : (item.reading || item.japanese));
 
   const options = useMemo(() => {
     if (!currentQ) return [];
-    const others = [...new Set(cards.filter((c) => c.bengali !== currentQ.bengali).map((c) => c.bengali))].slice(0, 3);
-    return [currentQ.bengali, ...others].sort(() => Math.random() - 0.5);
-  }, [currentQ, cards]);
+    const correctAns = getAnswer(currentQ);
+    const sourcePool = cards.length >= 4 ? cards : pool;
+    const others = [...new Set(sourcePool.map((c) => getAnswer(c)).filter((ans) => ans && ans !== correctAns))].slice(0, 3);
+    return [correctAns, ...others].sort(() => Math.random() - 0.5);
+  }, [currentQ, cards, pool, direction]);
 
   const handleAnswer = async (opt) => {
     if (answered !== null || !currentQ) return;
+    const correctAns = getAnswer(currentQ);
+    const isCorrect = opt === correctAns;
     setAnswered(opt);
-    if (opt === currentQ.bengali) setScore((s) => s + 1);
-    else {
-      const wrong = user?.wrongQuestions || [];
-      if (!wrong.some((w) => w.japanese === currentQ.japanese)) {
-        await updateUserDoc({ wrongQuestions: [...wrong, { japanese: currentQ.japanese, bengali: currentQ.bengali }] });
+
+    const qKey = currentQ.id || currentQ.japanese;
+    if (!completedInSession.includes(qKey)) {
+      setCompletedInSession((prev) => [...prev, qKey]);
+    }
+
+    if (isCorrect) {
+      setScore((s) => s + 1);
+      if (quizMode === 'wrongOnly') {
+        const nextWrong = wrongList.filter((w) => w.japanese !== currentQ.japanese);
+        await updateUserDoc({ wrongQuestions: nextWrong });
       }
+    } else {
+      const exists = wrongList.some((w) => w.japanese === currentQ.japanese);
+      if (!exists) {
+        await updateUserDoc({
+          wrongQuestions: [
+            ...wrongList,
+            { japanese: currentQ.japanese, reading: currentQ.reading || currentQ.japanese, bengali: currentQ.bengali }
+          ]
+        });
+      }
+      notify('ভুল হয়েছে — "পারিনি / ভুল হওয়া" লিস্টে যুক্ত হয়েছে!', 'error');
     }
   };
 
+  const totalCount = pool.length;
+  const doneCount = Math.min(totalCount, completedInSession.length);
+  const remainingCount = Math.max(0, totalCount - doneCount);
+
   return (
-    <div className="max-w-2xl mx-auto bg-white rounded-3xl p-8 border border-slate-200 space-y-5">
-      <div className="flex gap-2">
-        <select value={level} onChange={(e) => { setLevel(e.target.value); setQIdx(0); setAnswered(null); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
-          {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-        </select>
-        <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setQIdx(0); setAnswered(null); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
-          {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
-        </select>
+    <div className="max-w-3xl mx-auto space-y-4">
+      <div className="bg-white rounded-3xl p-5 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          <select value={level} onChange={(e) => setLevel(e.target.value)} className="px-3 py-2 rounded-xl border text-sm font-bold">
+            {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+          <select value={lesson} onChange={(e) => setLesson(Number(e.target.value))} className="px-3 py-2 rounded-xl border text-sm font-bold">
+            {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+          </select>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setQuizMode('normal')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${quizMode === 'normal' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+          >
+            সব প্রশ্ন
+          </button>
+          <button
+            type="button"
+            onClick={() => setQuizMode('wrongOnly')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${quizMode === 'wrongOnly' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700 border border-rose-200'}`}
+          >
+            পারিনি / ভুল হওয়া ({wrongList.length})
+          </button>
+        </div>
       </div>
-      {!currentQ ? (
-        <div className="text-center text-slate-400 py-8">কুইজের কার্ড নেই।</div>
-      ) : (
-        <>
-          <div className="text-center text-3xl font-extrabold">{currentQ.japanese}</div>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {options.map((opt, i) => (
-              <button key={i} onClick={() => handleAnswer(opt)} className="p-4 rounded-2xl border-2 font-bold text-sm bg-slate-50">
-                {opt}
+
+      {/* Direction Switcher (Japanese <-> Bengali) */}
+      <div className="flex flex-wrap items-center justify-center gap-2 bg-indigo-50/70 border border-indigo-200 rounded-2xl p-2.5">
+        <span className="text-xs font-extrabold text-indigo-900 px-2">পরীক্ষার ধরন:</span>
+        <button
+          type="button"
+          onClick={() => setDirection('jpToBn')}
+          className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${direction === 'jpToBn' ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-700 border'}`}
+        >
+          জাপানি → বাংলা
+        </button>
+        <button
+          type="button"
+          onClick={() => setDirection('bnToJp')}
+          className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${direction === 'bnToJp' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-700 border'}`}
+        >
+          বাংলা → জাপানি
+        </button>
+      </div>
+
+      {/* Quiz Card Counters (Total / Done / Remaining) */}
+      <div className="bg-white rounded-2xl p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+        <div className="flex flex-wrap gap-2">
+          <span className="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800">মোট প্রশ্ন: {totalCount}</span>
+          <span className="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800">দিয়েছি: {doneCount}</span>
+          <span className="px-3 py-1.5 rounded-full bg-amber-100 text-amber-800">বাকি: {remainingCount}</span>
+        </div>
+        <span className="text-blue-700">সঠিক: {score}</span>
+      </div>
+
+      <div className="bg-white rounded-3xl p-8 border border-slate-200 space-y-5">
+        {!currentQ ? (
+          <div className="text-center text-slate-500 py-8 space-y-2">
+            <div className="font-bold">
+              {quizMode === 'wrongOnly' ? 'দারুণ! কোনো ভুল বা পারিনি এমন প্রশ্ন বাকি নেই।' : 'এই লেসনে কুইজের কার্ড নেই।'}
+            </div>
+            {quizMode === 'wrongOnly' && (
+              <button
+                type="button"
+                onClick={() => setQuizMode('normal')}
+                className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer"
+              >
+                সব প্রশ্নে ফিরে যান
               </button>
-            ))}
+            )}
           </div>
-          {answered !== null && (
-            <button
-              onClick={async () => {
-                if (qIdx + 1 >= pool.length) {
-                  const pct = Math.round((score / pool.length) * 100);
-                  await updateUserDoc({ avgScore: pct });
-                  notify(`স্কোর: ${pct}%`);
-                  setQIdx(0);
-                  setScore(0);
-                } else {
-                  setQIdx(qIdx + 1);
+        ) : (
+          <>
+            <div className="flex justify-between text-xs font-bold text-slate-500">
+              <span>প্রশ্ন {qIdx + 1} / {totalCount}</span>
+              <span>{direction === 'jpToBn' ? 'বাংলা অর্থ বেছে নিন' : 'জাপানি শব্দ বেছে নিন'}</span>
+            </div>
+            <div className="text-center text-3xl md:text-4xl font-extrabold text-slate-900 py-2">
+              {getPrompt(currentQ)}
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {options.map((opt, i) => {
+                const correctAns = getAnswer(currentQ);
+                const isSelected = answered === opt;
+                const isCorrect = opt === correctAns;
+                let cls = 'bg-slate-50 hover:bg-blue-50 border-slate-200 text-slate-800';
+                if (answered !== null) {
+                  if (isCorrect) cls = 'bg-emerald-100 border-emerald-500 text-emerald-900';
+                  else if (isSelected) cls = 'bg-red-100 border-red-500 text-red-900';
                 }
-                setAnswered(null);
-              }}
-              className="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm"
-            >
-              পরের প্রশ্ন
-            </button>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-function AdminPanel({ usersList, cards, conversations, notify, onSeed }) {
-  const [subTab, setSubTab] = useState('bulk');
-  const [bulkLevel, setBulkLevel] = useState('starter');
-  const [bulkLesson, setBulkLesson] = useState(1);
-  const [bulkType, setBulkType] = useState('vocab');
-  const [bulkText, setBulkText] = useState('');
-  const [convBulkText, setConvBulkText] = useState('');
-
-  const studentsOnly = usersList.filter((u) => (u.email || '').toLowerCase() !== ADMIN_EMAIL.toLowerCase());
-
-  const handleBulkImport = async () => {
-    const lines = bulkText.split('\n').map((l) => l.trim()).filter(Boolean);
-    let count = 0;
-    for (const line of lines) {
-      const parts = line.includes('\t') ? line.split('\t') : line.split(',');
-      const hiragana = (parts[0] || '').trim();
-      const kanji = (parts[1] || '').trim();
-      const bn = (parts[2] || '').trim();
-      const exampleSentence = (parts[3] || '').trim();
-      if (!hiragana || !bn) continue;
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards'), {
-        level: bulkLevel,
-        lesson: Number(bulkLesson),
-        type: bulkType,
-        japanese: hiragana,
-        reading: hiragana,
-        kanji,
-        bengali: bn,
-        exampleSentence,
-        audioUrl: '',
-        createdAt: new Date().toISOString()
-      });
-      count++;
-    }
-    setBulkText('');
-    notify(`${count} টি কার্ড আপলোড হয়েছে!`);
-  };
-
-  const handleConversationBulkImport = async () => {
-    const lines = convBulkText.split('\n').map((l) => l.trim()).filter(Boolean);
-    let count = 0;
-    for (const line of lines) {
-      const parts = line.includes('\t') ? line.split('\t') : line.split(',');
-      const chapter = (parts[0] || '').trim() || 'সাধারণ কথোপকথন';
-      const jp = (parts[1] || '').trim();
-      const bn = (parts[2] || '').trim();
-      if (!jp || !bn) continue;
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), {
-        chapter,
-        japanese: jp,
-        bengali: bn,
-        audioUrl: '',
-        createdAt: new Date().toISOString(),
-        createdBy: ADMIN_EMAIL
-      });
-      count++;
-    }
-    setConvBulkText('');
-    notify(`${count} টি কনভারসেশন আপলোড হয়েছে!`);
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="bg-[#0b1f3f] text-white rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-extrabold flex items-center gap-2">
-            <Shield className="w-6 h-6 text-amber-300" /> এডমিন কন্ট্রোল প্যানেল
-          </h2>
-          <p className="text-xs text-blue-200 mt-1">আপনি যা আপলোড করবেন তা অনুমোদিত শিক্ষার্থীরা সাথে সাথে দেখতে পাবে</p>
-        </div>
-        <button onClick={onSeed} className="px-4 py-2 rounded-xl bg-amber-400 text-slate-900 font-bold text-xs">
-          নমুনা ডেটা লোড করুন
-        </button>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <button onClick={() => setSubTab('bulk')} className={`px-4 py-2.5 rounded-xl text-sm font-bold ${subTab === 'bulk' ? 'bg-blue-600 text-white' : 'bg-white border text-slate-700'}`}>
-          ভোকাবুলারি/কাঞ্জি বাল্ক ইমপোর্ট
-        </button>
-        <button onClick={() => setSubTab('convBulk')} className={`px-4 py-2.5 rounded-xl text-sm font-bold ${subTab === 'convBulk' ? 'bg-indigo-600 text-white' : 'bg-white border text-slate-700'}`}>
-          কনভারসেশন বাল্ক ইমপোর্ট
-        </button>
-        <button onClick={() => setSubTab('manage')} className={`px-4 py-2.5 rounded-xl text-sm font-bold ${subTab === 'manage' ? 'bg-blue-600 text-white' : 'bg-white border text-slate-700'}`}>
-          সব কার্ড ({cards.length})
-        </button>
-        <button onClick={() => setSubTab('students')} className={`px-4 py-2.5 rounded-xl text-sm font-bold ${subTab === 'students' ? 'bg-blue-600 text-white' : 'bg-white border text-slate-700'}`}>
-          শিক্ষার্থী ({studentsOnly.length})
-        </button>
-      </div>
-
-      {subTab === 'bulk' && (
-        <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
-          <div className="grid sm:grid-cols-3 gap-3">
-            <select value={bulkLevel} onChange={(e) => setBulkLevel(e.target.value)} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
-              {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select>
-            <select value={bulkLesson} onChange={(e) => setBulkLesson(Number(e.target.value))} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
-              {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
-            </select>
-            <select value={bulkType} onChange={(e) => setBulkType(e.target.value)} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
-              <option value="vocab">ভোকাবুলারি</option>
-              <option value="kanji">কাঞ্জি</option>
-            </select>
-          </div>
-          <textarea
-            rows={6}
-            value={bulkText}
-            onChange={(e) => setBulkText(e.target.value)}
-            placeholder="こんにちは, 今日は, হ্যালো, こんにちは、おげんきですか。"
-            className="w-full p-4 rounded-2xl border text-sm font-mono bg-slate-50"
-          />
-          <button onClick={handleBulkImport} className="px-6 py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm flex items-center gap-2">
-            <Upload className="w-4 h-4" /> এক ক্লিকে সব কার্ড যোগ করুন
-          </button>
-        </div>
-      )}
-
-      {subTab === 'convBulk' && (
-        <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
-          <textarea
-            rows={6}
-            value={convBulkText}
-            onChange={(e) => setConvBulkText(e.target.value)}
-            placeholder="১। প্রাথমিক পরিচয়, わたしのなまえはビジョイです。, আমার নাম বিজয়।"
-            className="w-full p-4 rounded-2xl border text-sm font-mono bg-indigo-50/40"
-          />
-          <button onClick={handleConversationBulkImport} className="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm flex items-center gap-2">
-            <Upload className="w-4 h-4" /> এক ক্লিকে সব কনভারসেশন আপলোড করুন
-          </button>
-        </div>
-      )}
-
-      {subTab === 'manage' && (
-        <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-2">
-          {cards.map((c) => (
-            <div key={c.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border text-sm">
-              <div><span className="font-bold">{c.japanese}</span> — {c.bengali}</div>
-              <button onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_cards', c.id))} className="text-red-600 p-1.5">
-                <Trash2 className="w-4 h-4" />
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => handleAnswer(opt)}
+                    className={`p-4 rounded-2xl border-2 font-bold text-sm transition cursor-pointer ${cls}`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => { setQIdx((p) => (p - 1 + totalCount) % totalCount); setAnswered(null); }}
+                className="px-4 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm cursor-pointer"
+              >
+                ← ব্যাক
               </button>
+              {answered !== null && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (qIdx + 1 >= totalCount) {
+                      const pct = totalCount > 0 ? Math.round((score / totalCount) * 100) : 0;
+                      await updateUserDoc({
+                        avgScore: pct,
+                        totalAttempts: (user?.totalAttempts || 0) + 1,
+                        recentPractice: [
+                          ...(user?.recentPractice || []),
+                          {
+                            title: quizMode === 'wrongOnly' ? 'ভুল রিভিশন পরীক্ষা' : `পরীক্ষা (${level} L${lesson})`,
+                            score: `${pct}%`,
+                            date: new Date().toLocaleTimeString('bn-BD')
+                          }
+                        ]
+                      });
+                      notify(`পরীক্ষা শেষ! স্কোর: ${pct}%`);
+                      setQIdx(0);
+                      setScore(0);
+                      setCompletedInSession([]);
+                    } else {
+                      setQIdx(qIdx + 1);
+                    }
+                    setAnswered(null);
+                  }}
+                  className="flex-1 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm cursor-pointer"
+                >
+                  পরের প্রশ্ন →
+                </button>
+              )}
             </div>
-          ))}
-        </div>
-      )}
-
-      {subTab === 'students' && (
-        <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-3">
-          {studentsOnly.map((st) => (
-            <div key={st.id} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border">
-              <div>
-                <div className="font-bold text-sm">{st.name}</div>
-                <div className="text-xs text-slate-500">{st.email} • {st.status}</div>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', st.id), { status: 'approved' })} className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">Approve</button>
-                <button onClick={() => updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', st.id), { status: 'blocked' })} className="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-bold">Block</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SettingsModal({ user, onClose, updateUserDoc, onLogout, notify }) {
-  const [name, setName] = useState(user?.name || '');
-  const handleSave = async (e) => {
-    e.preventDefault();
-    await updateUserDoc({ name: name.trim() });
-    notify('সেভ হয়েছে!');
-    onClose();
-  };
-  return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl p-6 max-w-md w-full space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="font-extrabold">সেটিংস</h3>
-          <button onClick={onClose}><X className="w-5 h-5" /></button>
-        </div>
-        <form onSubmit={handleSave} className="space-y-3">
-          <input value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-sm" />
-          <button type="submit" className="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">সেভ করুন</button>
-        </form>
-        <button onClick={onLogout} className="w-full py-2.5 rounded-xl bg-red-50 text-red-600 font-bold text-sm">লগআউট</button>
+          </>
+        )}
       </div>
     </div>
   );
