@@ -1,0 +1,1019 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  signInWithCustomToken,
+  signInAnonymously,
+  onAuthStateChanged,
+  signOut
+} from 'firebase/auth';
+import {
+  getFirestore,
+  collection,
+  doc,
+  setDoc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  onSnapshot
+} from 'firebase/firestore';
+import {
+  LayoutDashboard,
+  BookOpen,
+  Mic,
+  MicOff,
+  HelpCircle,
+  Shield,
+  Volume2,
+  Play,
+  RotateCcw,
+  ChevronRight,
+  ChevronDown,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  Plus,
+  Trash2,
+  Upload,
+  LogOut,
+  Settings,
+  Flame,
+  Trophy,
+  Target,
+  Sparkles,
+  Lock,
+  Check,
+  Ban,
+  MessageSquarePlus,
+  Clock,
+  X
+} from 'lucide-react';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDb90rvujK5ExGLZcAByL-ywLRic0XldRo",
+  authDomain: "bijoy-nihongo-lab-9a7cd.firebaseapp.com",
+  projectId: "bijoy-nihongo-lab-9a7cd",
+  storageBucket: "bijoy-nihongo-lab-9a7cd.firebasestorage.app",
+  messagingSenderId: "723130984522",
+  appId: "1:723130984522:web:395ad35224a947bd14deb3",
+  measurementId: "G-QMCZNXH9PB"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+const ADMIN_EMAIL = 'hmdbijoy43@gmail.com';
+
+const LEVELS = [
+  { id: 'starter', name: 'Starter (A1)', color: 'bg-blue-600' },
+  { id: 'elem1', name: 'Elementary 1 (A2)', color: 'bg-indigo-600' },
+  { id: 'elem2', name: 'Elementary 2 (A2)', color: 'bg-violet-600' },
+  { id: 'preint', name: 'Pre-Intermediate (A2/B1)', color: 'bg-sky-600' }
+];
+
+const LESSONS = Array.from({ length: 18 }, (_, i) => i + 1);
+
+const playAudio = (text, audioUrl = '', rate = 1.0) => {
+  try {
+    if (audioUrl && audioUrl.trim().startsWith('http')) {
+      const audio = new Audio(audioUrl);
+      audio.playbackRate = rate;
+      audio.play().catch(() => speakTTS(text, rate));
+      return;
+    }
+    speakTTS(text, rate);
+  } catch {
+    speakTTS(text, rate);
+  }
+};
+
+const speakTTS = (text, rate = 1.0) => {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'ja-JP';
+  utter.rate = rate;
+  window.speechSynthesis.speak(utter);
+};
+
+const calculateSimilarity = (target, spoken) => {
+  if (!target || !spoken) return 0;
+  const clean = (s) => s.replace(/[\s。、！？.,!?]/g, '').toLowerCase();
+  const a = clean(target);
+  const b = clean(spoken);
+  if (a === b) return 100;
+  if (!a.length || !b.length) return 0;
+  let matches = 0;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    if (a[i] === b[i]) matches++;
+  }
+  const charSet = new Set(b.split(''));
+  let overlap = 0;
+  for (const ch of a) {
+    if (charSet.has(ch)) overlap++;
+  }
+  return Math.min(98, Math.round(((matches / a.length) * 0.5 + (overlap / a.length) * 0.5) * 100));
+};
+
+export default function App() {
+  const [firebaseUser, setFirebaseUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [sessionEmail, setSessionEmail] = useState('');
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  const [usersList, setUsersList] = useState([]);
+  const [cards, setCards] = useState([]);
+  const [conversations, setConversations] = useState([]);
+
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [selectedLevel, setSelectedLevel] = useState('starter');
+  const [selectedLesson, setSelectedLesson] = useState(1);
+  const [toast, setToast] = useState(null);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+
+  const [authMode, setAuthMode] = useState('login');
+  const [formName, setFormName] = useState('');
+  const [formEmail, setFormEmail] = useState('');
+  const [formPassword, setFormPassword] = useState('');
+  const [formConfirmPassword, setFormConfirmPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+
+  const notify = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  useEffect(() => {
+    const initAuth = async () => {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.error('Auth init error:', err);
+      }
+    };
+    initAuth();
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+      setAuthLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!firebaseUser) return;
+
+    const usersRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_users');
+    const unsubUsers = onSnapshot(usersRef, (snap) => {
+      setUsersList(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    });
+
+    const cardsRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards');
+    const unsubCards = onSnapshot(cardsRef, (snap) => {
+      setCards(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    });
+
+    const convRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations');
+    const unsubConv = onSnapshot(convRef, (snap) => {
+      setConversations(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    });
+
+    return () => {
+      unsubUsers();
+      unsubCards();
+      unsubConv();
+    };
+  }, [firebaseUser]);
+
+  const currentUserRecord = useMemo(() => {
+    if (!isLoggedIn || !sessionEmail) return null;
+    return usersList.find((u) => (u.email || '').toLowerCase() === sessionEmail.toLowerCase()) || null;
+  }, [usersList, sessionEmail, isLoggedIn]);
+
+  const isAdmin =
+    (currentUserRecord?.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase() ||
+    sessionEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+  const seedAdminDemoContent = async () => {
+    if (!firebaseUser) return;
+    try {
+      const starterCards = [
+        {
+          level: 'starter',
+          lesson: 1,
+          type: 'vocab',
+          japanese: 'こんにちは',
+          reading: 'こんにちは',
+          kanji: '今日は',
+          bengali: 'নমস্কার / হ্যালো',
+          exampleSentence: 'こんにちは、おげんきですか。 (হ্যালো, আপনি কেমন আছেন?)',
+          audioUrl: ''
+        },
+        {
+          level: 'starter',
+          lesson: 1,
+          type: 'kanji',
+          japanese: 'わたし',
+          reading: 'わたし',
+          kanji: '私',
+          bengali: 'আমি',
+          exampleSentence: 'わたしはがくせいです。 (আমি একজন ছাত্র।)',
+          audioUrl: ''
+        }
+      ];
+      for (const c of starterCards) {
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards'), {
+          ...c,
+          createdAt: new Date().toISOString()
+        });
+      }
+      notify('নমুনা কার্ড যোগ হয়েছে!');
+    } catch {
+      notify('ডেটা যোগ করতে সমস্যা হয়েছে', 'error');
+    }
+  };
+
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    const emailClean = formEmail.trim().toLowerCase();
+    const passClean = formPassword.trim();
+
+    if (!emailClean || !passClean) {
+      setAuthError('অনুগ্রহ করে ইমেইল এবং পাসওয়ার্ড দিন।');
+      return;
+    }
+
+    try {
+      const existing = usersList.find((u) => (u.email || '').toLowerCase() === emailClean);
+
+      if (authMode === 'register') {
+        if (!formName.trim()) return setAuthError('আপনার পুরো নাম লিখুন।');
+        if (passClean.length < 4) return setAuthError('পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।');
+        if (passClean !== formConfirmPassword.trim()) return setAuthError('দুটি পাসওয়ার্ড মেলেনি।');
+        if (existing) return setAuthError('এই ইমেইল দিয়ে আগেই একাউন্ট খোলা হয়েছে।');
+
+        const isFirstAdmin = emailClean === ADMIN_EMAIL.toLowerCase();
+        const docId = emailClean.replace(/[^a-z0-9]/g, '_');
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', docId), {
+          name: formName.trim(),
+          email: emailClean,
+          password: passClean,
+          photoUrl: '',
+          role: isFirstAdmin ? 'admin' : 'student',
+          status: isFirstAdmin ? 'approved' : 'pending',
+          todayPractice: 0,
+          totalAttempts: 0,
+          quizScores: [],
+          avgScore: 0,
+          completedLessons: [],
+          learnedCardIds: [],
+          wrongQuestions: [],
+          recentPractice: [],
+          createdAt: new Date().toISOString()
+        });
+        setSessionEmail(emailClean);
+        setIsLoggedIn(true);
+        notify(isFirstAdmin ? 'এডমিন একাউন্ট তৈরি হয়েছে!' : 'রেজিস্ট্রেশন সম্পন্ন! অনুমোদনের অপেক্ষায় আছে।');
+      } else {
+        if (!existing) {
+          if (emailClean === ADMIN_EMAIL.toLowerCase()) {
+            const docId = emailClean.replace(/[^a-z0-9]/g, '_');
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', docId), {
+              name: 'Md. Bijoy (Admin)',
+              email: emailClean,
+              password: passClean,
+              photoUrl: '',
+              role: 'admin',
+              status: 'approved',
+              todayPractice: 0,
+              totalAttempts: 0,
+              quizScores: [],
+              avgScore: 0,
+              completedLessons: [],
+              learnedCardIds: [],
+              wrongQuestions: [],
+              recentPractice: [],
+              createdAt: new Date().toISOString()
+            });
+            setSessionEmail(emailClean);
+            setIsLoggedIn(true);
+            return;
+          }
+          return setAuthError('এই ইমেইলে কোনো একাউন্ট পাওয়া যায়নি।');
+        }
+        if (existing.password !== passClean) return setAuthError('পাসওয়ার্ড ভুল হয়েছে।');
+        setSessionEmail(emailClean);
+        setIsLoggedIn(true);
+        setActiveTab('dashboard');
+        notify('সফলভাবে লগইন হয়েছে!');
+      }
+    } catch {
+      setAuthError('সার্ভার সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch {}
+    setIsLoggedIn(false);
+    setSessionEmail('');
+    setFormPassword('');
+    setFormConfirmPassword('');
+    setActiveTab('dashboard');
+  };
+
+  const updateUserDoc = async (updates) => {
+    if (!currentUserRecord?.id) return;
+    try {
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', currentUserRecord.id), updates);
+    } catch (e) {
+      console.error('Update user failed:', e);
+    }
+  };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#0c1e3e] flex items-center justify-center text-white">
+        <div className="text-center space-y-3">
+          <div className="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-lg font-semibold">ビジョイ日本語ラボ লোড হচ্ছে...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isLoggedIn) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-[#0b1b36] via-[#122b54] to-[#0f3460] flex items-center justify-center p-4">
+        <div className="w-full max-w-5xl grid md:grid-cols-12 bg-white rounded-3xl shadow-2xl overflow-hidden">
+          <div className="md:col-span-7 bg-gradient-to-br from-[#0f2952] to-[#1d4ed8] text-white p-8 md:p-10 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl font-bold">ビ</div>
+                <div>
+                  <h1 className="text-2xl md:text-3xl font-extrabold">ビジョイ日本語ラボ</h1>
+                  <p className="text-blue-200 text-sm">Bijoy Nihongo Lab</p>
+                </div>
+              </div>
+              <div className="bg-white/10 rounded-2xl p-6 space-y-3 text-sm">
+                <h2 className="text-lg font-bold text-amber-300">স্বাগতম!</h2>
+                <p className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-300" /> Irodori ৭২টি লেসন ও পার্ট-বাই-পার্ট কাঞ্জি</p>
+                <p className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-300" /> অডিও ফ্ল্যাশকার্ড ও স্পিকিং প্র্যাকটিস</p>
+                <p className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-300" /> স্মার্ট কুইজ ও ভুলের রিভিউ বক্স</p>
+              </div>
+            </div>
+            <div className="mt-6 flex items-center gap-2 text-xs text-blue-200">
+              <Lock className="w-4 h-4 text-amber-300" />
+              <span>এডমিন অনুমোদনের পর সকল লেসন উন্মুক্ত হবে।</span>
+            </div>
+          </div>
+
+          <div className="md:col-span-5 p-8 md:p-10 flex flex-col justify-center bg-slate-50">
+            <div className="flex bg-slate-200/80 p-1 rounded-xl mb-6">
+              <button
+                onClick={() => { setAuthMode('login'); setAuthError(''); }}
+                className={`flex-1 py-2.5 text-sm font-bold rounded-lg ${authMode === 'login' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}
+              >
+                লগইন
+              </button>
+              <button
+                onClick={() => { setAuthMode('register'); setAuthError(''); }}
+                className={`flex-1 py-2.5 text-sm font-bold rounded-lg ${authMode === 'register' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}
+              >
+                রেজিস্ট্রেশন
+              </button>
+            </div>
+
+            {authError && (
+              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+              {authMode === 'register' && (
+                <input
+                  type="text"
+                  value={formName}
+                  onChange={(e) => setFormName(e.target.value)}
+                  placeholder="পূর্ণ নাম"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
+                />
+              )}
+              <input
+                type="email"
+                value={formEmail}
+                onChange={(e) => setFormEmail(e.target.value)}
+                placeholder="ইমেইল / জিমেইল"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+              <input
+                type="password"
+                value={formPassword}
+                onChange={(e) => setFormPassword(e.target.value)}
+                placeholder="পাসওয়ার্ড"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+              {authMode === 'register' && (
+                <input
+                  type="password"
+                  value={formConfirmPassword}
+                  onChange={(e) => setFormConfirmPassword(e.target.value)}
+                  placeholder="পাসওয়ার্ড নিশ্চিত করুন"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
+                />
+              )}
+              <button type="submit" className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">
+                {authMode === 'login' ? 'লগইন করুন' : 'নতুন একাউন্ট তৈরি করুন'}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin && currentUserRecord && currentUserRecord.status !== 'approved') {
+    const isBlocked = currentUserRecord.status === 'blocked';
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-3xl p-8 shadow-xl text-center space-y-5">
+          <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center ${isBlocked ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'}`}>
+            {isBlocked ? <Ban className="w-8 h-8" /> : <Clock className="w-8 h-8" />}
+          </div>
+          <h2 className="text-2xl font-bold text-slate-800">
+            {isBlocked ? 'একাউন্ট স্থগিত করা হয়েছে' : 'অনুমোদনের অপেক্ষায় আছে'}
+          </h2>
+          <button onClick={handleLogout} className="w-full py-2.5 rounded-xl bg-slate-800 text-white font-semibold text-sm">
+            লগআউট করুন
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f0f5fb] text-slate-800 flex flex-col">
+      {toast && (
+        <div className={`fixed bottom-5 right-5 z-50 px-5 py-3 rounded-2xl shadow-xl text-white text-sm font-semibold flex items-center gap-2 ${toast.type === 'error' ? 'bg-red-600' : 'bg-emerald-600'}`}>
+          {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+          <span>{toast.message}</span>
+        </div>
+      )}
+
+      <header className="sticky top-0 z-40 bg-[#0b1f3f] text-white shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('dashboard')}>
+            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg">ビ</div>
+            <div className="font-extrabold text-base md:text-lg">ビジョイ日本語ラボ</div>
+          </div>
+
+          <nav className="flex items-center bg-[#152d54] p-1 rounded-full overflow-x-auto max-w-full">
+            <NavTab icon={<LayoutDashboard className="w-4 h-4" />} label="ড্যাশবোর্ড" active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} />
+            <NavTab icon={<BookOpen className="w-4 h-4" />} label="শিখি" active={activeTab === 'learn'} onClick={() => setActiveTab('learn')} />
+            <NavTab icon={<Mic className="w-4 h-4" />} label="কনভারসেশন" active={activeTab === 'conversation'} onClick={() => setActiveTab('conversation')} />
+            <NavTab icon={<HelpCircle className="w-4 h-4" />} label="পরীক্ষা দাও" active={activeTab === 'quiz'} onClick={() => setActiveTab('quiz')} />
+            {isAdmin && (
+              <NavTab icon={<Shield className="w-4 h-4" />} label="এডমিন" active={activeTab === 'admin'} onClick={() => setActiveTab('admin')} />
+            )}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowSettingsModal(true)}
+              className="flex items-center gap-2 bg-[#163059] px-3 py-1.5 rounded-full text-sm"
+            >
+              <Settings className="w-3.5 h-3.5 text-blue-200" />
+              <span className="hidden sm:inline">{currentUserRecord?.name || sessionEmail}</span>
+            </button>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 bg-rose-600 px-3 py-1.5 rounded-full text-xs font-bold text-white"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">লগআউট</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+        {activeTab === 'dashboard' && (
+          <DashboardView
+            user={currentUserRecord}
+            cards={cards}
+            isAdmin={isAdmin}
+            onStartLesson={(lvl, lsn) => {
+              setSelectedLevel(lvl);
+              setSelectedLesson(lsn);
+              setActiveTab('learn');
+            }}
+            onSeed={seedAdminDemoContent}
+          />
+        )}
+
+        {activeTab === 'learn' && (
+          <LearnView
+            level={selectedLevel}
+            lesson={selectedLesson}
+            setLevel={setSelectedLevel}
+            setLesson={setSelectedLesson}
+            cards={cards}
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
+            notify={notify}
+          />
+        )}
+
+        {activeTab === 'conversation' && (
+          <ConversationView
+            conversations={conversations}
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
+            notify={notify}
+          />
+        )}
+
+        {activeTab === 'quiz' && (
+          <QuizView
+            level={selectedLevel}
+            lesson={selectedLesson}
+            setLevel={setSelectedLevel}
+            setLesson={setSelectedLesson}
+            cards={cards}
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
+            notify={notify}
+          />
+        )}
+
+        {activeTab === 'admin' && isAdmin && (
+          <AdminPanel
+            usersList={usersList}
+            cards={cards}
+            conversations={conversations}
+            notify={notify}
+            onSeed={seedAdminDemoContent}
+          />
+        )}
+      </main>
+
+      {showSettingsModal && (
+        <SettingsModal
+          user={currentUserRecord}
+          onClose={() => setShowSettingsModal(false)}
+          updateUserDoc={updateUserDoc}
+          onLogout={handleLogout}
+          notify={notify}
+        />
+      )}
+    </div>
+  );
+}
+
+function NavTab({ icon, label, active, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs md:text-sm font-bold transition whitespace-nowrap ${
+        active ? 'bg-white text-[#0b1f3f]' : 'text-blue-100 hover:text-white'
+      }`}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+}
+
+function DashboardView({ user, cards, isAdmin, onStartLesson, onSeed }) {
+  const [expandedLevel, setExpandedLevel] = useState('starter');
+  const [dropdownLessons, setDropdownLessons] = useState({ starter: 1, elem1: 1, elem2: 1, preint: 1 });
+
+  const todayPractice = user?.todayPractice || 0;
+  const totalAttempts = user?.totalAttempts || 0;
+  const avgScore = user?.avgScore || 0;
+  const completedCount = (user?.completedLessons || []).length;
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-3xl bg-gradient-to-r from-[#0d2b5c] via-[#173f7e] to-[#1e54a6] text-white p-6 md:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <h2 className="text-2xl md:text-3xl font-extrabold">স্বাগতম, {user?.name || 'শিক্ষার্থী'}!</h2>
+          <p className="text-sm text-blue-100">আজকের অনুশীলন: {todayPractice} / 20 শব্দ</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {isAdmin && cards.length === 0 && (
+            <button onClick={onSeed} className="px-5 py-3 rounded-2xl bg-amber-400 text-slate-900 font-bold text-sm">
+              নমুনা লেসন লোড করুন
+            </button>
+          )}
+          <button
+            onClick={() => onStartLesson('starter', 1)}
+            className="flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-blue-500 text-white font-bold text-sm"
+          >
+            <Play className="w-4 h-4 fill-current" />
+            <span>লেসন ১ শুরু করুন</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatBox title="আজকের অনুশীলন" value={`${todayPractice} টি`} icon={<Flame className="w-5 h-5 text-blue-600" />} />
+        <StatBox title="মোট চেষ্টা" value={`${totalAttempts} বার`} icon={<Sparkles className="w-5 h-5 text-purple-600" />} />
+        <StatBox title="গড় স্কোর" value={`${avgScore}%`} icon={<Trophy className="w-5 h-5 text-emerald-600" />} />
+        <StatBox title="সম্পন্ন মডিউল" value={`${completedCount} / 72`} icon={<Target className="w-5 h-5 text-indigo-600" />} />
+      </div>
+
+      <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-3">
+        <h3 className="text-lg font-extrabold text-slate-800">কোর্স লেভেল ও লেসন</h3>
+        {LEVELS.map((lvl) => {
+          const isOpen = expandedLevel === lvl.id;
+          const selectedLsn = dropdownLessons[lvl.id];
+          return (
+            <div key={lvl.id} className="rounded-2xl border border-slate-200 overflow-hidden">
+              <button
+                onClick={() => setExpandedLevel(isOpen ? '' : lvl.id)}
+                className="w-full p-4 flex items-center justify-between bg-slate-50 text-left"
+              >
+                <span className={`px-3 py-1 rounded-lg text-white text-xs font-bold ${lvl.color}`}>{lvl.name}</span>
+                <ChevronDown className={`w-5 h-5 text-slate-400 transition ${isOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {isOpen && (
+                <div className="p-4 bg-white flex flex-col sm:flex-row gap-3">
+                  <select
+                    value={selectedLsn}
+                    onChange={(e) => setDropdownLessons((p) => ({ ...p, [lvl.id]: Number(e.target.value) }))}
+                    className="flex-1 px-3.5 py-2.5 rounded-xl border text-sm font-semibold"
+                  >
+                    {LESSONS.map((n) => (
+                      <option key={n} value={n}>লেসন {n}</option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => onStartLesson(lvl.id, selectedLsn)}
+                    className="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold"
+                  >
+                    শুরু করুন
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function StatBox({ title, value, icon }) {
+  return (
+    <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold text-slate-500">{title}</span>
+        {icon}
+      </div>
+      <div className="text-2xl font-extrabold text-slate-900">{value}</div>
+    </div>
+  );
+}
+
+function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
+  const [cardType, setCardType] = useState('vocab');
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+
+  const filteredCards = useMemo(
+    () => cards.filter((c) => c.level === level && Number(c.lesson) === Number(lesson) && c.type === cardType),
+    [cards, level, lesson, cardType]
+  );
+
+  useEffect(() => {
+    setCurrentIndex(0);
+    setFlipped(false);
+  }, [level, lesson, cardType]);
+
+  const currentCard = filteredCards[currentIndex];
+  const learnedIds = user?.learnedCardIds || [];
+
+  const handleMarkLearned = async () => {
+    if (!currentCard) return;
+    const isNew = !learnedIds.includes(currentCard.id);
+    const lessonKey = `${level}-${lesson}`;
+    const completedLessons = user?.completedLessons || [];
+    await updateUserDoc({
+      learnedCardIds: isNew ? [...learnedIds, currentCard.id] : learnedIds,
+      completedLessons: completedLessons.includes(lessonKey) ? completedLessons : [...completedLessons, lessonKey],
+      todayPractice: (user?.todayPractice || 0) + (isNew ? 1 : 0),
+      totalAttempts: (user?.totalAttempts || 0) + 1
+    });
+    notify('শেখা হিসেবে সংরক্ষিত হয়েছে!');
+    if (currentIndex < filteredCards.length - 1) {
+      setCurrentIndex(currentIndex + 1);
+      setFlipped(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-3xl p-5 border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex gap-2">
+          <select value={level} onChange={(e) => setLevel(e.target.value)} className="px-4 py-2.5 rounded-xl border text-sm font-bold">
+            {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+          <select value={lesson} onChange={(e) => setLesson(Number(e.target.value))} className="px-4 py-2.5 rounded-xl border text-sm font-bold">
+            {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+          </select>
+        </div>
+        <div className="flex bg-slate-100 p-1 rounded-xl">
+          <button onClick={() => setCardType('vocab')} className={`px-4 py-2 rounded-lg text-sm font-bold ${cardType === 'vocab' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>ভোকাবুলারি</button>
+          <button onClick={() => setCardType('kanji')} className={`px-4 py-2 rounded-lg text-sm font-bold ${cardType === 'kanji' ? 'bg-indigo-600 text-white' : 'text-slate-600'}`}>কাঞ্জি</button>
+        </div>
+      </div>
+
+      {!currentCard ? (
+        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 text-slate-500">
+          এই লেসনে কোনো কার্ড নেই।
+        </div>
+      ) : (
+        <div className="max-w-2xl mx-auto space-y-5">
+          <div
+            onClick={() => setFlipped(!flipped)}
+            className="min-h-[300px] bg-white rounded-3xl p-8 shadow-lg border-2 border-blue-100 flex flex-col items-center justify-center text-center cursor-pointer"
+          >
+            {!flipped ? (
+              <div className="space-y-3">
+                <div className="text-4xl md:text-6xl font-extrabold text-slate-900">{currentCard.reading || currentCard.japanese}</div>
+                {currentCard.kanji && <div className="text-2xl font-bold text-indigo-700">কাঞ্জি: {currentCard.kanji}</div>}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="text-3xl font-extrabold text-emerald-700">{currentCard.bengali}</div>
+                {currentCard.exampleSentence && <div className="text-sm font-bold text-slate-700">{currentCard.exampleSentence}</div>}
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button onClick={() => playAudio(currentCard.japanese, currentCard.audioUrl, 1.0)} className="px-5 py-3 rounded-2xl bg-emerald-600 text-white font-bold text-sm flex items-center gap-2">
+              <Volume2 className="w-4 h-4" /> শুনুন
+            </button>
+            <button onClick={handleMarkLearned} className="px-6 py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm flex items-center gap-2">
+              <Check className="w-4 h-4" /> শিখেছি
+            </button>
+            <button onClick={() => { setCurrentIndex((p) => (p + 1) % filteredCards.length); setFlipped(false); }} className="px-5 py-3 rounded-2xl bg-slate-200 text-slate-800 font-bold text-sm">
+              পরেরটি
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ConversationView({ conversations, user, updateUserDoc, notify }) {
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [isRecording, setIsRecording] = useState(false);
+  const [evalResult, setEvalResult] = useState(null);
+  const recognitionRef = useRef(null);
+  const currentItem = conversations[selectedIdx];
+
+  const handleToggleMic = () => {
+    if (isRecording) {
+      recognitionRef.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return notify('Chrome ব্যবহার করুন', 'error');
+    const rec = new SpeechRecognition();
+    rec.lang = 'ja-JP';
+    recognitionRef.current = rec;
+    setIsRecording(true);
+    rec.onresult = async (e) => {
+      const spoken = e.results[0][0].transcript;
+      const score = calculateSimilarity(currentItem?.japanese || '', spoken);
+      setEvalResult({ score, spoken });
+      await updateUserDoc({ totalAttempts: (user?.totalAttempts || 0) + 1 });
+    };
+    rec.onend = () => setIsRecording(false);
+    rec.start();
+  };
+
+  return (
+    <div className="grid lg:grid-cols-12 gap-5">
+      <div className="lg:col-span-4 bg-white rounded-3xl p-4 border border-slate-200 space-y-2">
+        {conversations.map((item, idx) => (
+          <button
+            key={item.id}
+            onClick={() => { setSelectedIdx(idx); setEvalResult(null); }}
+            className={`w-full text-left p-3 rounded-2xl text-xs font-semibold ${selectedIdx === idx ? 'bg-blue-600 text-white' : 'bg-slate-50'}`}
+          >
+            {item.bengali}
+          </button>
+        ))}
+      </div>
+      <div className="lg:col-span-8 bg-white rounded-3xl p-6 border border-slate-200 space-y-5 text-center">
+        {currentItem ? (
+          <>
+            <div className="text-2xl font-extrabold">{currentItem.japanese}</div>
+            <div className="text-sm text-emerald-700 font-bold">{currentItem.bengali}</div>
+            <div className="flex justify-center gap-3">
+              <button onClick={() => playAudio(currentItem.japanese, currentItem.audioUrl)} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">শুনুন</button>
+              <button onClick={handleToggleMic} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold flex items-center gap-2">
+                {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />} বলুন
+              </button>
+            </div>
+            {evalResult && <div className="text-lg font-extrabold text-blue-600">স্কোর: {evalResult.score}% ({evalResult.spoken})</div>}
+          </>
+        ) : (
+          <div className="text-slate-400 py-10">কোনো কনভারসেশন নেই।</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
+  const [qIdx, setQIdx] = useState(0);
+  const [score, setScore] = useState(0);
+  const [answered, setAnswered] = useState(null);
+
+  const pool = useMemo(() => cards.filter((c) => c.level === level && Number(c.lesson) === Number(lesson)), [cards, level, lesson]);
+  const currentQ = pool[qIdx];
+
+  const options = useMemo(() => {
+    if (!currentQ) return [];
+    const others = [...new Set(cards.filter((c) => c.bengali !== currentQ.bengali).map((c) => c.bengali))].slice(0, 3);
+    return [currentQ.bengali, ...others].sort(() => Math.random() - 0.5);
+  }, [currentQ, cards]);
+
+  const handleAnswer = async (opt) => {
+    if (answered !== null || !currentQ) return;
+    setAnswered(opt);
+    if (opt === currentQ.bengali) setScore((s) => s + 1);
+    else {
+      const wrong = user?.wrongQuestions || [];
+      if (!wrong.some((w) => w.japanese === currentQ.japanese)) {
+        await updateUserDoc({ wrongQuestions: [...wrong, { japanese: currentQ.japanese, bengali: currentQ.bengali }] });
+      }
+    }
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto bg-white rounded-3xl p-8 border border-slate-200 space-y-5">
+      <div className="flex gap-2">
+        <select value={level} onChange={(e) => { setLevel(e.target.value); setQIdx(0); setAnswered(null); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
+          {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+        <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setQIdx(0); setAnswered(null); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
+          {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+        </select>
+      </div>
+      {!currentQ ? (
+        <div className="text-center text-slate-400 py-8">কুইজের কার্ড নেই।</div>
+      ) : (
+        <>
+          <div className="text-center text-3xl font-extrabold">{currentQ.japanese}</div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {options.map((opt, i) => (
+              <button key={i} onClick={() => handleAnswer(opt)} className="p-4 rounded-2xl border-2 font-bold text-sm bg-slate-50">
+                {opt}
+              </button>
+            ))}
+          </div>
+          {answered !== null && (
+            <button
+              onClick={async () => {
+                if (qIdx + 1 >= pool.length) {
+                  const pct = Math.round((score / pool.length) * 100);
+                  await updateUserDoc({ avgScore: pct });
+                  notify(`স্কোর: ${pct}%`);
+                  setQIdx(0);
+                  setScore(0);
+                } else {
+                  setQIdx(qIdx + 1);
+                }
+                setAnswered(null);
+              }}
+              className="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm"
+            >
+              পরের প্রশ্ন
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function AdminPanel({ usersList, cards, conversations, notify, onSeed }) {
+  const [bulkText, setBulkText] = useState('');
+  const [bulkLevel, setBulkLevel] = useState('starter');
+  const [bulkLesson, setBulkLesson] = useState(1);
+  const [bulkType, setBulkType] = useState('vocab');
+
+  const studentsOnly = usersList.filter((u) => (u.email || '').toLowerCase() !== ADMIN_EMAIL.toLowerCase());
+
+  const handleBulkImport = async () => {
+    const lines = bulkText.split('\n').map((l) => l.trim()).filter(Boolean);
+    for (const line of lines) {
+      const [hiragana, kanji, bn, exampleSentence] = line.split(',').map((s) => (s || '').trim());
+      if (!hiragana || !bn) continue;
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards'), {
+        level: bulkLevel,
+        lesson: Number(bulkLesson),
+        type: bulkType,
+        japanese: hiragana,
+        reading: hiragana,
+        kanji: kanji || '',
+        bengali: bn,
+        exampleSentence: exampleSentence || '',
+        audioUrl: '',
+        createdAt: new Date().toISOString()
+      });
+    }
+    setBulkText('');
+    notify('কার্ড আপলোড হয়েছে!');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
+        <div className="flex justify-between items-center">
+          <h3 className="font-extrabold text-lg">বাল্ক কার্ড ইমপোর্ট</h3>
+          <button onClick={onSeed} className="px-4 py-2 rounded-xl bg-amber-400 text-xs font-bold">নমুনা ডেটা</button>
+        </div>
+        <div className="grid sm:grid-cols-3 gap-3">
+          <select value={bulkLevel} onChange={(e) => setBulkLevel(e.target.value)} className="px-3 py-2 rounded-xl border text-sm">
+            {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+          <select value={bulkLesson} onChange={(e) => setBulkLesson(Number(e.target.value))} className="px-3 py-2 rounded-xl border text-sm">
+            {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+          </select>
+          <select value={bulkType} onChange={(e) => setBulkType(e.target.value)} className="px-3 py-2 rounded-xl border text-sm">
+            <option value="vocab">ভোকাবুলারি</option>
+            <option value="kanji">কাঞ্জি</option>
+          </select>
+        </div>
+        <textarea
+          rows={5}
+          value={bulkText}
+          onChange={(e) => setBulkText(e.target.value)}
+          placeholder="こんにちは, 今日は, হ্যালো, こんにちは"
+          className="w-full p-3 rounded-2xl border text-sm font-mono"
+        />
+        <button onClick={handleBulkImport} className="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold flex items-center gap-2">
+          <Upload className="w-4 h-4" /> আপলোড করুন
+        </button>
+      </div>
+
+      <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-3">
+        <h3 className="font-extrabold text-lg">শিক্ষার্থী ({studentsOnly.length})</h3>
+        {studentsOnly.map((st) => (
+          <div key={st.id} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border">
+            <div>
+              <div className="font-bold text-sm">{st.name}</div>
+              <div className="text-xs text-slate-500">{st.email} • {st.status}</div>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', st.id), { status: 'approved' })} className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">Approve</button>
+              <button onClick={() => updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', st.id), { status: 'blocked' })} className="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-bold">Block</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SettingsModal({ user, onClose, updateUserDoc, onLogout, notify }) {
+  const [name, setName] = useState(user?.name || '');
+  const handleSave = async (e) => {
+    e.preventDefault();
+    await updateUserDoc({ name: name.trim() });
+    notify('সেভ হয়েছে!');
+    onClose();
+  };
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl p-6 max-w-md w-full space-y-4">
+        <div className="flex justify-between items-center">
+          <h3 className="font-extrabold">সেটিংস</h3>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSave} className="space-y-3">
+          <input value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-sm" />
+          <button type="submit" className="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">সেভ করুন</button>
+        </form>
+        <button onClick={onLogout} className="w-full py-2.5 rounded-xl bg-red-50 text-red-600 font-bold text-sm">লগআউট</button>
+      </div>
+    </div>
+  );
+}
