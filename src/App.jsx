@@ -41,7 +41,6 @@ import {
   Lock,
   Check,
   Ban,
-  MessageSquarePlus,
   Clock,
   X
 } from 'lucide-react';
@@ -584,6 +583,18 @@ export default function App() {
             notify={notify}
           />
         )}
+        {activeTab === 'quiz' && (
+          <QuizView
+            level={selectedLevel}
+            lesson={selectedLesson}
+            setLevel={setSelectedLevel}
+            setLesson={setSelectedLesson}
+            cards={cards}
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
+            notify={notify}
+          />
+        )}
         {activeTab === 'admin' && isAdmin && (
           <AdminPanel usersList={usersList} cards={cards} conversations={conversations} notify={notify} onSeed={seedAdminDemoContent} />
         )}
@@ -741,7 +752,7 @@ function StatBox({ title, value, sub, icon, accent }) {
 // ==========================================
 function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
   const [cardType, setCardType] = useState('vocab');
-  const [studyDir, setStudyDir] = useState('jp-bn'); // 'jp-bn' বা 'bn-jp'
+  const [studyDir, setStudyDir] = useState('jp-bn');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
@@ -1071,7 +1082,6 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
 
   return (
     <div className="space-y-5">
-      {/* Top Filter Bar: Level, Lesson, Conversation No & Topic */}
       <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <select value={level} onChange={(e) => { setLevel(e.target.value); setEvalResult(null); }} className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-slate-50">
@@ -1094,7 +1104,6 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
       </div>
 
       <div className="grid lg:grid-cols-12 gap-5 items-start">
-        {/* Left: Topics & Lessons Accordion */}
         <div className="lg:col-span-3 bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3 max-h-[640px] overflow-y-auto">
           <div className="flex items-center justify-between px-1 pb-2 border-b border-slate-100">
             <h3 className="font-extrabold text-sm text-slate-800">বিষয় ও বাক্যসমূহ</h3>
@@ -1155,7 +1164,6 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
           )}
         </div>
 
-        {/* Center: Main Practice Card */}
         <div className="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
           {currentItem && currentTopicObj ? (
             <>
@@ -1178,7 +1186,6 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
                 <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
               </div>
 
-              {/* Answer & Audio Box */}
               <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-bold text-emerald-800">আদর্শ উত্তর (কান দিয়ে শুনে শিখুন)</span>
@@ -1208,7 +1215,6 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
                 </div>
               </div>
 
-              {/* Mic Recording Card */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-6 text-center space-y-3">
                 <div className="text-sm font-extrabold text-slate-800">এবার জাপানি কথাটি বলুন।</div>
                 <button
@@ -1225,7 +1231,6 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
                 <div className="text-[11px] text-slate-400">কথা বলা শুরু ও শেষ করতে একই বোতাম চাপুন।</div>
               </div>
 
-              {/* Action Buttons */}
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => setEvalResult(null)}
@@ -1246,7 +1251,6 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
           )}
         </div>
 
-        {/* Right: Speech Evaluation Panel */}
         <div className="lg:col-span-3 bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
           <h3 className="font-extrabold text-sm text-slate-800">আপনার কথার মূল্যায়ন</h3>
           {evalResult ? (
@@ -1280,7 +1284,7 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
 // ==========================================
 function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
   const [mode, setMode] = useState('quiz');
-  const [quizDir, setQuizDir] = useState('jp-bn'); // 'jp-bn' বা 'bn-jp'
+  const [quizDir, setQuizDir] = useState('jp-bn');
   const [qIdx, setQIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [answered, setAnswered] = useState(null);
@@ -1423,7 +1427,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
 }
 
 // ==========================================
-// 5. ADMIN PANEL (WITH CHAPTER FILTER + EDIT/DELETE)
+// 5. ADMIN PANEL
 // ==========================================
 function AdminPanel({ usersList = [], cards = [], conversations = [], notify, onSeed }) {
   const [subTab, setSubTab] = useState('manage');
@@ -1433,7 +1437,6 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], notify, on
   const [bulkText, setBulkText] = useState('');
   const [convBulkText, setConvBulkText] = useState('');
 
-  // Manage Cards: Filter & Inline Edit state
   const [filterLevel, setFilterLevel] = useState('all');
   const [filterLesson, setFilterLesson] = useState('all');
   const [filterType, setFilterType] = useState('all');
@@ -1448,7 +1451,6 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], notify, on
     exampleSentence: ''
   });
 
-  // Single & Bulk Conversation add state (Level/Lesson/ConvNo/Topic)
   const [cLevel, setCLevel] = useState('starter');
   const [cLesson, setCLesson] = useState(1);
   const [cConvNo, setCConvNo] = useState(1);
