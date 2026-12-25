@@ -744,6 +744,7 @@ function StatBox({ title, value, sub, icon, accent }) {
 // ==========================================
 function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
   const [cardType, setCardType] = useState('vocab');
+  const [studyDir, setStudyDir] = useState('jp-bn'); // 'jp-bn' বা 'bn-jp'
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
@@ -841,6 +842,20 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
           <button onClick={() => setCardType('kanji')} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${cardType === 'kanji' ? 'bg-indigo-600 text-white' : 'text-slate-600'}`}>পার্ট-বাই-পার্ট কাঞ্জি</button>
           <button onClick={() => setCardType('hard')} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${cardType === 'hard' ? 'bg-rose-600 text-white' : 'text-rose-600'}`}>পারিনি ({hardCardIds.length})</button>
         </div>
+        <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
+          <button
+            onClick={() => { setStudyDir('jp-bn'); setFlipped(false); }}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${studyDir === 'jp-bn' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}
+          >
+            জাপানি → বাংলা
+          </button>
+          <button
+            onClick={() => { setStudyDir('bn-jp'); setFlipped(false); }}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${studyDir === 'bn-jp' ? 'bg-amber-600 text-white' : 'text-slate-600'}`}
+          >
+            বাংলা → জাপানি
+          </button>
+        </div>
       </div>
 
       {filteredCards.length === 0 ? (
@@ -871,20 +886,39 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
             </span>
           </div>
           <div onClick={() => setFlipped(!flipped)} className="min-h-[300px] bg-white rounded-3xl p-8 shadow-lg border-2 border-blue-100 flex flex-col items-center justify-center text-center cursor-pointer hover:border-blue-400 transition">
-            {!flipped ? (
-              <div className="space-y-4">
-                <div className="text-4xl md:text-6xl font-extrabold text-slate-900">{currentCard.reading || currentCard.japanese}</div>
-                {currentCard.kanji && (
-                  <div className="inline-block px-5 py-2 rounded-2xl bg-indigo-50 border border-indigo-200 text-2xl font-bold text-indigo-700">কাঞ্জি: {currentCard.kanji}</div>
-                )}
-              </div>
+            {studyDir === 'jp-bn' ? (
+              !flipped ? (
+                <div className="space-y-4">
+                  <div className="text-4xl md:text-6xl font-extrabold text-slate-900">{currentCard.reading || currentCard.japanese}</div>
+                  {currentCard.kanji && (
+                    <div className="inline-block px-5 py-2 rounded-2xl bg-indigo-50 border border-indigo-200 text-2xl font-bold text-indigo-700">কাঞ্জি: {currentCard.kanji}</div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="text-3xl md:text-4xl font-extrabold text-emerald-700">{currentCard.bengali}</div>
+                  {currentCard.exampleSentence && (
+                    <div className="bg-slate-50 border rounded-2xl p-4 text-sm font-bold text-slate-800">{currentCard.exampleSentence}</div>
+                  )}
+                </div>
+              )
             ) : (
-              <div className="space-y-4">
-                <div className="text-3xl md:text-4xl font-extrabold text-emerald-700">{currentCard.bengali}</div>
-                {currentCard.exampleSentence && (
-                  <div className="bg-slate-50 border rounded-2xl p-4 text-sm font-bold text-slate-800">{currentCard.exampleSentence}</div>
-                )}
-              </div>
+              !flipped ? (
+                <div className="space-y-4">
+                  <div className="text-3xl md:text-5xl font-extrabold text-emerald-700">{currentCard.bengali}</div>
+                  <div className="text-xs font-semibold text-slate-400">জাপানি অর্থ দেখতে কার্ডে ক্লিক করুন</div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="text-4xl md:text-6xl font-extrabold text-slate-900">{currentCard.reading || currentCard.japanese}</div>
+                  {currentCard.kanji && (
+                    <div className="inline-block px-5 py-2 rounded-2xl bg-indigo-50 border border-indigo-200 text-2xl font-bold text-indigo-700">কাঞ্জি: {currentCard.kanji}</div>
+                  )}
+                  {currentCard.exampleSentence && (
+                    <div className="bg-slate-50 border rounded-2xl p-4 text-sm font-bold text-slate-800">{currentCard.exampleSentence}</div>
+                  )}
+                </div>
+              )
             )}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5">
