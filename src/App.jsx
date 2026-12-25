@@ -254,8 +254,8 @@ export default function App() {
         });
       }
       const starterConvs = [
-        { chapter: '১। প্রাথমিক পরিচয় দেওয়া', japanese: 'わたしのなまえはビジョイです。', bengali: 'আমার নাম বিজয়।', audioUrl: '' },
-        { chapter: '১। প্রাথমিক পরিচয় দেওয়া', japanese: 'バングラデシュからきました。', bengali: 'আমি বাংলাদেশ থেকে এসেছি।', audioUrl: '' }
+        { level: 'starter', lesson: 1, convNo: 1, topic: 'প্রাথমিক পরিচয় দেওয়া', chapter: '১। প্রাথমিক পরিচয় দেওয়া', japanese: 'わたしのなまえはビジョイです。', bengali: 'আমার নাম বিজয়।', audioUrl: '' },
+        { level: 'starter', lesson: 1, convNo: 1, topic: 'প্রাথমিক পরিচয় দেওয়া', chapter: '১। প্রাথমিক পরিচয় দেওয়া', japanese: 'バングラデシュからきました。', bengali: 'আমি বাংলাদেশ থেকে এসেছি।', audioUrl: '' }
       ];
       for (const s of starterConvs) {
         await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), {
@@ -573,15 +573,12 @@ export default function App() {
           />
         )}
         {activeTab === 'conversation' && (
-          <ConversationView conversations={conversations} user={currentUserRecord} updateUserDoc={updateUserDoc} notify={notify} />
-        )}
-        {activeTab === 'quiz' && (
-          <QuizView
+          <ConversationView
             level={selectedLevel}
             lesson={selectedLesson}
             setLevel={setSelectedLevel}
             setLesson={setSelectedLesson}
-            cards={cards}
+            conversations={conversations}
             user={currentUserRecord}
             updateUserDoc={updateUserDoc}
             notify={notify}
@@ -947,50 +944,78 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
 // ==========================================
 // 3. CONVERSATION PRACTICE
 // ==========================================
-function ConversationView({ conversations, user, updateUserDoc, notify }) {
-  const [openChapter, setOpenChapter] = useState('');
+function ConversationView({ level, lesson, setLevel, setLesson, conversations, user, updateUserDoc, notify }) {
+  const [selectedConvNo, setSelectedConvNo] = useState(1);
+  const [openGroup, setOpenGroup] = useState('');
   const [selectedId, setSelectedId] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [evalResult, setEvalResult] = useState(null);
   const recognitionRef = useRef(null);
 
-  const groupedChapters = useMemo(() => {
+  const lessonConvs = useMemo(() => {
+    return (conversations || []).filter(
+      (item) => (item.level || 'starter') === level && Number(item.lesson || 1) === Number(lesson)
+    );
+  }, [conversations, level, lesson]);
+
+  const availableConvNos = useMemo(() => {
+    const nums = [...new Set(lessonConvs.map((c) => Number(c.convNo || 1)))].sort((a, b) => a - b);
+    return nums.length > 0 ? nums : [1];
+  }, [lessonConvs]);
+
+  useEffect(() => {
+    if (!availableConvNos.includes(Number(selectedConvNo))) {
+      setSelectedConvNo(availableConvNos[0] || 1);
+    }
+  }, [availableConvNos, selectedConvNo]);
+
+  const filteredConvs = useMemo(() => {
+    return lessonConvs.filter((c) => Number(c.convNo || 1) === Number(selectedConvNo));
+  }, [lessonConvs, selectedConvNo]);
+
+  const groupedTopics = useMemo(() => {
     const map = {};
-    (conversations || []).forEach((item) => {
-      const chap = (item.chapter || 'সাধারণ কথোপকথন').trim();
-      if (!map[chap]) map[chap] = [];
-      map[chap].push(item);
+    filteredConvs.forEach((item) => {
+      const topicName = (item.topic || item.chapter || 'সাধারণ কথোপকথন').trim();
+      if (!map[topicName]) map[topicName] = [];
+      map[topicName].push(item);
     });
     return Object.entries(map).map(([name, items], idx) => ({
       name,
       moduleNum: idx + 1,
       items
     }));
-  }, [conversations]);
+  }, [filteredConvs]);
 
   useEffect(() => {
-    if (groupedChapters.length === 0) return;
-    if (!openChapter) setOpenChapter(groupedChapters[0].name);
-    if (!selectedId && groupedChapters[0].items.length > 0) {
-      setSelectedId(groupedChapters[0].items[0].id);
+    if (groupedTopics.length === 0) {
+      setSelectedId('');
+      setOpenGroup('');
+      return;
     }
-  }, [groupedChapters, openChapter, selectedId]);
+    if (!openGroup || !groupedTopics.some((g) => g.name === openGroup)) {
+      setOpenGroup(groupedTopics[0].name);
+    }
+    if (!selectedId || !filteredConvs.some((it) => it.id === selectedId)) {
+      setSelectedId(groupedTopics[0].items[0]?.id || '');
+    }
+  }, [groupedTopics, filteredConvs, openGroup, selectedId]);
 
-  const currentChapterObj = useMemo(() => {
+  const currentTopicObj = useMemo(() => {
     return (
-      groupedChapters.find((g) => g.items.some((it) => it.id === selectedId)) ||
-      groupedChapters[0] ||
+      groupedTopics.find((g) => g.items.some((it) => it.id === selectedId)) ||
+      groupedTopics[0] ||
       null
     );
-  }, [groupedChapters, selectedId]);
+  }, [groupedTopics, selectedId]);
 
   const currentItem = useMemo(() => {
-    if (!currentChapterObj) return null;
-    return currentChapterObj.items.find((it) => it.id === selectedId) || currentChapterObj.items[0] || null;
-  }, [currentChapterObj, selectedId]);
+    if (!currentTopicObj) return null;
+    return currentTopicObj.items.find((it) => it.id === selectedId) || currentTopicObj.items[0] || null;
+  }, [currentTopicObj, selectedId]);
 
-  const currentItemIdx = currentChapterObj && currentItem
-    ? currentChapterObj.items.findIndex((it) => it.id === currentItem.id)
+  const currentItemIdx = currentTopicObj && currentItem
+    ? currentTopicObj.items.findIndex((it) => it.id === currentItem.id)
     : 0;
 
   const handleToggleMic = () => {
@@ -1030,195 +1055,221 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
   };
 
   const handleNextSentence = () => {
-    if (!conversations || conversations.length === 0) return;
-    const flatIdx = conversations.findIndex((c) => c.id === currentItem?.id);
-    const nextItem = conversations[(flatIdx + 1) % conversations.length];
+    if (filteredConvs.length === 0) return;
+    const flatIdx = filteredConvs.findIndex((c) => c.id === currentItem?.id);
+    const nextItem = filteredConvs[(flatIdx + 1) % filteredConvs.length];
     if (nextItem) {
       setSelectedId(nextItem.id);
-      setOpenChapter((nextItem.chapter || 'সাধারণ কথোপকথন').trim());
+      setOpenGroup((nextItem.topic || nextItem.chapter || 'সাধারণ কথোপকথন').trim());
       setEvalResult(null);
     }
   };
 
-  const progressPct = currentChapterObj && currentChapterObj.items.length > 0
-    ? Math.round(((currentItemIdx + 1) / currentChapterObj.items.length) * 100)
+  const progressPct = currentTopicObj && currentTopicObj.items.length > 0
+    ? Math.round(((currentItemIdx + 1) / currentTopicObj.items.length) * 100)
     : 0;
 
   return (
-    <div className="grid lg:grid-cols-12 gap-5 items-start">
-      {/* Left: Chapters & Lessons Accordion */}
-      <div className="lg:col-span-3 bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3 max-h-[640px] overflow-y-auto">
-        <div className="flex items-center justify-between px-1 pb-2 border-b border-slate-100">
-          <h3 className="font-extrabold text-sm text-slate-800">চ্যাপ্টার ও পাঠসমূহ</h3>
-          <span className="text-[11px] font-bold text-blue-600">{groupedChapters.length} টি মডিউল</span>
+    <div className="space-y-5">
+      {/* Top Filter Bar: Level, Lesson, Conversation No & Topic */}
+      <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select value={level} onChange={(e) => { setLevel(e.target.value); setEvalResult(null); }} className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-slate-50">
+            {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+          <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setEvalResult(null); }} className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-slate-50">
+            {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+          </select>
+          <select value={selectedConvNo} onChange={(e) => { setSelectedConvNo(Number(e.target.value)); setEvalResult(null); }} className="px-4 py-2.5 rounded-xl border border-indigo-300 text-sm font-bold bg-indigo-50 text-indigo-800">
+            {availableConvNos.map((num) => (
+              <option key={num} value={num}>কনভারসেশন {num}</option>
+            ))}
+          </select>
+        </div>
+        {currentTopicObj && (
+          <div className="px-4 py-2 rounded-xl bg-blue-50 border border-blue-200 text-xs font-extrabold text-blue-800">
+            বিষয়: {currentTopicObj.name}
+          </div>
+        )}
+      </div>
+
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
+        {/* Left: Topics & Lessons Accordion */}
+        <div className="lg:col-span-3 bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3 max-h-[640px] overflow-y-auto">
+          <div className="flex items-center justify-between px-1 pb-2 border-b border-slate-100">
+            <h3 className="font-extrabold text-sm text-slate-800">বিষয় ও বাক্যসমূহ</h3>
+            <span className="text-[11px] font-bold text-blue-600">{filteredConvs.length} টি বাক্য</span>
+          </div>
+
+          {groupedTopics.length === 0 ? (
+            <div className="py-10 text-center text-xs text-slate-400">এই লেসন ও কনভারসেশনে এখনও কোনো বাক্য যোগ করা হয়নি।</div>
+          ) : (
+            <div className="space-y-2.5">
+              {groupedTopics.map((group) => {
+                const isOpen = openGroup === group.name;
+                const activeInGroup = group.items.some((it) => it.id === selectedId);
+                return (
+                  <div
+                    key={group.name}
+                    className={`rounded-2xl border transition overflow-hidden ${isOpen ? 'border-blue-300 bg-blue-50/30' : 'border-slate-200 bg-white'}`}
+                  >
+                    <button
+                      onClick={() => setOpenGroup(isOpen ? '' : group.name)}
+                      className="w-full p-3 text-left flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className={`text-xs font-extrabold truncate ${activeInGroup ? 'text-blue-700' : 'text-slate-800'}`}>
+                          {group.name}
+                        </div>
+                        <div className="text-[10px] text-slate-500 mt-0.5">
+                          মোট {group.items.length} টি বাক্য
+                        </div>
+                      </div>
+                      <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition ${isOpen ? 'rotate-180 text-blue-600' : ''}`} />
+                    </button>
+
+                    {isOpen && (
+                      <div className="px-2 pb-2 space-y-1.5">
+                        {group.items.map((item, idx) => {
+                          const isSelected = item.id === currentItem?.id;
+                          return (
+                            <button
+                              key={item.id}
+                              onClick={() => { setSelectedId(item.id); setEvalResult(null); }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                                isSelected
+                                  ? 'bg-blue-600 text-white shadow-sm'
+                                  : 'bg-white hover:bg-blue-50 text-slate-700 border border-slate-100'
+                              }`}
+                            >
+                              {idx + 1}। {item.bengali}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {groupedChapters.length === 0 ? (
-          <div className="py-10 text-center text-xs text-slate-400">কোনো কনভারসেশন যোগ করা হয়নি।</div>
-        ) : (
-          <div className="space-y-2.5">
-            {groupedChapters.map((group) => {
-              const isOpen = openChapter === group.name;
-              const activeInGroup = group.items.some((it) => it.id === selectedId);
-              return (
-                <div
-                  key={group.name}
-                  className={`rounded-2xl border transition overflow-hidden ${isOpen ? 'border-blue-300 bg-blue-50/30' : 'border-slate-200 bg-white'}`}
+        {/* Center: Main Practice Card */}
+        <div className="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
+          {currentItem && currentTopicObj ? (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-bold text-blue-600">
+                    {LEVELS.find((l) => l.id === level)?.name} • লেসন {lesson} • কনভারসেশন {selectedConvNo}
+                  </div>
+                  <h2 className="text-xl md:text-2xl font-extrabold text-slate-900 mt-0.5">{currentTopicObj.name}</h2>
+                  <div className="text-xs font-semibold text-slate-500 mt-1">
+                    বাক্য {currentItemIdx + 1} / {currentTopicObj.items.length}
+                  </div>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold whitespace-nowrap">
+                  কনভারসেশন {selectedConvNo}
+                </span>
+              </div>
+
+              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
+              </div>
+
+              {/* Answer & Audio Box */}
+              <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-emerald-800">আদর্শ উত্তর (কান দিয়ে শুনে শিখুন)</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => playAudio(currentItem.japanese, currentItem.audioUrl, 1.0)}
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" /> উত্তর শুনুন
+                    </button>
+                    <button
+                      onClick={() => playAudio(currentItem.japanese, currentItem.audioUrl, 0.8)}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer"
+                    >
+                      ধীরে (০.৮×)
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="text-2xl font-extrabold text-slate-900">{currentItem.japanese}</div>
+                  <div className="text-xs font-bold text-emerald-700 pt-1">উত্তরের বাংলা অর্থ:</div>
+                  <div className="text-base font-extrabold text-slate-800">{currentItem.bengali}</div>
+                </div>
+                <div className="text-[11px] text-emerald-800/80">
+                  অডিওটি বারবার শুনে হুবহু আসল জাপানি সুর ও উচ্চারণ নকল করে বলুন।
+                </div>
+              </div>
+
+              {/* Mic Recording Card */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-6 text-center space-y-3">
+                <div className="text-sm font-extrabold text-slate-800">এবার জাপানি কথাটি বলুন।</div>
+                <button
+                  onClick={handleToggleMic}
+                  className={`w-20 h-20 rounded-full mx-auto flex items-center justify-center text-white shadow-xl transition cursor-pointer ${
+                    isRecording ? 'bg-red-600 animate-pulse scale-105' : 'bg-rose-500 hover:bg-rose-600'
+                  }`}
                 >
-                  <button
-                    onClick={() => setOpenChapter(isOpen ? '' : group.name)}
-                    className="w-full p-3 text-left flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className={`text-xs font-extrabold truncate ${activeInGroup ? 'text-blue-700' : 'text-slate-800'}`}>
-                        {group.name}
-                      </div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">
-                        মোট {group.items.length} টি পাঠ
-                      </div>
-                    </div>
-                    <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition ${isOpen ? 'rotate-180 text-blue-600' : ''}`} />
-                  </button>
-
-                  {isOpen && (
-                    <div className="px-2 pb-2 space-y-1.5">
-                      {group.items.map((item, idx) => {
-                        const isSelected = item.id === currentItem?.id;
-                        return (
-                          <button
-                            key={item.id}
-                            onClick={() => { setSelectedId(item.id); setEvalResult(null); }}
-                            className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                              isSelected
-                                ? 'bg-blue-600 text-white shadow-sm'
-                                : 'bg-white hover:bg-blue-50 text-slate-700 border border-slate-100'
-                            }`}
-                          >
-                            {idx + 1}। {item.bengali}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                  {isRecording ? <MicOff className="w-8 h-8" /> : <Mic className="w-8 h-8" />}
+                </button>
+                <div className="text-xs font-bold text-slate-700">
+                  {isRecording ? 'শুনছি... কথা শেষ হলে আবার চাপুন' : 'কথা বলতে এখানে চাপ দিন'}
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Center: Main Practice Card */}
-      <div className="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
-        {currentItem && currentChapterObj ? (
-          <>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-bold text-blue-600">শিখি • শুনুন এবং বলুন</div>
-                <h2 className="text-xl md:text-2xl font-extrabold text-slate-900 mt-0.5">{currentChapterObj.name}</h2>
-                <div className="text-xs font-semibold text-slate-500 mt-1">
-                  পাঠ {currentItemIdx + 1} / {currentChapterObj.items.length}
-                </div>
-              </div>
-              <span className="px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap">
-                মডিউল {currentChapterObj.moduleNum}
-              </span>
-            </div>
-
-            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
-            </div>
-
-            {/* Answer & Audio Box */}
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-emerald-800">আদর্শ উত্তর (কান দিয়ে শুনে শিখুন)</span>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => playAudio(currentItem.japanese, currentItem.audioUrl, 1.0)}
-                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Volume2 className="w-3.5 h-3.5" /> উত্তর শুনুন
-                  </button>
-                  <button
-                    onClick={() => playAudio(currentItem.japanese, currentItem.audioUrl, 0.8)}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer"
-                  >
-                    ধীরে (০.৮×)
-                  </button>
-                </div>
+                <div className="text-[11px] text-slate-400">কথা বলা শুরু ও শেষ করতে একই বোতাম চাপুন।</div>
               </div>
 
-              <div className="space-y-1">
-                <div className="text-2xl font-extrabold text-slate-900">{currentItem.japanese}</div>
-                <div className="text-xs font-bold text-emerald-700 pt-1">উত্তরের বাংলা অর্থ:</div>
-                <div className="text-base font-extrabold text-slate-800">{currentItem.bengali}</div>
+              {/* Action Buttons */}
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => setEvalResult(null)}
+                  className="py-3 px-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" /> আবার চেষ্টা করি
+                </button>
+                <button
+                  onClick={handleNextSentence}
+                  className="py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  পরের কথা <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
-              <div className="text-[11px] text-emerald-800/80">
-                অডিওটি বারবার শুনে হুবহু আসল জাপানি সুর ও উচ্চারণ নকল করে বলুন।
+            </>
+          ) : (
+            <div className="py-16 text-center text-slate-400 text-sm">কোনো কনভারসেশন নির্বাচিত নেই।</div>
+          )}
+        </div>
+
+        {/* Right: Speech Evaluation Panel */}
+        <div className="lg:col-span-3 bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <h3 className="font-extrabold text-sm text-slate-800">আপনার কথার মূল্যায়ন</h3>
+          {evalResult ? (
+            <div className="rounded-2xl bg-blue-50 border border-blue-200 p-4 space-y-2.5">
+              <div className="text-center">
+                <div className="text-3xl font-extrabold text-blue-700">{evalResult.score}%</div>
+                <div className="text-[11px] font-bold text-blue-600">উচ্চারণ মিল</div>
+              </div>
+              <div className="text-xs bg-white rounded-xl p-2.5 border border-blue-100">
+                <span className="font-bold text-slate-500">আপনি বলেছেন:</span>
+                <div className="font-bold text-slate-800 mt-0.5">{evalResult.spoken}</div>
+              </div>
+              <div className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+                {evalResult.feedback}
               </div>
             </div>
-
-            {/* Mic Recording Card */}
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-6 text-center space-y-3">
-              <div className="text-sm font-extrabold text-slate-800">এবার জাপানি কথাটি বলুন।</div>
-              <button
-                onClick={handleToggleMic}
-                className={`w-20 h-20 rounded-full mx-auto flex items-center justify-center text-white shadow-xl transition cursor-pointer ${
-                  isRecording ? 'bg-red-600 animate-pulse scale-105' : 'bg-rose-500 hover:bg-rose-600'
-                }`}
-              >
-                {isRecording ? <MicOff className="w-8 h-8" /> : <Mic className="w-8 h-8" />}
-              </button>
-              <div className="text-xs font-bold text-slate-700">
-                {isRecording ? 'শুনছি... কথা শেষ হলে আবার চাপুন' : 'কথা বলতে এখানে চাপ দিন'}
-              </div>
-              <div className="text-[11px] text-slate-400">কথা বলা শুরু ও শেষ করতে একই বোতাম চাপুন।</div>
+          ) : (
+            <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 space-y-2 text-xs text-slate-600 leading-relaxed">
+              <div className="font-extrabold text-slate-800">আপনার উত্তর এখানে দেখা যাবে।</div>
+              <p>জাপানিতে বলুন। আপনার উচ্চারণের মিল ও সঠিক ফিডব্যাক এখানে সাথে সাথে দেখাবে।</p>
             </div>
-
-            {/* Action Buttons */}
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                onClick={() => setEvalResult(null)}
-                className="py-3 px-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <RotateCcw className="w-4 h-4" /> আবার চেষ্টা করি
-              </button>
-              <button
-                onClick={handleNextSentence}
-                className="py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
-              >
-                পরের কথা <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </>
-        ) : (
-          <div className="py-16 text-center text-slate-400 text-sm">কোনো কনভারসেশন নির্বাচিত নেই।</div>
-        )}
-      </div>
-
-      {/* Right: Speech Evaluation Panel */}
-      <div className="lg:col-span-3 bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
-        <h3 className="font-extrabold text-sm text-slate-800">আপনার কথার মূল্যায়ন</h3>
-        {evalResult ? (
-          <div className="rounded-2xl bg-blue-50 border border-blue-200 p-4 space-y-2.5">
-            <div className="text-center">
-              <div className="text-3xl font-extrabold text-blue-700">{evalResult.score}%</div>
-              <div className="text-[11px] font-bold text-blue-600">উচ্চারণ মিল</div>
-            </div>
-            <div className="text-xs bg-white rounded-xl p-2.5 border border-blue-100">
-              <span className="font-bold text-slate-500">আপনি বলেছেন:</span>
-              <div className="font-bold text-slate-800 mt-0.5">{evalResult.spoken}</div>
-            </div>
-            <div className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
-              {evalResult.feedback}
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 space-y-2 text-xs text-slate-600 leading-relaxed">
-            <div className="font-extrabold text-slate-800">আপনার উত্তর এখানে দেখা যাবে।</div>
-            <p>জাপানিতে বলুন। আপনার উচ্চারণের মিল ও সঠিক ফিডব্যাক এখানে সাথে সাথে দেখাবে।</p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
@@ -1397,7 +1448,11 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], notify, on
     exampleSentence: ''
   });
 
-  // Single Conversation add state
+  // Single & Bulk Conversation add state (Level/Lesson/ConvNo/Topic)
+  const [cLevel, setCLevel] = useState('starter');
+  const [cLesson, setCLesson] = useState(1);
+  const [cConvNo, setCConvNo] = useState(1);
+  const [cTopic, setCTopic] = useState('প্রাথমিক পরিচয় দেওয়া');
   const [cChap, setCChap] = useState('১। প্রাথমিক পরিচয়');
   const [cJp, setCJp] = useState('');
   const [cBn, setCBn] = useState('');
@@ -1441,14 +1496,17 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], notify, on
     let count = 0;
     for (const line of lines) {
       const parts = line.includes('\t') ? line.split('\t') : line.split(',');
-      const chapter = (parts[0] || '').trim() || 'সাধারণ কথোপকথন';
-      const jp = (parts[1] || '').trim();
-      const bn = (parts[2] || '').trim();
-      const extra = (parts[3] || '').trim();
+      const jp = (parts[0] || '').trim();
+      const bn = (parts[1] || '').trim();
+      const extra = (parts[2] || '').trim();
       const isUrl = extra.startsWith('http');
       if (!jp || !bn) continue;
       await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), {
-        chapter,
+        level: cLevel,
+        lesson: Number(cLesson),
+        convNo: Number(cConvNo),
+        topic: cTopic.trim() || 'সাধারণ কথোপকথন',
+        chapter: cTopic.trim() || 'সাধারণ কথোপকথন',
         japanese: jp,
         bengali: bn,
         reading: isUrl ? '' : extra,
@@ -1512,7 +1570,11 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], notify, on
     e.preventDefault();
     if (!cJp.trim() || !cBn.trim()) return;
     await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), {
-      chapter: cChap.trim(),
+      level: cLevel,
+      lesson: Number(cLesson),
+      convNo: Number(cConvNo),
+      topic: cTopic.trim() || cChap.trim() || 'সাধারণ কথোপকথন',
+      chapter: cTopic.trim() || cChap.trim() || 'সাধারণ কথোপকথন',
       japanese: cJp.trim(),
       bengali: cBn.trim(),
       audioUrl: cAudio.trim(),
@@ -1698,8 +1760,20 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], notify, on
 
       {subTab === 'convBulk' && (
         <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
-          <p className="text-xs text-slate-500">ফরম্যাট: <span className="font-mono text-indigo-700">মডিউল/অধ্যায়, জাপানি বাক্য, বাংলা অর্থ, রোমাজি/MP3 লিংক (ঐচ্ছিক)</span></p>
-          <textarea rows={8} value={convBulkText} onChange={(e) => setConvBulkText(e.target.value)} className="w-full p-4 rounded-2xl border border-indigo-200 text-sm font-mono bg-indigo-50/40" placeholder="১। প্রাথমিক পরিচয়, わたしのなまえはビジョイです。, আমার নাম বিজয়।" />
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <select value={cLevel} onChange={(e) => setCLevel(e.target.value)} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
+              {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+            <select value={cLesson} onChange={(e) => setCLesson(Number(e.target.value))} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
+              {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+            </select>
+            <select value={cConvNo} onChange={(e) => setCConvNo(Number(e.target.value))} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>কনভারসেশন {n}</option>)}
+            </select>
+            <input value={cTopic} onChange={(e) => setCTopic(e.target.value)} placeholder="কী বিষয়ের কনভারসেশন (Topic)" className="px-3 py-2.5 rounded-xl border text-sm font-bold" />
+          </div>
+          <p className="text-xs text-slate-500">ফরম্যাট: <span className="font-mono text-indigo-700">জাপানি বাক্য, বাংলা অর্থ, রোমাজি/MP3 লিংক (ঐচ্ছিক)</span></p>
+          <textarea rows={8} value={convBulkText} onChange={(e) => setConvBulkText(e.target.value)} className="w-full p-4 rounded-2xl border border-indigo-200 text-sm font-mono bg-indigo-50/40" placeholder="わたしのなまえはビジョイです。, আমার নাম বিজয়।" />
           <button onClick={handleConversationBulkImport} className="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
             <Upload className="w-4 h-4" /> এক ক্লিকে সব কনভারসেশন আপলোড করুন
           </button>
@@ -1709,8 +1783,17 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], notify, on
       {subTab === 'conv' && (
         <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-5">
           <form onSubmit={handleAddConv} className="grid md:grid-cols-4 gap-3">
-            <input value={cChap} onChange={(e) => setCChap(e.target.value)} placeholder="চ্যাপ্টার" className="px-3 py-2 rounded-xl border text-sm" />
-            <input value={cJp} onChange={(e) => setCJp(e.target.value)} placeholder="জাপানি বাক্য" className="px-3 py-2 rounded-xl border text-sm" />
+            <select value={cLevel} onChange={(e) => setCLevel(e.target.value)} className="px-3 py-2 rounded-xl border text-sm font-bold">
+              {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+            <select value={cLesson} onChange={(e) => setCLesson(Number(e.target.value))} className="px-3 py-2 rounded-xl border text-sm font-bold">
+              {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+            </select>
+            <select value={cConvNo} onChange={(e) => setCConvNo(Number(e.target.value))} className="px-3 py-2 rounded-xl border text-sm font-bold">
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>কনভারসেশন {n}</option>)}
+            </select>
+            <input value={cTopic} onChange={(e) => setCTopic(e.target.value)} placeholder="কী বিষয়ের কনভারসেশন" className="px-3 py-2 rounded-xl border text-sm font-bold" />
+            <input value={cJp} onChange={(e) => setCJp(e.target.value)} placeholder="জাপানি বাক্য" className="px-3 py-2 rounded-xl border text-sm md:col-span-2" />
             <input value={cBn} onChange={(e) => setCBn(e.target.value)} placeholder="বাংলা অর্থ" className="px-3 py-2 rounded-xl border text-sm" />
             <input value={cAudio} onChange={(e) => setCAudio(e.target.value)} placeholder="MP3 URL (ঐচ্ছিক)" className="px-3 py-2 rounded-xl border text-sm" />
             <button type="submit" className="md:col-span-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">কনভারসেশন যোগ করুন</button>
@@ -1718,7 +1801,12 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], notify, on
           <div className="space-y-2">
             {conversations.map((s) => (
               <div key={s.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border text-sm">
-                <div><span className="font-bold">{s.japanese}</span> — <span className="text-slate-600">{s.bengali}</span></div>
+                <div>
+                  <div className="text-[11px] font-bold text-indigo-700">
+                    {(s.level || 'starter')} • L{s.lesson || 1} • কনভারসেশন {s.convNo || 1} — {s.topic || s.chapter || 'সাধারণ'}
+                  </div>
+                  <span className="font-bold">{s.japanese}</span> — <span className="text-slate-600">{s.bengali}</span>
+                </div>
                 <button onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations', s.id))} className="text-red-600 p-1.5 cursor-pointer">
                   <Trash2 className="w-4 h-4" />
                 </button>
