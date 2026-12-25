@@ -1317,7 +1317,15 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
 
   // Helper: Kanji sheet stores word in reading/japanese and Bengali meaning in exampleSentence
   const getQuestionWord = (q) => q.reading || q.japanese || '';
-  const getMeaning = (q) => (quizCategory === 'kanji' ? (q.exampleSentence || q.bengali || '') : (q.bengali || ''));
+  const getMeaning = (q) => {
+    if (quizCategory === 'kanji') {
+      const readingBn = (q.bengali || '').trim();
+      const bnMeaning = (q.exampleSentence || '').trim();
+      if (readingBn && bnMeaning) return `${readingBn} — ${bnMeaning}`;
+      return bnMeaning || readingBn || '';
+    }
+    return q.bengali || '';
+  };
 
   const optionSource = useMemo(() => {
     if (quizCategory === 'kanji') {
@@ -1371,9 +1379,6 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
     }
     return [correctVal, ...others].sort(() => Math.random() - 0.5);
   }, [currentQ, optionSource, quizDir, quizCategory]);
-    }
-    return [correctVal, ...others].sort(() => Math.random() - 0.5);
-  }, [currentQ, optionSource, quizDir]);
 
   const handleAnswer = async (opt) => {
     if (answered !== null || !currentQ) return;
