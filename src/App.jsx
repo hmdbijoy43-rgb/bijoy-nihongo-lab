@@ -1444,11 +1444,11 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
         {mode === 'quiz' && (
           <div className="flex flex-wrap items-center gap-2">
             <select
-              value={level === 'irodori_kanji' ? 'starter' : level}
+              value={level}
               onChange={(e) => { setLevel(e.target.value); resetQuizState(); }}
               className="px-3 py-2 rounded-xl border text-sm font-bold"
             >
-              {LEVELS.filter((l) => l.id !== 'irodori_kanji').map((l) => (
+              {LEVELS.map((l) => (
                 <option key={l.id} value={l.id}>{l.name}</option>
               ))}
             </select>
