@@ -759,40 +759,36 @@ function StatBox({ title, value, sub, icon, accent }) {
 // ==========================================
 // 2. LEARN SECTION
 // ==========================================
-function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
+function LearnView({ level, lesson, setLevel, setLesson, cards = [], user, updateUserDoc, notify }) {
   const [cardType, setCardType] = useState('vocab');
   const [studyDir, setStudyDir] = useState('jp-bn');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
-  const lessonCards = useMemo(() => {
-    return cards.filter((c) => c.level === level && Number(c.lesson) === Number(lesson) && c.type === cardType);
-  }, [cards, level, lesson, cardType]);
+  const safeCards = Array.isArray(cards) ? cards : [];
+  const learnedIds = Array.isArray(user?.learnedCardIds) ? user.learnedCardIds : [];
+  const hardCardIds = Array.isArray(user?.hardCardIds) ? user.hardCardIds : [];
 
-  const learnedIds = user?.learnedCardIds || [];
-  const hardCardIds = user?.hardCardIds || [];
+  const lessonCards = useMemo(() => {
+    return safeCards.filter((c) => c && c.level === level && Number(c.lesson) === Number(lesson) && c.type === cardType);
+  }, [safeCards, level, lesson, cardType]);
 
   const filteredCards = useMemo(() => {
     if (cardType === 'hard') {
-      return cards.filter((c) => hardCardIds.includes(c.id));
+      return safeCards.filter((c) => c && hardCardIds.includes(c.id));
     }
     return lessonCards;
-  }, [cards, lessonCards, cardType, hardCardIds]);
+  }, [safeCards, lessonCards, cardType, hardCardIds]);
 
   useEffect(() => {
     setCurrentIndex(0);
     setFlipped(false);
   }, [level, lesson, cardType]);
 
-  useEffect(() => {
-    if (filteredCards.length > 0 && currentIndex >= filteredCards.length) {
-      setCurrentIndex(Math.max(0, filteredCards.length - 1));
-    }
-  }, [filteredCards.length, currentIndex]);
-
-  const currentCard = filteredCards[currentIndex];
+  const safeIndex = filteredCards.length > 0 ? Math.min(currentIndex, filteredCards.length - 1) : 0;
+  const currentCard = filteredCards[safeIndex] || null;
   const totalCount = filteredCards.length;
-  const readCount = filteredCards.filter((c) => learnedIds.includes(c.id)).length;
+  const readCount = filteredCards.filter((c) => c && learnedIds.includes(c.id)).length;
   const remainingCount = Math.max(0, totalCount - readCount);
 
   const handlePrev = () => {
@@ -808,7 +804,7 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
   };
 
   const handleMarkHard = async () => {
-    if (!currentCard) return;
+    if (!currentCard || !currentCard.id) return;
     const isAlreadyHard = hardCardIds.includes(currentCard.id);
     const nextHard = isAlreadyHard ? hardCardIds : [...hardCardIds, currentCard.id];
     await updateUserDoc({
@@ -816,22 +812,22 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
       totalAttempts: (user?.totalAttempts || 0) + 1
     });
     notify('কার্ডটি "পারিনি (রিভিশন)" তালিকায় যুক্ত হয়েছে!');
-    if (cardType !== 'hard' && currentIndex < filteredCards.length - 1) {
-      setCurrentIndex(currentIndex + 1);
+    if (cardType !== 'hard' && safeIndex < filteredCards.length - 1) {
+      setCurrentIndex(safeIndex + 1);
       setFlipped(false);
     } else if (cardType === 'hard' && filteredCards.length > 1) {
-      setCurrentIndex((prev) => (prev + 1) % filteredCards.length);
+      setCurrentIndex((safeIndex + 1) % filteredCards.length);
       setFlipped(false);
     }
   };
 
   const handleMarkLearned = async () => {
-    if (!currentCard) return;
+    if (!currentCard || !currentCard.id) return;
     const isNew = !learnedIds.includes(currentCard.id);
     const nextLearned = isNew ? [...learnedIds, currentCard.id] : learnedIds;
     const nextHard = hardCardIds.filter((id) => id !== currentCard.id);
     const lessonKey = `${level}-${lesson}`;
-    const completedLessons = user?.completedLessons || [];
+    const completedLessons = Array.isArray(user?.completedLessons) ? user.completedLessons : [];
     const nextCompleted = completedLessons.includes(lessonKey) ? completedLessons : [...completedLessons, lessonKey];
 
     await updateUserDoc({
@@ -841,13 +837,13 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
       todayPractice: (user?.todayPractice || 0) + (isNew ? 1 : 0),
       totalAttempts: (user?.totalAttempts || 0) + 1,
       recentPractice: [
-        ...(user?.recentPractice || []),
-        { title: `${currentCard.japanese} (${currentCard.bengali})`, score: 'শিখেছি', date: new Date().toLocaleTimeString('bn-BD') }
+        ...(Array.isArray(user?.recentPractice) ? user.recentPractice : []),
+        { title: `${currentCard.japanese || ''} (${currentCard.bengali || ''})`, score: 'শিখেছি', date: new Date().toLocaleTimeString('bn-BD') }
       ]
     });
     notify(cardType === 'hard' ? 'কার্ডটি রিভিশন তালিকা থেকে সম্পন্ন হিসেবে সরে গেছে!' : 'কার্ডটি শেখা হিসেবে সংরক্ষিত হয়েছে!');
-    if (cardType !== 'hard' && currentIndex < filteredCards.length - 1) {
-      setCurrentIndex(currentIndex + 1);
+    if (cardType !== 'hard' && safeIndex < filteredCards.length - 1) {
+      setCurrentIndex(safeIndex + 1);
       setFlipped(false);
     } else {
       setFlipped(false);
@@ -908,7 +904,7 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
           </div>
 
           <div className="flex justify-between text-sm font-bold text-slate-600 px-2">
-            <span>কার্ড {currentIndex + 1} / {filteredCards.length}</span>
+            <span>কার্ড {safeIndex + 1} / {filteredCards.length}</span>
             <span className={learnedIds.includes(currentCard.id) ? 'text-emerald-600' : hardCardIds.includes(currentCard.id) ? 'text-rose-600' : 'text-blue-600'}>
               {learnedIds.includes(currentCard.id) ? '✓ শেখা হয়েছে' : hardCardIds.includes(currentCard.id) ? '↻ রিভিশন দরকার' : 'নতুন কার্ড'}
             </span>
@@ -917,14 +913,14 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
             {studyDir === 'jp-bn' ? (
               !flipped ? (
                 <div className="space-y-4">
-                  <div className="text-4xl md:text-6xl font-extrabold text-slate-900">{currentCard.reading || currentCard.japanese}</div>
+                  <div className="text-4xl md:text-6xl font-extrabold text-slate-900">{currentCard.reading || currentCard.japanese || ''}</div>
                   {currentCard.kanji && (
                     <div className="inline-block px-5 py-2 rounded-2xl bg-indigo-50 border border-indigo-200 text-2xl font-bold text-indigo-700">কাঞ্জি: {currentCard.kanji}</div>
                   )}
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="text-3xl md:text-4xl font-extrabold text-emerald-700">{currentCard.bengali}</div>
+                  <div className="text-3xl md:text-4xl font-extrabold text-emerald-700">{currentCard.bengali || ''}</div>
                   {currentCard.exampleSentence && (
                     <div className="bg-slate-50 border rounded-2xl p-4 text-sm font-bold text-slate-800">{currentCard.exampleSentence}</div>
                   )}
@@ -933,12 +929,12 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
             ) : (
               !flipped ? (
                 <div className="space-y-4">
-                  <div className="text-3xl md:text-5xl font-extrabold text-emerald-700">{currentCard.bengali}</div>
+                  <div className="text-3xl md:text-5xl font-extrabold text-emerald-700">{currentCard.bengali || ''}</div>
                   <div className="text-xs font-semibold text-slate-400">জাপানি অর্থ দেখতে কার্ডে ক্লিক করুন</div>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="text-4xl md:text-6xl font-extrabold text-slate-900">{currentCard.reading || currentCard.japanese}</div>
+                  <div className="text-4xl md:text-6xl font-extrabold text-slate-900">{currentCard.reading || currentCard.japanese || ''}</div>
                   {currentCard.kanji && (
                     <div className="inline-block px-5 py-2 rounded-2xl bg-indigo-50 border border-indigo-200 text-2xl font-bold text-indigo-700">কাঞ্জি: {currentCard.kanji}</div>
                   )}
@@ -953,7 +949,7 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
             <button onClick={handlePrev} className="px-4 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm flex items-center gap-1 cursor-pointer">
               <RotateCcw className="w-4 h-4" /> আগেরটি
             </button>
-            <button onClick={() => playAudio(currentCard.reading || currentCard.japanese, currentCard.audioUrl, 1.0)} className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
+            <button onClick={() => playAudio(currentCard.reading || currentCard.japanese || '', currentCard.audioUrl, 1.0)} className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
               <Volume2 className="w-4 h-4" /> শুনুন
             </button>
             <button onClick={handleMarkHard} className="px-5 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm flex items-center gap-1.5 cursor-pointer">
