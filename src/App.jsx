@@ -73,6 +73,15 @@ const LEVELS = [
 
 const LESSONS = Array.from({ length: 18 }, (_, i) => i + 1);
 
+const FALLBACK_QUIZ_QUESTIONS = [
+  { id: 'fq1', level: 'starter', lesson: 1, japanese: 'こんにちは', reading: 'こんにちは', bengali: 'নমস্কার / হ্যালো' },
+  { id: 'fq2', level: 'starter', lesson: 1, japanese: 'ありがとう', reading: 'ありがとう', bengali: 'ধন্যবাদ' },
+  { id: 'fq3', level: 'starter', lesson: 1, japanese: 'わたし', reading: 'わたし', bengali: 'আমি' },
+  { id: 'fq4', level: 'starter', lesson: 1, japanese: 'すみません', reading: 'すみません', bengali: 'দুঃখিত / ক্ষমা করবেন' },
+  { id: 'fq5', level: 'starter', lesson: 1, japanese: 'はい', reading: 'はい', bengali: 'হ্যাঁ' },
+  { id: 'fq6', level: 'starter', lesson: 1, japanese: 'いいえ', reading: 'いいえ', bengali: 'না' }
+];
+
 // Utility: Speak Japanese using Web Speech API or custom MP3 URL
 const playAudio = (text, audioUrl = '', rate = 1.0) => {
   try {
@@ -1290,9 +1299,17 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
   const [answered, setAnswered] = useState(null);
   const [finished, setFinished] = useState(false);
 
+  const optionSource = useMemo(() => {
+    return cards && cards.length >= 4 ? cards : [...cards, ...FALLBACK_QUIZ_QUESTIONS];
+  }, [cards]);
+
   const pool = useMemo(() => {
     if (mode === 'review') return user?.wrongQuestions || [];
-    return cards.filter((c) => c.level === level && Number(c.lesson) === Number(lesson));
+    const matched = cards.filter((c) => c.level === level && Number(c.lesson) === Number(lesson));
+    if (matched.length > 0) return matched;
+    const sameLevel = cards.filter((c) => c.level === level);
+    if (sameLevel.length > 0) return sameLevel;
+    return FALLBACK_QUIZ_QUESTIONS;
   }, [mode, cards, level, lesson, user]);
 
   const currentQ = pool[qIdx];
@@ -1303,13 +1320,20 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
     const correctVal = getCorrectValue(currentQ);
     const others = [
       ...new Set(
-        cards
+        optionSource
           .map((c) => (quizDir === 'jp-bn' ? c.bengali : c.reading || c.japanese))
           .filter((val) => val && val !== correctVal)
       )
     ].slice(0, 3);
+    const fallbackDistractors = (quizDir === 'jp-bn'
+      ? ['শুভ সকাল', 'বিদায়', 'দয়া করে']
+      : ['おはよう', 'さようなら', 'おねがいします']
+    ).filter((v) => v !== correctVal);
+    while (others.length < 3 && fallbackDistractors.length > 0) {
+      others.push(fallbackDistractors.shift());
+    }
     return [correctVal, ...others].sort(() => Math.random() - 0.5);
-  }, [currentQ, cards, quizDir]);
+  }, [currentQ, optionSource, quizDir]);
 
   const handleAnswer = async (opt) => {
     if (answered !== null || !currentQ) return;
@@ -1367,10 +1391,10 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
         </div>
         {mode === 'quiz' && (
           <div className="flex gap-2">
-            <select value={level} onChange={(e) => { setLevel(e.target.value); setQIdx(0); setFinished(false); setAnswered(null); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
+            <select value={level} onChange={(e) => { setLevel(e.target.value); setQIdx(0); setScore(0); setFinished(false); setAnswered(null); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
               {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
-            <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setQIdx(0); setFinished(false); setAnswered(null); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
+            <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setQIdx(0); setScore(0); setFinished(false); setAnswered(null); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
               {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
             </select>
           </div>
@@ -1378,7 +1402,9 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
       </div>
 
       {pool.length === 0 ? (
-        <div className="bg-white rounded-3xl p-12 text-center border text-slate-500">কোনো প্রশ্ন পাওয়া যায়নি।</div>
+        <div className="bg-white rounded-3xl p-12 text-center border text-slate-500">
+          {mode === 'review' ? 'রিভিউ বক্সে এখনও কোনো ভুল প্রশ্ন জমা হয়নি।' : 'কোনো প্রশ্ন পাওয়া যায়নি।'}
+        </div>
       ) : finished ? (
         <div className="max-w-lg mx-auto bg-white rounded-3xl p-10 text-center border space-y-4">
           <Trophy className="w-12 h-12 text-amber-500 mx-auto" />
