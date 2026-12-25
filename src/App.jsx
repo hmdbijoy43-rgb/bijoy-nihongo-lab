@@ -71,6 +71,13 @@ const LEVELS = [
   { id: 'preint', name: 'Pre-Intermediate (A2/B1)', bn: 'প্রি-ইন্টারমিডিয়েট (A2/B1)', color: 'bg-sky-600' }
 ];
 
+const IRODORI_KANJI_PARTS = [
+  { id: 'part1', name: 'পার্ট ১ (সব কাঞ্জি)' },
+  { id: 'part2', name: 'পার্ট ২ (সব কাঞ্জি)' },
+  { id: 'part3', name: 'পার্ট ৩ (সব কাঞ্জি)' },
+  { id: 'part4', name: 'পার্ট ৪ (সব কাঞ্জি)' }
+];
+
 const LESSONS = Array.from({ length: 18 }, (_, i) => i + 1);
 
 const FALLBACK_QUIZ_QUESTIONS = [
@@ -1301,6 +1308,8 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
 function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
   const [mode, setMode] = useState('quiz');
   const [quizDir, setQuizDir] = useState('jp-bn');
+  const [kanjiScope, setKanjiScope] = useState('lesson'); // 'lesson' | 'all_kanji'
+  const [kanjiPart, setKanjiPart] = useState('part1'); // 'part1' | 'part2' | 'part3' | 'part4'
   const [qIdx, setQIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [answered, setAnswered] = useState(null);
@@ -1312,15 +1321,35 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
 
   const pool = useMemo(() => {
     if (mode === 'review') return user?.wrongQuestions || [];
+
+    if (kanjiScope === 'all_kanji') {
+      const partCards = cards.filter((c) => {
+        const isKanji = c.type === 'kanji' || Boolean((c.kanji || '').trim());
+        if (!isKanji) return false;
+        const p = (c.kanjiPart || c.part || '').toLowerCase();
+        if (p) return p === kanjiPart;
+        // Fallback: if kanjiPart is not set on uploaded cards, distribute evenly across 4 parts by lesson
+        const lsn = Number(c.lesson || 1);
+        if (kanjiPart === 'part1') return lsn <= 5;
+        if (kanjiPart === 'part2') return lsn >= 6 && lsn <= 10;
+        if (kanjiPart === 'part3') return lsn >= 11 && lsn <= 14;
+        return lsn >= 15;
+      });
+      if (partCards.length > 0) return partCards;
+      const anyKanji = cards.filter((c) => c.type === 'kanji' || Boolean((c.kanji || '').trim()));
+      if (anyKanji.length > 0) return anyKanji;
+      return FALLBACK_QUIZ_QUESTIONS;
+    }
+
     const matched = cards.filter((c) => c.level === level && Number(c.lesson) === Number(lesson));
     if (matched.length > 0) return matched;
     const sameLevel = cards.filter((c) => c.level === level);
     if (sameLevel.length > 0) return sameLevel;
     return FALLBACK_QUIZ_QUESTIONS;
-  }, [mode, cards, level, lesson, user]);
+  }, [mode, kanjiScope, kanjiPart, cards, level, lesson, user]);
 
   const currentQ = pool[qIdx];
-  const getCorrectValue = (q) => (quizDir === 'jp-bn' ? q.bengali : q.reading || q.japanese);
+  const getCorrectValue = (q) => (quizDir === 'jp-bn' ? q.bengali : q.kanji || q.reading || q.japanese);
 
   const options = useMemo(() => {
     if (!currentQ) return [];
@@ -1328,7 +1357,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
     const others = [
       ...new Set(
         optionSource
-          .map((c) => (quizDir === 'jp-bn' ? c.bengali : c.reading || c.japanese))
+          .map((c) => (quizDir === 'jp-bn' ? c.bengali : c.kanji || c.reading || c.japanese))
           .filter((val) => val && val !== correctVal)
       )
     ].slice(0, 3);
@@ -1351,7 +1380,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
     } else {
       const existingWrong = user?.wrongQuestions || [];
       if (!existingWrong.some((w) => w.japanese === currentQ.japanese)) {
-        await updateUserDoc({ wrongQuestions: [...existingWrong, { japanese: currentQ.japanese, bengali: currentQ.bengali, reading: currentQ.reading || '' }] });
+        await updateUserDoc({ wrongQuestions: [...existingWrong, { japanese: currentQ.japanese, bengali: currentQ.bengali, reading: currentQ.reading || '', kanji: currentQ.kanji || '' }] });
       }
     }
   };
@@ -1373,23 +1402,30 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
     }
   };
 
+  const resetQuizState = () => {
+    setQIdx(0);
+    setScore(0);
+    setAnswered(null);
+    setFinished(false);
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-3xl p-5 border flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-2">
           <div className="flex bg-slate-100 p-1 rounded-xl">
-            <button onClick={() => { setMode('quiz'); setQIdx(0); setScore(0); setFinished(false); setAnswered(null); }} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${mode === 'quiz' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>স্মার্ট কুইজ</button>
-            <button onClick={() => { setMode('review'); setQIdx(0); setScore(0); setFinished(false); setAnswered(null); }} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${mode === 'review' ? 'bg-rose-600 text-white' : 'text-slate-600'}`}>রিভিউ বক্স ({(user?.wrongQuestions || []).length})</button>
+            <button onClick={() => { setMode('quiz'); resetQuizState(); }} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${mode === 'quiz' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>স্মার্ট কুইজ</button>
+            <button onClick={() => { setMode('review'); resetQuizState(); }} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${mode === 'review' ? 'bg-rose-600 text-white' : 'text-slate-600'}`}>রিভিউ বক্স ({(user?.wrongQuestions || []).length})</button>
           </div>
           <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
             <button
-              onClick={() => { setQuizDir('jp-bn'); setQIdx(0); setScore(0); setFinished(false); setAnswered(null); }}
+              onClick={() => { setQuizDir('jp-bn'); resetQuizState(); }}
               className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${quizDir === 'jp-bn' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}
             >
               জাপানি → বাংলা
             </button>
             <button
-              onClick={() => { setQuizDir('bn-jp'); setQIdx(0); setScore(0); setFinished(false); setAnswered(null); }}
+              onClick={() => { setQuizDir('bn-jp'); resetQuizState(); }}
               className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${quizDir === 'bn-jp' ? 'bg-amber-600 text-white' : 'text-slate-600'}`}
             >
               বাংলা → জাপানি
@@ -1397,11 +1433,32 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
           </div>
         </div>
         {mode === 'quiz' && (
-          <div className="flex gap-2">
-            <select value={level} onChange={(e) => { setLevel(e.target.value); setQIdx(0); setScore(0); setFinished(false); setAnswered(null); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={kanjiScope === 'all_kanji' ? `irodori_kanji_${kanjiPart}` : 'lesson_mode'}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val.startsWith('irodori_kanji_')) {
+                  setKanjiScope('all_kanji');
+                  setKanjiPart(val.replace('irodori_kanji_', ''));
+                } else {
+                  setKanjiScope('lesson');
+                }
+                resetQuizState();
+              }}
+              className="px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-900 text-sm font-bold"
+            >
+              <option value="lesson_mode">লেসন ভিত্তিক কুইজ</option>
+              {IRODORI_KANJI_PARTS.map((part) => (
+                <option key={part.id} value={`irodori_kanji_${part.id}`}>
+                  ইরোদরি সকল কাঞ্জি — {part.name}
+                </option>
+              ))}
+            </select>
+            <select value={level} onChange={(e) => { setLevel(e.target.value); setKanjiScope('lesson'); resetQuizState(); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
               {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
-            <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setQIdx(0); setScore(0); setFinished(false); setAnswered(null); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
+            <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setKanjiScope('lesson'); resetQuizState(); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
               {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
             </select>
           </div>
@@ -1416,16 +1473,17 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
         <div className="max-w-lg mx-auto bg-white rounded-3xl p-10 text-center border space-y-4">
           <Trophy className="w-12 h-12 text-amber-500 mx-auto" />
           <div className="text-3xl font-extrabold text-blue-600">{score} / {pool.length}</div>
-          <button onClick={() => { setQIdx(0); setScore(0); setAnswered(null); setFinished(false); }} className="px-6 py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm cursor-pointer">আবার পরীক্ষা দিন</button>
+          <button onClick={resetQuizState} className="px-6 py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm cursor-pointer">আবার পরীক্ষা দিন</button>
         </div>
       ) : (
         <div className="max-w-2xl mx-auto bg-white rounded-3xl p-8 border space-y-6">
           <div className="text-center space-y-2">
             <div className="text-xs font-bold text-slate-400">
               প্রশ্ন {qIdx + 1} / {pool.length} • {quizDir === 'jp-bn' ? 'জাপানি → বাংলা' : 'বাংলা → জাপানি'}
+              {kanjiScope === 'all_kanji' && ` • ইরোদরি সকল কাঞ্জি (${IRODORI_KANJI_PARTS.find((p) => p.id === kanjiPart)?.name || kanjiPart})`}
             </div>
             <div className="text-4xl font-extrabold text-slate-900">
-              {quizDir === 'jp-bn' ? (currentQ.reading || currentQ.japanese) : currentQ.bengali}
+              {quizDir === 'jp-bn' ? (currentQ.kanji || currentQ.reading || currentQ.japanese) : currentQ.bengali}
             </div>
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
