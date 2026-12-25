@@ -68,7 +68,8 @@ const LEVELS = [
   { id: 'starter', name: 'Starter (A1)', bn: 'স্টার্টার (A1)', color: 'bg-blue-600' },
   { id: 'elem1', name: 'Elementary 1 (A2 পার্ট ১)', bn: 'এলিমেন্টারি ১ (A2)', color: 'bg-indigo-600' },
   { id: 'elem2', name: 'Elementary 2 (A2)', bn: 'এলিমেন্টারি ২ (A2)', color: 'bg-violet-600' },
-  { id: 'preint', name: 'Pre-Intermediate (A2/B1)', bn: 'প্রি-ইন্টারমিডিয়েট (A2/B1)', color: 'bg-sky-600' }
+  { id: 'preint', name: 'Pre-Intermediate (A2/B1)', bn: 'প্রি-ইন্টারমিডিয়েট (A2/B1)', color: 'bg-sky-600' },
+  { id: 'irodori_kanji', name: 'ইরোদরি সকল কাঞ্জি', bn: 'ইরোদরি সকল কাঞ্জি', color: 'bg-emerald-600' }
 ];
 
 const IRODORI_KANJI_PARTS = [
@@ -1322,13 +1323,20 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
   const pool = useMemo(() => {
     if (mode === 'review') return user?.wrongQuestions || [];
 
-    if (kanjiScope === 'all_kanji') {
+    if (level === 'irodori_kanji' || kanjiScope === 'all_kanji') {
       const partCards = cards.filter((c) => {
         const isKanji = c.type === 'kanji' || Boolean((c.kanji || '').trim());
         if (!isKanji) return false;
+        if (level === 'irodori_kanji' && kanjiScope !== 'all_kanji') {
+          const lessonKanji = cards.filter(
+            (item) =>
+              (item.type === 'kanji' || Boolean((item.kanji || '').trim())) &&
+              Number(item.lesson || 1) === Number(lesson)
+          );
+          return lessonKanji.length > 0 ? item === c && Number(c.lesson || 1) === Number(lesson) : true;
+        }
         const p = (c.kanjiPart || c.part || '').toLowerCase();
         if (p) return p === kanjiPart;
-        // Fallback: if kanjiPart is not set on uploaded cards, distribute evenly across 4 parts by lesson
         const lsn = Number(c.lesson || 1);
         if (kanjiPart === 'part1') return lsn <= 5;
         if (kanjiPart === 'part2') return lsn >= 6 && lsn <= 10;
@@ -1455,7 +1463,16 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
                 </option>
               ))}
             </select>
-            <select value={level} onChange={(e) => { setLevel(e.target.value); setKanjiScope('lesson'); resetQuizState(); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
+            <select
+              value={level}
+              onChange={(e) => {
+                const nextLevel = e.target.value;
+                setLevel(nextLevel);
+                setKanjiScope(nextLevel === 'irodori_kanji' ? 'all_kanji' : 'lesson');
+                resetQuizState();
+              }}
+              className="px-3 py-2 rounded-xl border text-sm font-bold"
+            >
               {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
             <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setKanjiScope('lesson'); resetQuizState(); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
