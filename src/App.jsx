@@ -784,6 +784,12 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
     setFlipped(false);
   }, [level, lesson, cardType]);
 
+  useEffect(() => {
+    if (filteredCards.length > 0 && currentIndex >= filteredCards.length) {
+      setCurrentIndex(Math.max(0, filteredCards.length - 1));
+    }
+  }, [filteredCards.length, currentIndex]);
+
   const currentCard = filteredCards[currentIndex];
   const totalCount = filteredCards.length;
   const readCount = filteredCards.filter((c) => learnedIds.includes(c.id)).length;
@@ -810,8 +816,11 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
       totalAttempts: (user?.totalAttempts || 0) + 1
     });
     notify('কার্ডটি "পারিনি (রিভিশন)" তালিকায় যুক্ত হয়েছে!');
-    if (currentIndex < filteredCards.length - 1) {
+    if (cardType !== 'hard' && currentIndex < filteredCards.length - 1) {
       setCurrentIndex(currentIndex + 1);
+      setFlipped(false);
+    } else if (cardType === 'hard' && filteredCards.length > 1) {
+      setCurrentIndex((prev) => (prev + 1) % filteredCards.length);
       setFlipped(false);
     }
   };
@@ -836,9 +845,11 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
         { title: `${currentCard.japanese} (${currentCard.bengali})`, score: 'শিখেছি', date: new Date().toLocaleTimeString('bn-BD') }
       ]
     });
-    notify('কার্ডটি শেখা হিসেবে সংরক্ষিত হয়েছে!');
-    if (currentIndex < filteredCards.length - 1) {
+    notify(cardType === 'hard' ? 'কার্ডটি রিভিশন তালিকা থেকে সম্পন্ন হিসেবে সরে গেছে!' : 'কার্ডটি শেখা হিসেবে সংরক্ষিত হয়েছে!');
+    if (cardType !== 'hard' && currentIndex < filteredCards.length - 1) {
       setCurrentIndex(currentIndex + 1);
+      setFlipped(false);
+    } else {
       setFlipped(false);
     }
   };
@@ -875,7 +886,7 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
         </div>
       </div>
 
-      {filteredCards.length === 0 ? (
+      {filteredCards.length === 0 || !currentCard ? (
         <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 text-slate-500">
           {cardType === 'hard' ? '"পারিনি" তালিকায় এখনও কোনো কার্ড নেই।' : 'এই লেসনে এখনও কোনো কার্ড আপলোড করা হয়নি।'}
         </div>
