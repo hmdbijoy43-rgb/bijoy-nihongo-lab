@@ -511,10 +511,12 @@ export default function App() {
       <header className="sticky top-0 z-40 bg-[#0b1f3f] text-white shadow-lg border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('dashboard')}>
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg">ビ</div>
+            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg shrink-0">ビ</div>
             <div className="leading-tight">
               <div className="font-extrabold text-base md:text-lg">ビジョイ日本語ラボ</div>
-              <div className="text-[11px] text-blue-200">জাপানি লার্নিং প্ল্যাটফর্ম</div>
+              <div className="text-[11px] text-amber-200 max-w-md leading-snug">
+                পড়াটি আপনার ভালো লাগলে এবং উপকারে আসলে, আমার জন্য একটু দোয়া করবেন যেন আরও সহজভাবে আপনাদের সামনে জাপানি ভাষা তুলে ধরতে পারি।
+              </div>
             </div>
           </div>
 
@@ -745,9 +747,19 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
-  const filteredCards = useMemo(() => {
+  const lessonCards = useMemo(() => {
     return cards.filter((c) => c.level === level && Number(c.lesson) === Number(lesson) && c.type === cardType);
   }, [cards, level, lesson, cardType]);
+
+  const learnedIds = user?.learnedCardIds || [];
+  const hardCardIds = user?.hardCardIds || [];
+
+  const filteredCards = useMemo(() => {
+    if (cardType === 'hard') {
+      return cards.filter((c) => hardCardIds.includes(c.id));
+    }
+    return lessonCards;
+  }, [cards, lessonCards, cardType, hardCardIds]);
 
   useEffect(() => {
     setCurrentIndex(0);
@@ -755,18 +767,49 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
   }, [level, lesson, cardType]);
 
   const currentCard = filteredCards[currentIndex];
-  const learnedIds = user?.learnedCardIds || [];
+  const totalCount = filteredCards.length;
+  const readCount = filteredCards.filter((c) => learnedIds.includes(c.id)).length;
+  const remainingCount = Math.max(0, totalCount - readCount);
+
+  const handlePrev = () => {
+    if (filteredCards.length === 0) return;
+    setCurrentIndex((prev) => (prev - 1 + filteredCards.length) % filteredCards.length);
+    setFlipped(false);
+  };
+
+  const handleNext = () => {
+    if (filteredCards.length === 0) return;
+    setCurrentIndex((prev) => (prev + 1) % filteredCards.length);
+    setFlipped(false);
+  };
+
+  const handleMarkHard = async () => {
+    if (!currentCard) return;
+    const isAlreadyHard = hardCardIds.includes(currentCard.id);
+    const nextHard = isAlreadyHard ? hardCardIds : [...hardCardIds, currentCard.id];
+    await updateUserDoc({
+      hardCardIds: nextHard,
+      totalAttempts: (user?.totalAttempts || 0) + 1
+    });
+    notify('কার্ডটি "পারিনি (রিভিশন)" তালিকায় যুক্ত হয়েছে!');
+    if (currentIndex < filteredCards.length - 1) {
+      setCurrentIndex(currentIndex + 1);
+      setFlipped(false);
+    }
+  };
 
   const handleMarkLearned = async () => {
     if (!currentCard) return;
     const isNew = !learnedIds.includes(currentCard.id);
     const nextLearned = isNew ? [...learnedIds, currentCard.id] : learnedIds;
+    const nextHard = hardCardIds.filter((id) => id !== currentCard.id);
     const lessonKey = `${level}-${lesson}`;
     const completedLessons = user?.completedLessons || [];
     const nextCompleted = completedLessons.includes(lessonKey) ? completedLessons : [...completedLessons, lessonKey];
 
     await updateUserDoc({
       learnedCardIds: nextLearned,
+      hardCardIds: nextHard,
       completedLessons: nextCompleted,
       todayPractice: (user?.todayPractice || 0) + (isNew ? 1 : 0),
       totalAttempts: (user?.totalAttempts || 0) + 1,
@@ -793,19 +836,39 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
             {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
           </select>
         </div>
-        <div className="flex bg-slate-100 p-1 rounded-xl">
-          <button onClick={() => setCardType('vocab')} className={`px-4 py-2 rounded-lg text-sm font-bold ${cardType === 'vocab' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>ভোকাবুলারি</button>
-          <button onClick={() => setCardType('kanji')} className={`px-4 py-2 rounded-lg text-sm font-bold ${cardType === 'kanji' ? 'bg-indigo-600 text-white' : 'text-slate-600'}`}>পার্ট-বাই-পার্ট কাঞ্জি</button>
+        <div className="flex flex-wrap bg-slate-100 p-1 rounded-xl gap-1">
+          <button onClick={() => setCardType('vocab')} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${cardType === 'vocab' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>ভোকাবুলারি</button>
+          <button onClick={() => setCardType('kanji')} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${cardType === 'kanji' ? 'bg-indigo-600 text-white' : 'text-slate-600'}`}>পার্ট-বাই-পার্ট কাঞ্জি</button>
+          <button onClick={() => setCardType('hard')} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${cardType === 'hard' ? 'bg-rose-600 text-white' : 'text-rose-600'}`}>পারিনি ({hardCardIds.length})</button>
         </div>
       </div>
 
       {filteredCards.length === 0 ? (
-        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 text-slate-500">এই লেসনে এখনও কোনো কার্ড আপলোড করা হয়নি।</div>
+        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 text-slate-500">
+          {cardType === 'hard' ? '"পারিনি" তালিকায় এখনও কোনো কার্ড নেই।' : 'এই লেসনে এখনও কোনো কার্ড আপলোড করা হয়নি।'}
+        </div>
       ) : (
         <div className="max-w-2xl mx-auto space-y-5">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="bg-white border border-slate-200 rounded-2xl py-2 px-3">
+              <div className="text-[11px] font-bold text-slate-500">মোট কার্ড</div>
+              <div className="text-lg font-extrabold text-slate-800">{totalCount}</div>
+            </div>
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl py-2 px-3">
+              <div className="text-[11px] font-bold text-emerald-700">পড়া হয়েছে</div>
+              <div className="text-lg font-extrabold text-emerald-700">{readCount}</div>
+            </div>
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl py-2 px-3">
+              <div className="text-[11px] font-bold text-amber-700">বাকি আছে</div>
+              <div className="text-lg font-extrabold text-amber-700">{remainingCount}</div>
+            </div>
+          </div>
+
           <div className="flex justify-between text-sm font-bold text-slate-600 px-2">
             <span>কার্ড {currentIndex + 1} / {filteredCards.length}</span>
-            <span className="text-emerald-600">{learnedIds.includes(currentCard.id) ? '✓ শেখা হয়েছে' : 'নতুন কার্ড'}</span>
+            <span className={learnedIds.includes(currentCard.id) ? 'text-emerald-600' : hardCardIds.includes(currentCard.id) ? 'text-rose-600' : 'text-blue-600'}>
+              {learnedIds.includes(currentCard.id) ? '✓ শেখা হয়েছে' : hardCardIds.includes(currentCard.id) ? '↻ রিভিশন দরকার' : 'নতুন কার্ড'}
+            </span>
           </div>
           <div onClick={() => setFlipped(!flipped)} className="min-h-[300px] bg-white rounded-3xl p-8 shadow-lg border-2 border-blue-100 flex flex-col items-center justify-center text-center cursor-pointer hover:border-blue-400 transition">
             {!flipped ? (
@@ -824,14 +887,20 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
               </div>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <button onClick={() => playAudio(currentCard.reading || currentCard.japanese, currentCard.audioUrl, 1.0)} className="px-5 py-3 rounded-2xl bg-emerald-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button onClick={handlePrev} className="px-4 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm flex items-center gap-1 cursor-pointer">
+              <RotateCcw className="w-4 h-4" /> আগেরটি
+            </button>
+            <button onClick={() => playAudio(currentCard.reading || currentCard.japanese, currentCard.audioUrl, 1.0)} className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
               <Volume2 className="w-4 h-4" /> শুনুন
             </button>
-            <button onClick={handleMarkLearned} className="px-6 py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
+            <button onClick={handleMarkHard} className="px-5 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm flex items-center gap-1.5 cursor-pointer">
+              <AlertCircle className="w-4 h-4" /> পারিনি
+            </button>
+            <button onClick={handleMarkLearned} className="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
               <Check className="w-4 h-4" /> শিখেছি
             </button>
-            <button onClick={() => { setCurrentIndex((prev) => (prev + 1) % filteredCards.length); setFlipped(false); }} className="px-5 py-3 rounded-2xl bg-slate-200 text-slate-800 font-bold text-sm flex items-center gap-1 cursor-pointer">
+            <button onClick={handleNext} className="px-5 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm flex items-center gap-1 cursor-pointer">
               পরেরটি <ChevronRight className="w-4 h-4" />
             </button>
           </div>
