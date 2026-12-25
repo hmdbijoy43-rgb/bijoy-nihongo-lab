@@ -1315,37 +1315,34 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
   const [answered, setAnswered] = useState(null);
   const [finished, setFinished] = useState(false);
 
+  // Helper: Kanji sheet stores word in reading/japanese and Bengali meaning in exampleSentence
+  const getQuestionWord = (q) => q.reading || q.japanese || '';
+  const getMeaning = (q) => (quizCategory === 'kanji' ? (q.exampleSentence || q.bengali || '') : (q.bengali || ''));
+
   const optionSource = useMemo(() => {
-    return cards && cards.length >= 4 ? cards : [...cards, ...FALLBACK_QUIZ_QUESTIONS];
-  }, [cards]);
+    if (quizCategory === 'kanji') {
+      const kanjiCards = cards.filter((c) => c.type === 'kanji');
+      return kanjiCards.length >= 4 ? kanjiCards : [...kanjiCards, ...FALLBACK_QUIZ_QUESTIONS];
+    }
+    const vocabCards = cards.filter((c) => c.type !== 'kanji');
+    return vocabCards.length >= 4 ? vocabCards : [...vocabCards, ...FALLBACK_QUIZ_QUESTIONS];
+  }, [cards, quizCategory]);
 
   const pool = useMemo(() => {
     if (mode === 'review') return user?.wrongQuestions || [];
 
-    const lessonFiltered = cards.filter((c) => {
-      const sameLevel = c.level === level;
-      const sameLesson = Number(c.lesson) === Number(lesson);
-      if (!sameLevel || !sameLesson) return false;
-      if (quizCategory === 'kanji') {
-        return c.type === 'kanji' || Boolean((c.kanji || '').trim());
-      }
-      return c.type !== 'kanji';
-    });
+    const targetTypeFilter = (c) => (quizCategory === 'kanji' ? c.type === 'kanji' : c.type !== 'kanji');
 
+    const lessonFiltered = cards.filter(
+      (c) => c.level === level && Number(c.lesson) === Number(lesson) && targetTypeFilter(c)
+    );
     if (lessonFiltered.length > 0) return lessonFiltered;
 
-    const levelFiltered = cards.filter((c) => {
-      if (c.level !== level) return false;
-      if (quizCategory === 'kanji') {
-        return c.type === 'kanji' || Boolean((c.kanji || '').trim());
-      }
-      return c.type !== 'kanji';
-    });
-
+    const levelFiltered = cards.filter((c) => c.level === level && targetTypeFilter(c));
     if (levelFiltered.length > 0) return levelFiltered;
 
     if (quizCategory === 'kanji') {
-      const anyKanji = cards.filter((c) => c.type === 'kanji' || Boolean((c.kanji || '').trim()));
+      const anyKanji = cards.filter((c) => c.type === 'kanji');
       if (anyKanji.length > 0) return anyKanji;
     }
 
@@ -1353,7 +1350,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
   }, [mode, quizCategory, cards, level, lesson, user]);
 
   const currentQ = pool[qIdx];
-  const getCorrectValue = (q) => (quizDir === 'jp-bn' ? q.bengali : q.kanji || q.reading || q.japanese);
+  const getCorrectValue = (q) => (quizDir === 'jp-bn' ? getMeaning(q) : getQuestionWord(q));
 
   const options = useMemo(() => {
     if (!currentQ) return [];
@@ -1361,7 +1358,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
     const others = [
       ...new Set(
         optionSource
-          .map((c) => (quizDir === 'jp-bn' ? c.bengali : c.kanji || c.reading || c.japanese))
+          .map((c) => (quizDir === 'jp-bn' ? getMeaning(c) : getQuestionWord(c)))
           .filter((val) => val && val !== correctVal)
       )
     ].slice(0, 3);
@@ -1371,6 +1368,9 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
     ).filter((v) => v !== correctVal);
     while (others.length < 3 && fallbackDistractors.length > 0) {
       others.push(fallbackDistractors.shift());
+    }
+    return [correctVal, ...others].sort(() => Math.random() - 0.5);
+  }, [currentQ, optionSource, quizDir, quizCategory]);
     }
     return [correctVal, ...others].sort(() => Math.random() - 0.5);
   }, [currentQ, optionSource, quizDir]);
@@ -1479,7 +1479,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
               প্রশ্ন {qIdx + 1} / {pool.length} • {quizDir === 'jp-bn' ? 'জাপানি → বাংলা' : 'বাংলা → জাপানি'} • {quizCategory === 'kanji' ? 'কাঞ্জি' : 'ভোকাবুলারি'}
             </div>
             <div className="text-4xl font-extrabold text-slate-900">
-              {quizDir === 'jp-bn' ? (quizCategory === 'kanji' ? (currentQ.kanji || currentQ.reading || currentQ.japanese) : (currentQ.reading || currentQ.japanese)) : currentQ.bengali}
+              {quizDir === 'jp-bn' ? getQuestionWord(currentQ) : getMeaning(currentQ)}
             </div>
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
