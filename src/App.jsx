@@ -1554,3 +1554,433 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
     </div>
   );
 }
+
+// ==========================================
+// 5. ADMIN PANEL (STUDENTS, CARDS & CONVERSATIONS)
+// ==========================================
+function AdminPanel({ usersList, cards, conversations, notify, onSeed }) {
+  const [subTab, setSubTab] = useState('bulk'); // 'bulk' | 'convBulk' | 'manage' | 'conv' | 'students'
+  const [bulkLevel, setBulkLevel] = useState('starter');
+  const [bulkLesson, setBulkLesson] = useState(1);
+  const [bulkType, setBulkType] = useState('vocab');
+  const [bulkText, setBulkText] = useState('');
+  const [convBulkText, setConvBulkText] = useState('');
+
+  // Single Card add state
+  const [sLevel, setSLevel] = useState('starter');
+  const [sLesson, setSLesson] = useState(1);
+  const [sType, setSType] = useState('vocab');
+  const [sHira, setSHira] = useState('');
+  const [sKanji, setSKanji] = useState('');
+  const [sBn, setSBn] = useState('');
+  const [sEx, setSEx] = useState('');
+
+  // Single Conversation add state
+  const [cChap, setCChap] = useState('১। প্রাথমিক পরিচয় দেওয়া');
+  const [cJp, setCJp] = useState('');
+  const [cBn, setCBn] = useState('');
+  const [cAudio, setCAudio] = useState('');
+
+  const studentsOnly = usersList.filter((u) => (u.email || '').toLowerCase() !== ADMIN_EMAIL.toLowerCase());
+
+  const handleBulkImport = async () => {
+    const lines = bulkText.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.length === 0) return;
+    let count = 0;
+    for (const line of lines) {
+      const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+      const hiragana = (parts[0] || '').trim();
+      const kanji = (parts[1] || '').trim();
+      const bn = (parts[2] || '').trim();
+      const exampleSentence = (parts[3] || '').trim();
+      const audioUrl = (parts[4] || '').trim();
+      if (!hiragana || !bn) continue;
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards'), {
+        level: bulkLevel,
+        lesson: Number(bulkLesson),
+        type: bulkType,
+        japanese: hiragana,
+        reading: hiragana,
+        kanji,
+        bengali: bn,
+        exampleSentence,
+        audioUrl,
+        createdAt: new Date().toISOString()
+      });
+      count++;
+    }
+    setBulkText('');
+    notify(`${count} টি কার্ড সফলভাবে আপলোড হয়েছে!`);
+  };
+
+  const handleSingleCardAdd = async (e) => {
+    e.preventDefault();
+    if (!sHira.trim() || !sBn.trim()) return;
+    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards'), {
+      level: sLevel,
+      lesson: Number(sLesson),
+      type: sType,
+      japanese: sHira.trim(),
+      reading: sHira.trim(),
+      kanji: sKanji.trim(),
+      bengali: sBn.trim(),
+      exampleSentence: sEx.trim(),
+      audioUrl: '',
+      createdAt: new Date().toISOString()
+    });
+    setSHira('');
+    setSKanji('');
+    setSBn('');
+    setSEx('');
+    notify('নতুন কার্ড যোগ করা হয়েছে!');
+  };
+
+  const handleConversationBulkImport = async () => {
+    const lines = convBulkText.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.length === 0) return;
+    let count = 0;
+    for (const line of lines) {
+      const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+      const chapter = (parts[0] || '').trim() || 'সাধারণ কথোপকথন';
+      const jp = (parts[1] || '').trim();
+      const bn = (parts[2] || '').trim();
+      const extra = (parts[3] || '').trim();
+      const isUrl = extra.startsWith('http');
+      if (!jp || !bn) continue;
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), {
+        chapter,
+        japanese: jp,
+        bengali: bn,
+        reading: isUrl ? '' : extra,
+        audioUrl: isUrl ? extra : '',
+        createdAt: new Date().toISOString(),
+        createdBy: ADMIN_EMAIL
+      });
+      count++;
+    }
+    setConvBulkText('');
+    notify(`${count} টি কনভারসেশন বাক্য এক ক্লিকে আপলোড হয়েছে!`);
+  };
+
+  const handleAddConv = async (e) => {
+    e.preventDefault();
+    if (!cJp.trim() || !cBn.trim()) return;
+    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), {
+      chapter: cChap.trim() || 'সাধারণ কথোপকথন',
+      japanese: cJp.trim(),
+      bengali: cBn.trim(),
+      audioUrl: cAudio.trim(),
+      createdAt: new Date().toISOString(),
+      createdBy: ADMIN_EMAIL
+    });
+    setCJp('');
+    setCBn('');
+    setCAudio('');
+    notify('নতুন কনভারসেশন যোগ হয়েছে!');
+  };
+
+  const handleToggleStudentStatus = async (student, newStatus) => {
+    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', student.id), {
+      status: newStatus
+    });
+    notify(`${student.name}-এর স্ট্যাটাস এখন: ${newStatus}`);
+  };
+
+  const handleDeleteStudent = async (student) => {
+    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', student.id));
+    notify(`${student.name}-এর একাউন্ট ডিলিট করা হয়েছে`, 'error');
+  };
+
+  const handleDeleteCard = async (id) => {
+    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_cards', id));
+    notify('কার্ড ডিলিট করা হয়েছে');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-[#0b1f3f] text-white rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-extrabold flex items-center gap-2">
+            <Shield className="w-6 h-6 text-amber-300" /> এডমিন কন্ট্রোল প্যানেল
+          </h2>
+          <p className="text-xs text-blue-200 mt-1">শিক্ষার্থী Approve/Block/Delete, কার্ড ও কনভারসেশন একবারে ম্যানেজ করুন</p>
+        </div>
+        <button onClick={onSeed} className="px-4 py-2 rounded-xl bg-amber-400 text-slate-900 font-bold text-xs cursor-pointer">
+          নমুনা ডেটা লোড করুন
+        </button>
+      </div>
+
+      {/* Admin Sub-tabs */}
+      <div className="flex flex-wrap gap-2">
+        <button onClick={() => setSubTab('bulk')} className={`px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${subTab === 'bulk' ? 'bg-blue-600 text-white' : 'bg-white border text-slate-700'}`}>
+          কার্ড যোগ ও বাল্ক ইমপোর্ট
+        </button>
+        <button onClick={() => setSubTab('convBulk')} className={`px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${subTab === 'convBulk' ? 'bg-indigo-600 text-white' : 'bg-white border text-slate-700'}`}>
+          কনভারসেশন বাল্ক ইমপোর্ট
+        </button>
+        <button onClick={() => setSubTab('manage')} className={`px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${subTab === 'manage' ? 'bg-blue-600 text-white' : 'bg-white border text-slate-700'}`}>
+          সব কার্ডের তালিকা ({cards.length})
+        </button>
+        <button onClick={() => setSubTab('conv')} className={`px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${subTab === 'conv' ? 'bg-blue-600 text-white' : 'bg-white border text-slate-700'}`}>
+          কনভারসেশন ম্যানেজ ({conversations.length})
+        </button>
+        <button onClick={() => setSubTab('students')} className={`px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${subTab === 'students' ? 'bg-emerald-600 text-white' : 'bg-white border text-slate-700'}`}>
+          শিক্ষার্থী Approve / Delete ({studentsOnly.length})
+        </button>
+      </div>
+
+      {/* Single + Bulk Card Import */}
+      {subTab === 'bulk' && (
+        <div className="space-y-5">
+          <form onSubmit={handleSingleCardAdd} className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
+            <h3 className="text-base font-extrabold text-slate-800">একটি নতুন কার্ড যোগ করুন</h3>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <select value={sLevel} onChange={(e) => setSLevel(e.target.value)} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
+                {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              </select>
+              <select value={sLesson} onChange={(e) => setSLesson(Number(e.target.value))} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
+                {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+              </select>
+              <select value={sType} onChange={(e) => setSType(e.target.value)} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
+                <option value="vocab">ভোকাবুলারি</option>
+                <option value="kanji">কাঞ্জি</option>
+              </select>
+            </div>
+            <div className="grid sm:grid-cols-4 gap-3">
+              <input value={sHira} onChange={(e) => setSHira(e.target.value)} placeholder="হিরাগানা *" className="px-3 py-2.5 rounded-xl border text-sm" />
+              <input value={sKanji} onChange={(e) => setSKanji(e.target.value)} placeholder="কাঞ্জি (ঐচ্ছিক)" className="px-3 py-2.5 rounded-xl border text-sm" />
+              <input value={sBn} onChange={(e) => setSBn(e.target.value)} placeholder="বাংলা অর্থ *" className="px-3 py-2.5 rounded-xl border text-sm" />
+              <input value={sEx} onChange={(e) => setSEx(e.target.value)} placeholder="উদাহরণ বাক্য (ঐচ্ছিক)" className="px-3 py-2.5 rounded-xl border text-sm" />
+            </div>
+            <button type="submit" className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm cursor-pointer">
+              কার্ড যোগ করুন
+            </button>
+          </form>
+
+          <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
+            <h3 className="text-base font-extrabold text-slate-800">এক ক্লিকে বাল্ক ইমপোর্ট (অনেকগুলো কার্ড একসাথে)</h3>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <select value={bulkLevel} onChange={(e) => setBulkLevel(e.target.value)} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
+                {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              </select>
+              <select value={bulkLesson} onChange={(e) => setBulkLesson(Number(e.target.value))} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
+                {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+              </select>
+              <select value={bulkType} onChange={(e) => setBulkType(e.target.value)} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
+                <option value="vocab">ভোকাবুলারি</option>
+                <option value="kanji">কাঞ্জি</option>
+              </select>
+            </div>
+            <p className="text-xs text-slate-500 font-medium">
+              ফরম্যাট: <span className="font-mono text-blue-700">হিরাগানা, কাঞ্জি, বাংলা অর্থ, উদাহরণ বাক্য</span>
+            </p>
+            <textarea
+              rows={6}
+              value={bulkText}
+              onChange={(e) => setBulkText(e.target.value)}
+              placeholder="こんにちは, 今日は, হ্যালো, こんにちは、おげんきですか。"
+              className="w-full p-4 rounded-2xl border border-slate-300 text-sm font-mono bg-slate-50"
+            />
+            <button onClick={handleBulkImport} className="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
+              <Upload className="w-4 h-4" /> এক ক্লিকে সব কার্ড যোগ করুন
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Conversation Bulk Import */}
+      {subTab === 'convBulk' && (
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
+          <h3 className="text-lg font-extrabold text-slate-800">কনভারসেশন ও স্পিকিং বাল্ক ইমপোর্ট</h3>
+          <p className="text-xs text-slate-500">
+            ফরম্যাট: <span className="font-mono text-indigo-700">অধ্যায়, জাপানি বাক্য, বাংলা অর্থ, অডিও লিংক (ঐচ্ছিক)</span>
+          </p>
+          <textarea
+            rows={8}
+            value={convBulkText}
+            onChange={(e) => setConvBulkText(e.target.value)}
+            placeholder="১। প্রাথমিক পরিচয়, わたしのなまえはビジョイです。, আমার নাম বিজয়।"
+            className="w-full p-4 rounded-2xl border border-indigo-200 text-sm font-mono bg-indigo-50/40"
+          />
+          <button onClick={handleConversationBulkImport} className="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
+            <Upload className="w-4 h-4" /> এক ক্লিকে সব কনভারসেশন আপলোড করুন
+          </button>
+        </div>
+      )}
+
+      {/* Manage All Cards */}
+      {subTab === 'manage' && (
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-slate-100 text-slate-600 text-xs">
+              <tr>
+                <th className="p-3">লেভেল/লেসন</th>
+                <th className="p-3">হিরাগানা</th>
+                <th className="p-3">কাঞ্জি</th>
+                <th className="p-3">বাংলা অর্থ</th>
+                <th className="p-3">উদাহরণ বাক্য</th>
+                <th className="p-3">ডিলিট</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {cards.map((c) => (
+                <tr key={c.id}>
+                  <td className="p-3 font-semibold whitespace-nowrap">{c.level} • L{c.lesson}</td>
+                  <td className="p-3 font-bold">{c.reading || c.japanese}</td>
+                  <td className="p-3 text-indigo-700 font-semibold">{c.kanji || '-'}</td>
+                  <td className="p-3">{c.bengali}</td>
+                  <td className="p-3 text-xs text-slate-600 max-w-xs truncate">{c.exampleSentence || '-'}</td>
+                  <td className="p-3">
+                    <button onClick={() => handleDeleteCard(c.id)} className="text-red-600 hover:bg-red-50 p-1.5 rounded-lg cursor-pointer">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Manage Conversations */}
+      {subTab === 'conv' && (
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-5">
+          <form onSubmit={handleAddConv} className="grid md:grid-cols-4 gap-3">
+            <input value={cChap} onChange={(e) => setCChap(e.target.value)} placeholder="চ্যাপ্টার" className="px-3 py-2 rounded-xl border text-sm" />
+            <input value={cJp} onChange={(e) => setCJp(e.target.value)} placeholder="জাপানি বাক্য" className="px-3 py-2 rounded-xl border text-sm" />
+            <input value={cBn} onChange={(e) => setCBn(e.target.value)} placeholder="বাংলা অর্থ" className="px-3 py-2 rounded-xl border text-sm" />
+            <input value={cAudio} onChange={(e) => setCAudio(e.target.value)} placeholder="MP3 URL (ঐচ্ছিক)" className="px-3 py-2 rounded-xl border text-sm" />
+            <button type="submit" className="md:col-span-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">
+              কনভারসেশন যোগ করুন
+            </button>
+          </form>
+          <div className="space-y-2">
+            {conversations.map((s) => (
+              <div key={s.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border text-sm">
+                <div>
+                  <span className="font-bold">{s.japanese}</span> — <span className="text-slate-600">{s.bengali}</span>
+                </div>
+                <button
+                  onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations', s.id))}
+                  className="text-red-600 p-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Student Chart, Approve, Block & Delete */}
+      {subTab === 'students' && (
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-slate-100 text-slate-600 text-xs">
+              <tr>
+                <th className="p-3">নাম ও ইমেইল</th>
+                <th className="p-3">আজকের অনুশীলন</th>
+                <th className="p-3">মোট চেষ্টা</th>
+                <th className="p-3">গড় স্কোর</th>
+                <th className="p-3">সম্পন্ন</th>
+                <th className="p-3">স্ট্যাটাস</th>
+                <th className="p-3">কন্ট্রোল (Approve / Block / Delete)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {studentsOnly.map((st) => (
+                <tr key={st.id}>
+                  <td className="p-3">
+                    <div className="font-bold">{st.name}</div>
+                    <div className="text-xs text-slate-500">{st.email}</div>
+                  </td>
+                  <td className="p-3 font-bold">{st.todayPractice || 0}</td>
+                  <td className="p-3">{st.totalAttempts || 0}</td>
+                  <td className="p-3 font-bold text-emerald-600">{st.avgScore || 0}%</td>
+                  <td className="p-3">{(st.completedLessons || []).length}/72</td>
+                  <td className="p-3">
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                      st.status === 'approved' ? 'bg-emerald-100 text-emerald-700' :
+                      st.status === 'blocked' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+                    }`}>
+                      {st.status}
+                    </span>
+                  </td>
+                  <td className="p-3 flex flex-wrap gap-2">
+                    <button
+                      onClick={() => handleToggleStudentStatus(st, 'approved')}
+                      className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      onClick={() => handleToggleStudentStatus(st, 'blocked')}
+                      className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Block
+                    </button>
+                    <button
+                      onClick={() => handleDeleteStudent(st)}
+                      className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// 6. ACCOUNT SETTINGS MODAL
+// ==========================================
+function SettingsModal({ user, onClose, updateUserDoc, onLogout, notify }) {
+  const [name, setName] = useState(user?.name || '');
+  const [photoUrl, setPhotoUrl] = useState(user?.photoUrl || '');
+  const [newPassword, setNewPassword] = useState('');
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    const updates = { name: name.trim(), photoUrl: photoUrl.trim() };
+    if (newPassword.trim()) updates.password = newPassword.trim();
+    await updateUserDoc(updates);
+    notify('প্রোফাইল আপডেট হয়েছে!');
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-5">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-extrabold">একাউন্ট সেটিংস</h3>
+          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-slate-100 cursor-pointer"><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSave} className="space-y-4">
+          <div>
+            <label className="text-xs font-bold text-slate-600">আপনার নাম</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} className="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-slate-600">ছবির লিংক (Photo URL)</label>
+            <input value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} placeholder="https://..." className="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-slate-600">নতুন পাসওয়ার্ড (পরিবর্তন করতে চাইলে)</label>
+            <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="••••••••" className="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" />
+          </div>
+          <button type="submit" className="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">
+            সেভ করুন
+          </button>
+        </form>
+        <button onClick={onLogout} className="w-full py-2.5 rounded-xl bg-red-50 text-red-600 font-bold text-sm flex items-center justify-center gap-2 hover:bg-red-100 cursor-pointer">
+          <LogOut className="w-4 h-4" /> লগআউট করুন
+        </button>
+      </div>
+    </div>
+  );
+}
