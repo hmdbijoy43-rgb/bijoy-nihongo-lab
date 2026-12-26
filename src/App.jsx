@@ -1967,10 +1967,15 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
         speaker = speakerMatch[1].trim();
         content = speakerMatch[2].trim();
       }
-      const parts = content.includes('\t') ? content.split('\t') : content.includes('|') ? content.split('|') : content.split(',');
-      const char = (parts[0] || '').trim();
-      const romaji = (parts[1] || '').trim() || (speaker ? `${speaker} এর সংলাপ` : 'স্ক্রিপ্ট');
-      const bengali = (parts[2] || '').trim();
+      const hasDelimiter = content.includes('\t') || content.includes('|');
+      const parts = content.includes('\t')
+        ? content.split('\t')
+        : content.includes('|')
+          ? content.split('|')
+          : [content];
+      const char = hasDelimiter ? (parts[0] || '').trim() : content;
+      const romaji = hasDelimiter ? (parts[1] || '').trim() : (speaker ? `${speaker} এর লাইন` : 'স্ক্রিপ্ট লাইন');
+      const bengali = hasDelimiter ? (parts[2] || '').trim() : '';
       if (!char) continue;
       await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_scripts'), {
         script: scriptTarget,
@@ -2266,14 +2271,14 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
             </select>
           </div>
           <p className="text-xs text-slate-500">
-            ফরম্যাট: <span className="font-mono text-amber-700">A : জাপানি বাক্য | রোমাজি | বাংলা অর্থ</span> অথবা <span className="font-mono text-amber-700">বর্ণ, রোমাজি, বাংলা অর্থ</span>
+            পুরো লাইন সরাসরি পেস্ট করুন (যেমন: <span className="font-mono text-amber-700">A : ヘンドラさん、休みは、何をしましたか？</span>) অথবা <span className="font-mono text-amber-700">A : লাইন | রোমাজি | বাংলা অর্থ</span>
           </p>
           <textarea
             rows={7}
             value={scriptBulkText}
             onChange={(e) => setScriptBulkText(e.target.value)}
             className="w-full p-4 rounded-2xl border border-amber-200 text-sm font-mono bg-amber-50/40"
-            placeholder={'A : ヘンドラさん、休みは、何をしましたか？ | Hendora-san | হেন্দ্রা সান, ছুটিতে কী করেছিলেন?\nB : えーと、お風呂と台所を掃除しました。 | Souji shimashita | গোসলখানা ও রান্নাঘর পরিষ্কার করেছি।'}
+            placeholder={'A : ヘンドラさん、休みは、何をしましたか？\nB : えーと、お風呂と台所を掃除しました。\nA : そうですか。'}
           />
           <button onClick={handleScriptBulkImport} className="px-6 py-3 rounded-2xl bg-amber-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
             <Upload className="w-4 h-4" /> এক ক্লিকে সব স্ক্রিপ্ট ইমপোর্ট করুন
