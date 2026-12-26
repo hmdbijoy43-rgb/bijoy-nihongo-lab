@@ -100,7 +100,56 @@ const HIRAGANA_DATA = [
   { ch: 'ま', rm: 'ma', bn: 'মা' }, { ch: 'み', rm: 'mi', bn: 'মি' }, { ch: 'む', rm: 'mu', bn: 'মু' }, { ch: 'め', rm: 'me', bn: 'মে' }, { ch: 'も', rm: 'mo', bn: 'মো' },
   { ch: 'や', rm: 'ya', bn: 'ইয়া' }, { ch: 'ゆ', rm: 'yu', bn: 'ইউ' }, { ch: 'よ', rm: 'yo', bn: 'ইয়ো' },
   { ch: 'ら', rm: 'ra', bn: 'রা' }, { ch: 'り', rm: 'ri', bn: 'রি' }, { ch: 'る', rm: 'ru', bn: 'রু' }, { ch: 'れ', rm: 're', bn: 'রে' }, { ch: 'ろ', rm: 'ro', bn: 'রো' },
-  { ch: 'わ', rm: 'wa', bn: 'ওয়া' }, { ch: 'を', rm: 'wo', bn: 'ও' }, { ch: 'ん', rm: 'n', bn: 'ন' }
+  { ch: 'わ', rm: 'wa', bn: 'ওয়া' }, { ch: 'を', rm: 'wo', bn: 'ও' }, { ch: 'ん', rm: 'n', bn: 'ন' },
+  // ডাকুতেন / হান্দাকুতেন
+  { ch: 'が', rm: 'ga', bn: 'গা' }, { ch: 'ぎ', rm: 'gi', bn: 'গি' }, { ch: 'ぐ', rm: 'gu', bn: 'গু' }, { ch: 'げ', rm: 'ge', bn: 'গে' }, { ch: 'ご', rm: 'go', bn: 'গো' },
+  { ch: 'ざ', rm: 'za', bn: 'জা' }, { ch: 'じ', rm: 'ji', bn: 'জি' }, { ch: 'ず', rm: 'zu', bn: 'জু' }, { ch: 'ぜ', rm: 'ze', bn: 'জে' }, { ch: 'ぞ', rm: 'zo', bn: 'জো' },
+  { ch: 'だ', rm: 'da', bn: 'দা' }, { ch: 'ぢ', rm: 'ji', bn: 'জি' }, { ch: 'づ', rm: 'zu', bn: 'জু' }, { ch: 'で', rm: 'de', bn: 'দে' }, { ch: 'ど', rm: 'do', bn: 'দো' },
+  { ch: 'ば', rm: 'ba', bn: 'বা' }, { ch: 'び', rm: 'bi', bn: 'বি' }, { ch: 'ぶ', rm: 'bu', bn: 'বু' }, { ch: 'べ', rm: 'be', bn: 'বে' }, { ch: 'ぼ', rm: 'bo', bn: 'বো' },
+  { ch: 'ぱ', rm: 'pa', bn: 'পা' }, { ch: 'ぴ', rm: 'pi', bn: 'পি' }, { ch: 'ぷ', rm: 'pu', bn: 'পু' }, { ch: 'ぺ', rm: 'pe', bn: 'পে' }, { ch: 'ぽ', rm: 'po', bn: 'পো' },
+  // যুক্তবর্ণ (ইয়ো-বর্ণ)
+  { ch: 'きゃ', rm: 'kya', bn: 'কিয়া' }, { ch: 'きゅ', rm: 'kyu', bn: 'কিউ' }, { ch: 'きょ', rm: 'kyo', bn: 'কিয়ো' },
+  { ch: 'しゃ', rm: 'sha', bn: 'শা' }, { ch: 'しゅ', rm: 'shu', bn: 'শু' }, { ch: 'しょ', rm: 'sho', bn: 'শো' },
+  { ch: 'ちゃ', rm: 'cha', bn: 'চা' }, { ch: 'ちゅ', rm: 'chu', bn: 'চু' }, { ch: 'ちょ', rm: 'cho', bn: 'চো' },
+  { ch: 'にゃ', rm: 'nya', bn: 'নিয়া' }, { ch: 'にゅ', rm: 'nyu', bn: 'নিউ' }, { ch: 'にょ', rm: 'nyo', bn: 'নিয়ো' },
+  { ch: 'ひゃ', rm: 'hya', bn: 'হিয়া' }, { ch: 'ひゅ', rm: 'hyu', bn: 'হিউ' }, { ch: 'ひょ', rm: 'hyo', bn: 'হিয়ো' },
+  { ch: 'みゃ', rm: 'mya', bn: 'মিয়া' }, { ch: 'みゅ', rm: 'myu', bn: 'মিউ' }, { ch: 'みょ', rm: 'myo', bn: 'মিয়ো' },
+  { ch: 'りゃ', rm: 'rya', bn: 'রিয়া' }, { ch: 'りゅ', rm: 'ryu', bn: 'রিউ' }, { ch: 'りょ', rm: 'ryo', bn: 'রিও' },
+  { ch: 'ぎゃ', rm: 'gya', bn: 'গিয়া' }, { ch: 'ぎゅ', rm: 'gyu', bn: 'গিউ' }, { ch: 'ぎょ', rm: 'gyo', bn: 'গিয়ো' },
+  { ch: 'じゃ', rm: 'ja', bn: 'জা' }, { ch: 'じゅ', rm: 'ju', bn: 'জু' }, { ch: 'じょ', rm: 'jo', bn: 'জো' },
+  { ch: 'びゃ', rm: 'bya', bn: 'বিয়া' }, { ch: 'びゅ', rm: 'byu', bn: 'বিউ' }, { ch: 'びょ', rm: 'byo', bn: 'বিয়ো' },
+  { ch: 'ぴゃ', rm: 'pya', bn: 'পিয়া' }, { ch: 'ぴゅ', rm: 'pyu', bn: 'পিউ' }, { ch: 'ぴょ', rm: 'pyo', bn: 'পিয়ো' }
+];
+
+const KATAKANA_DATA = [
+  { ch: 'ア', rm: 'a', bn: 'আ' }, { ch: 'イ', rm: 'i', bn: 'ই' }, { ch: 'ウ', rm: 'u', bn: 'উ' }, { ch: 'エ', rm: 'e', bn: 'এ' }, { ch: 'オ', rm: 'o', bn: 'ও' },
+  { ch: 'カ', rm: 'ka', bn: 'কা' }, { ch: 'キ', rm: 'ki', bn: 'কি' }, { ch: 'ク', rm: 'ku', bn: 'কু' }, { ch: 'ケ', rm: 'ke', bn: 'কে' }, { ch: 'コ', rm: 'ko', bn: 'কো' },
+  { ch: 'サ', rm: 'sa', bn: 'সা' }, { ch: 'シ', rm: 'shi', bn: 'শি' }, { ch: 'ス', rm: 'su', bn: 'সু' }, { ch: 'セ', rm: 'se', bn: 'সে' }, { ch: 'ソ', rm: 'so', bn: 'সো' },
+  { ch: 'タ', rm: 'ta', bn: 'তা' }, { ch: 'チ', rm: 'chi', bn: 'চি' }, { ch: 'ツ', rm: 'tsu', bn: 'তসু' }, { ch: 'テ', rm: 'te', bn: 'তে' }, { ch: 'ト', rm: 'to', bn: 'তো' },
+  { ch: 'ナ', rm: 'na', bn: 'না' }, { ch: 'ニ', rm: 'ni', bn: 'নি' }, { ch: 'ヌ', rm: 'nu', bn: 'নু' }, { ch: 'ネ', rm: 'ne', bn: 'নে' }, { ch: 'ノ', rm: 'no', bn: 'নো' },
+  { ch: 'ハ', rm: 'ha', bn: 'হা' }, { ch: 'ヒ', rm: 'hi', bn: 'হি' }, { ch: 'フ', rm: 'fu', bn: 'ফু' }, { ch: 'ヘ', rm: 'he', bn: 'হে' }, { ch: 'ホ', rm: 'ho', bn: 'হো' },
+  { ch: 'マ', rm: 'ma', bn: 'মা' }, { ch: 'ミ', rm: 'mi', bn: 'মি' }, { ch: 'ム', rm: 'mu', bn: 'মু' }, { ch: 'メ', rm: 'me', bn: 'মে' }, { ch: 'モ', rm: 'mo', bn: 'মো' },
+  { ch: 'ヤ', rm: 'ya', bn: 'ইয়া' }, { ch: 'ユ', rm: 'yu', bn: 'ইউ' }, { ch: 'ヨ', rm: 'yo', bn: 'ইয়ো' },
+  { ch: 'ラ', rm: 'ra', bn: 'রা' }, { ch: 'リ', rm: 'ri', bn: 'রি' }, { ch: 'ル', rm: 'ru', bn: 'রু' }, { ch: 'レ', rm: 're', bn: 'রে' }, { ch: 'ロ', rm: 'ro', bn: 'রো' },
+  { ch: 'ワ', rm: 'wa', bn: 'ওয়া' }, { ch: 'ヲ', rm: 'wo', bn: 'ও' }, { ch: 'ン', rm: 'n', bn: 'ন' },
+  // ডাকুতেন / হান্দাকুতেন
+  { ch: 'ガ', rm: 'ga', bn: 'গা' }, { ch: 'ギ', rm: 'gi', bn: 'গি' }, { ch: 'グ', rm: 'gu', bn: 'গু' }, { ch: 'ゲ', rm: 'ge', bn: 'গে' }, { ch: 'ゴ', rm: 'go', bn: 'গো' },
+  { ch: 'ザ', rm: 'za', bn: 'জা' }, { ch: 'ジ', rm: 'ji', bn: 'জি' }, { ch: 'ズ', rm: 'zu', bn: 'জু' }, { ch: 'ゼ', rm: 'ze', bn: 'জে' }, { ch: 'ゾ', rm: 'zo', bn: 'জো' },
+  { ch: 'ダ', rm: 'da', bn: 'দা' }, { ch: 'ヂ', rm: 'ji', bn: 'জি' }, { ch: 'ヅ', rm: 'zu', bn: 'জু' }, { ch: 'デ', rm: 'de', bn: 'দে' }, { ch: 'ド', rm: 'do', bn: 'দো' },
+  { ch: 'バ', rm: 'ba', bn: 'বা' }, { ch: 'ビ', rm: 'bi', bn: 'বি' }, { ch: 'ブ', rm: 'bu', bn: 'বু' }, { ch: 'ベ', rm: 'be', bn: 'বে' }, { ch: 'ボ', rm: 'bo', bn: 'বো' },
+  { ch: 'パ', rm: 'pa', bn: 'পা' }, { ch: 'ピ', rm: 'pi', bn: 'পি' }, { ch: 'プ', rm: 'pu', bn: 'পু' }, { ch: 'ペ', rm: 'pe', bn: 'পে' }, { ch: 'ポ', rm: 'po', bn: 'পো' },
+  // যুক্তবর্ণ (ইয়ো-বর্ণ)
+  { ch: 'キャ', rm: 'kya', bn: 'কিয়া' }, { ch: 'キュ', rm: 'kyu', bn: 'কিউ' }, { ch: 'キョ', rm: 'kyo', bn: 'কিয়ো' },
+  { ch: 'シャ', rm: 'sha', bn: 'শা' }, { ch: 'シュ', rm: 'shu', bn: 'শু' }, { ch: 'ショ', rm: 'sho', bn: 'শো' },
+  { ch: 'チャ', rm: 'cha', bn: 'চা' }, { ch: 'チュ', rm: 'chu', bn: 'চু' }, { ch: 'チョ', rm: 'cho', bn: 'চো' },
+  { ch: 'ニャ', rm: 'nya', bn: 'নিয়া' }, { ch: 'ニュ', rm: 'nyu', bn: 'নিউ' }, { ch: 'ニョ', rm: 'nyo', bn: 'নিয়ো' },
+  { ch: 'ヒャ', rm: 'hya', bn: 'হিয়া' }, { ch: 'ヒュ', rm: 'hyu', bn: 'হিউ' }, { ch: 'ヒョ', rm: 'hyo', bn: 'হিয়ো' },
+  { ch: 'ミャ', rm: 'mya', bn: 'মিয়া' }, { ch: 'ミュ', rm: 'myu', bn: 'মিউ' }, { ch: 'ミョ', rm: 'myo', bn: 'মিয়ো' },
+  { ch: 'リャ', rm: 'rya', bn: 'রিয়া' }, { ch: 'リュ', rm: 'ryu', bn: 'রিউ' }, { ch: 'リョ', rm: 'ryo', bn: 'রিও' },
+  { ch: 'ギャ', rm: 'gya', bn: 'গিয়া' }, { ch: 'ギュ', rm: 'gyu', bn: 'গিউ' }, { ch: 'ギョ', rm: 'gyo', bn: 'গিয়ো' },
+  { ch: 'ジャ', rm: 'ja', bn: 'জা' }, { ch: 'ジュ', rm: 'ju', bn: 'জু' }, { ch: 'ジョ', rm: 'jo', bn: 'জো' },
+  { ch: 'ビャ', rm: 'bya', bn: 'বিয়া' }, { ch: 'ビュ', rm: 'byu', bn: 'বিউ' }, { ch: 'ビョ', rm: 'byo', bn: 'বিয়ো' },
+  { ch: 'ピャ', rm: 'pya', bn: 'পিয়া' }, { ch: 'ピュ', rm: 'pyu', bn: 'পিউ' }, { ch: 'ピョ', rm: 'pyo', bn: 'পিয়ো' }
 ];
 
 const KATAKANA_DATA = [
@@ -781,7 +830,7 @@ function KanaQuizView({
 
   const pool = useMemo(() => {
     const shuffled = [...activeKanaSource].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, Math.min(20, shuffled.length));
+    return shuffled;
   }, [activeKanaSource, scriptType, dir, finished]);
 
   const currentQ = pool[qIdx];
@@ -861,7 +910,7 @@ function KanaQuizView({
           </div>
         </div>
         <div className="text-xs font-bold text-slate-500">
-          মোট {pool.length}টি র‍্যান্ডম বর্ণের পরীক্ষা ({activeKanaSource.length}টি বর্ণ উপলব্ধ)
+          মোট {pool.length}টি বর্ণের পরীক্ষা (মৌলিক + যুক্তবর্ণসহ)
         </div>
       </div>
 
