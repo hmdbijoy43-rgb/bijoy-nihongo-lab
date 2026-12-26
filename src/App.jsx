@@ -71,7 +71,7 @@ const LEVELS = [
   { id: 'preint', name: 'Pre-Intermediate (A2/B1)', bn: 'প্রি-ইন্টারমিডিয়েট (A2/B1)', color: 'bg-sky-600' },
   { id: 'irodori_kanji', name: 'ইরোদরি সকল কাঞ্জি', bn: 'ইরোদরি সকল কাঞ্জি', color: 'bg-emerald-600' },
   { id: 'hiragana_katakana', name: 'হিরাগানা ও কাতাকানা', bn: 'হিরাগানা ও কাতাকানা', color: 'bg-amber-600' },
-  { id: 'script_test', name: 'স্ক্রিপ্ট টেস্ট', bn: 'স্ক্রিপ্ট টেস্ট', color: 'bg-rose-600' }
+  { id: 'revision', name: 'রিভিশন দেওয়া', bn: 'রিভিশন দেওয়া', color: 'bg-rose-600' }
 ];
 
 const LESSONS = Array.from({ length: 18 }, (_, i) => i + 1);
@@ -1865,8 +1865,8 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
   const [bulkType, setBulkType] = useState('vocab');
   const [bulkText, setBulkText] = useState('');
   const [convBulkText, setConvBulkText] = useState('');
-  const [scriptTarget, setScriptTarget] = useState('hiragana');
-  const [scriptLevel, setScriptLevel] = useState('script_test');
+  const [revisionLesson, setRevisionLesson] = useState(1);
+  const [revisionBulkText, setRevisionBulkText] = useState('');
   const [scriptLesson, setScriptLesson] = useState(1);
   const [scriptBulkText, setScriptBulkText] = useState('');
 
@@ -1955,9 +1955,9 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
     notify(`${count} টি কনভারসেশন বাক্য আপলোড হয়েছে!`);
   };
 
-  const handleScriptBulkImport = async () => {
-    const lines = scriptBulkText.split('\n').map((l) => l.trim()).filter(Boolean);
-    if (lines.length === 0) return notify('স্ক্রিপ্ট বাল্ক টেক্সট দিন', 'error');
+  const handleRevisionBulkImport = async () => {
+    const lines = revisionBulkText.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.length === 0) return notify('রিভিশন বাল্ক টেক্সট দিন', 'error');
     let count = 0;
     for (const line of lines) {
       const parts = line.includes('\t')
@@ -1969,8 +1969,8 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
       const bengali = (parts[1] || '').trim();
       if (!japanese || !bengali) continue;
       await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards'), {
-        level: 'script_test',
-        lesson: Number(scriptLesson),
+        level: 'revision',
+        lesson: Number(revisionLesson),
         type: 'vocab',
         japanese,
         reading: japanese,
@@ -1982,8 +1982,8 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
       });
       count++;
     }
-    setScriptBulkText('');
-    notify(`${count} টি স্ক্রিপ্ট টেস্ট কার্ড আপলোড হয়েছে!`);
+    setRevisionBulkText('');
+    notify(`${count} টি রিভিশন কার্ড আপলোড হয়েছে!`);
   };
 
   const handleToggleStudentStatus = async (student, newStatus) => {
@@ -2082,8 +2082,8 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
         <button onClick={() => setSubTab('convBulk')} className={`px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${subTab === 'convBulk' ? 'bg-indigo-600 text-white' : 'bg-white border text-slate-700'}`}>
           কনভারসেশন বাল্ক ইমপোর্ট
         </button>
-        <button onClick={() => setSubTab('scriptBulk')} className={`px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${subTab === 'scriptBulk' ? 'bg-amber-600 text-white' : 'bg-white border text-slate-700'}`}>
-          স্ক্রিপ্ট বাল্ক ইমপোর্ট ({scriptItems.length})
+        <button onClick={() => setSubTab('revisionBulk')} className={`px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${subTab === 'revisionBulk' ? 'bg-rose-600 text-white' : 'bg-white border text-slate-700'}`}>
+          রিভিশন বাল্ক ইমপোর্ট
         </button>
         <button onClick={() => setSubTab('conv')} className={`px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${subTab === 'conv' ? 'bg-blue-600 text-white' : 'bg-white border text-slate-700'}`}>
           কনভারসেশন ম্যানেজ ({conversations.length})
@@ -2249,28 +2249,28 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
         </div>
       )}
 
-      {subTab === 'scriptBulk' && (
+      {subTab === 'revisionBulk' && (
         <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
           <div className="grid sm:grid-cols-2 gap-3">
-            <select value={scriptLevel} onChange={(e) => setScriptLevel(e.target.value)} className="px-3.5 py-2.5 rounded-xl border text-sm font-bold">
-              <option value="script_test">স্ক্রিপ্ট টেস্ট</option>
-            </select>
-            <select value={scriptLesson} onChange={(e) => setScriptLesson(Number(e.target.value))} className="px-3.5 py-2.5 rounded-xl border text-sm font-bold">
+            <div className="px-3.5 py-2.5 rounded-xl border bg-rose-50 text-rose-800 text-sm font-bold">
+              লেভেল: রিভিশন দেওয়া
+            </div>
+            <select value={revisionLesson} onChange={(e) => setRevisionLesson(Number(e.target.value))} className="px-3.5 py-2.5 rounded-xl border text-sm font-bold">
               {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
             </select>
           </div>
           <p className="text-xs text-slate-500">
-            ফরম্যাট: <span className="font-mono text-amber-700">জাপানি, বাংলা অর্থ</span> (এটি সরাসরি <strong>স্ক্রিপ্ট টেস্ট</strong> ড্রপডাউনে কার্ড হিসেবে যুক্ত হবে এবং ভয়েজে শোনা যাবে)
+            ফরম্যাট: <span className="font-mono text-rose-700">জাপানি, বাংলা অর্থ</span> (এটি সরাসরি <strong>রিভিশন দেওয়া</strong> ড্রপডাউনে যুক্ত হবে)
           </p>
           <textarea
             rows={7}
-            value={scriptBulkText}
-            onChange={(e) => setScriptBulkText(e.target.value)}
-            className="w-full p-4 rounded-2xl border border-amber-200 text-sm font-mono bg-amber-50/40"
+            value={revisionBulkText}
+            onChange={(e) => setRevisionBulkText(e.target.value)}
+            className="w-full p-4 rounded-2xl border border-rose-200 text-sm font-mono bg-rose-50/40"
             placeholder={'こんにちは, নমস্কার / হ্যালো\nありがとう, ধন্যবাদ'}
           />
-          <button onClick={handleScriptBulkImport} className="px-6 py-3 rounded-2xl bg-amber-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
-            <Upload className="w-4 h-4" /> এক ক্লিকে স্ক্রিপ্ট টেস্ট কার্ড যোগ করুন
+          <button onClick={handleRevisionBulkImport} className="px-6 py-3 rounded-2xl bg-rose-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
+            <Upload className="w-4 h-4" /> এক ক্লিকে রিভিশন কার্ড যোগ করুন
           </button>
         </div>
       )}
