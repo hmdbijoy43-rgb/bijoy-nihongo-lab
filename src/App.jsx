@@ -592,6 +592,7 @@ export default function App() {
             <NavTab icon={<Mic className="w-4 h-4" />} label="ভয়েস কুইজ" active={activeTab === 'voice_quiz'} onClick={() => setActiveTab('voice_quiz')} />
             <NavTab icon={<HelpCircle className="w-4 h-4" />} label="পরীক্ষা দাও" active={activeTab === 'quiz'} onClick={() => setActiveTab('quiz')} />
             <NavTab icon={<Sparkles className="w-4 h-4" />} label="হিরাগানা-কাতাকানা" active={activeTab === 'kana'} onClick={() => setActiveTab('kana')} />
+            <NavTab icon={<Mic className="w-4 h-4" />} label="ভয়েস কুইজ" active={activeTab === 'voice_quiz'} onClick={() => setActiveTab('voice_quiz')} />
             <NavTab icon={<BookOpen className="w-4 h-4" />} label="কথা বলা, গ্রামার ও বাক্য ল্যাব" active={activeTab === 'grammar_lab'} onClick={() => setActiveTab('grammar_lab')} />
             {isAdmin && (
               <NavTab icon={<Shield className="w-4 h-4" />} label="এডমিন প্যানেল" active={activeTab === 'admin'} onClick={() => setActiveTab('admin')} />
@@ -1574,6 +1575,10 @@ function SpeakingGrammarSentenceLabView({ level, lesson, setLevel, setLesson, cu
                   </span>
                 ))}
               </div>
+              <div className="pt-2 border-t border-slate-200/80 text-[11px] text-slate-700 leading-relaxed">
+                <strong>কেন এই বাক্য এভাবে বসেছে:</strong> {selectedPattern.rule} — এখানে{' '}
+                {item.parts.map((pt) => `${pt.t} (${pt.role})`).join(' + ')} ক্রমে বসে অর্থ স্পষ্ট করেছে।
+              </div>
             </div>
           ))}
         </div>
@@ -1664,10 +1669,13 @@ function KanaView() {
 }
 
 function AdminPanel({ usersList, cards, conversations, customGrammars, notify }) {
+  const [adminTab, setAdminTab] = useState('cards'); // 'cards' | 'sentences_bulk' | 'students'
   const [bulkLevel, setBulkLevel] = useState('starter');
   const [bulkLesson, setBulkLesson] = useState(1);
   const [bulkType, setBulkType] = useState('vocab');
   const [bulkText, setBulkText] = useState('');
+  const [sentenceBulkText, setSentenceBulkText] = useState('');
+  const [sentencePattern, setSentencePattern] = useState(GRAMMAR_PATTERNS[0].title);
 
   const importCards = async () => {
     const lines = bulkText.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -1691,43 +1699,108 @@ function AdminPanel({ usersList, cards, conversations, customGrammars, notify })
     notify(`${count} টি কার্ড যোগ হয়েছে!`);
   };
 
+  const importSentencesBulk = async () => {
+    const lines = sentenceBulkText.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return notify('বাক্য বাল্ক টেক্সট দিন', 'error');
+    let count = 0;
+    for (const line of lines) {
+      const p = line.includes('\t') ? line.split('\t') : line.split('|');
+      const sentence = (p[0] || '').trim();
+      const meaning = (p[1] || '').trim();
+      const reason = (p[2] || analyzeJapaneseGrammar(sentence).tips[0] || '').trim();
+      if (!sentence && !meaning) continue;
+      const found = analyzeJapaneseGrammar(sentence).found;
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_grammar'), {
+        level: bulkLevel,
+        lesson: Number(bulkLesson),
+        patternTitle: sentencePattern,
+        sentence,
+        meaning,
+        rule: reason,
+        parts: found.map((f) => ({ t: f.token, role: f.desc })),
+        createdAt: new Date().toISOString()
+      });
+      count++;
+    }
+    setSentenceBulkText('');
+    notify(`${count} টি বাক্য বাল্ক ইমপোর্ট হয়েছে!`);
+  };
+
   const students = usersList.filter((u) => (u.email || '').toLowerCase() !== ADMIN_EMAIL.toLowerCase());
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-3xl p-6 border space-y-3">
-        <h3 className="font-extrabold">বাল্ক কার্ড ইমপোর্ট ({cards.length} কার্ড • {conversations.length} কনভারসেশন • {customGrammars.length} গ্রামার)</h3>
-        <div className="flex flex-wrap gap-2">
-          <select value={bulkLevel} onChange={(e) => setBulkLevel(e.target.value)} className="px-3 py-2 rounded-xl border text-sm font-bold">
-            {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
-          <select value={bulkLesson} onChange={(e) => setBulkLesson(Number(e.target.value))} className="px-3 py-2 rounded-xl border text-sm font-bold">
-            {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
-          </select>
-          <select value={bulkType} onChange={(e) => setBulkType(e.target.value)} className="px-3 py-2 rounded-xl border text-sm font-bold">
-            <option value="vocab">ভোকাবুলারি</option>
-            <option value="kanji">কাঞ্জি</option>
-          </select>
-        </div>
-        <textarea rows={4} value={bulkText} onChange={(e) => setBulkText(e.target.value)} placeholder="こんにちは, 今日は, হ্যালো, こんにちは、おげんきですか。" className="w-full p-3 rounded-xl border text-sm font-mono" />
-        <button onClick={importCards} className="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
-          <Upload className="w-4 h-4" /> আপলোড করুন
-        </button>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={() => setAdminTab('cards')} className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${adminTab === 'cards' ? 'bg-blue-600 text-white' : 'bg-white border'}`}>সব কার্ড ও বাল্ক ইমপোর্ট ({cards.length})</button>
+        <button onClick={() => setAdminTab('sentences_bulk')} className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${adminTab === 'sentences_bulk' ? 'bg-indigo-600 text-white' : 'bg-white border'}`}>বাক্য বাল্ক ইমপোর্ট ({customGrammars.length})</button>
+        <button onClick={() => setAdminTab('students')} className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${adminTab === 'students' ? 'bg-emerald-600 text-white' : 'bg-white border'}`}>শিক্ষার্থী অনুমোদন ({students.length})</button>
       </div>
 
-      <div className="bg-white rounded-3xl p-6 border space-y-3">
-        <h3 className="font-extrabold">শিক্ষার্থী অনুমোদন ({students.length})</h3>
-        {students.map((st) => (
-          <div key={st.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border text-sm">
-            <div><strong>{st.name}</strong> • {st.email} • <span className="text-blue-600 font-bold">{st.status}</span></div>
-            <div className="flex gap-2">
-              <button onClick={() => updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', st.id), { status: 'approved' })} className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">Approve</button>
-              <button onClick={() => updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', st.id), { status: 'blocked' })} className="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer">Block</button>
-              <button onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', st.id))} className="p-1.5 text-red-600 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
-            </div>
+      {adminTab === 'cards' && (
+        <div className="bg-white rounded-3xl p-6 border space-y-3">
+          <h3 className="font-extrabold">বাল্ক কার্ড ইমপোর্ট</h3>
+          <div className="flex flex-wrap gap-2">
+            <select value={bulkLevel} onChange={(e) => setBulkLevel(e.target.value)} className="px-3 py-2 rounded-xl border text-sm font-bold">
+              {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+            <select value={bulkLesson} onChange={(e) => setBulkLesson(Number(e.target.value))} className="px-3 py-2 rounded-xl border text-sm font-bold">
+              {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+            </select>
+            <select value={bulkType} onChange={(e) => setBulkType(e.target.value)} className="px-3 py-2 rounded-xl border text-sm font-bold">
+              <option value="vocab">ভোকাবুলারি</option>
+              <option value="kanji">কাঞ্জি</option>
+            </select>
           </div>
-        ))}
-      </div>
+          <textarea rows={4} value={bulkText} onChange={(e) => setBulkText(e.target.value)} placeholder="こんにちは, 今日は, হ্যালো, こんにちは、おげんきですか。" className="w-full p-3 rounded-xl border text-sm font-mono" />
+          <button onClick={importCards} className="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
+            <Upload className="w-4 h-4" /> আপলোড করুন
+          </button>
+        </div>
+      )}
+
+      {adminTab === 'sentences_bulk' && (
+        <div className="bg-white rounded-3xl p-6 border space-y-3">
+          <h3 className="font-extrabold">বাক্য বাল্ক ইমপোর্ট (কথা বলা, গ্রামার ও বাক্য ল্যাবের জন্য)</h3>
+          <p className="text-xs text-slate-500">ফরম্যাট: <code className="bg-slate-100 px-1.5 py-0.5 rounded">জাপানি বাক্য | বাংলা অর্থ | কেন এই বাক্য এভাবে বসেছে (ব্যাখ্যা)</code></p>
+          <div className="flex flex-wrap gap-2">
+            <select value={bulkLevel} onChange={(e) => setBulkLevel(e.target.value)} className="px-3 py-2 rounded-xl border text-sm font-bold">
+              {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+            <select value={bulkLesson} onChange={(e) => setBulkLesson(Number(e.target.value))} className="px-3 py-2 rounded-xl border text-sm font-bold">
+              {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+            </select>
+            <select value={sentencePattern} onChange={(e) => setSentencePattern(e.target.value)} className="px-3 py-2 rounded-xl border text-sm font-bold">
+              {GRAMMAR_PATTERNS.map((g) => <option key={g.id} value={g.title}>{g.title}</option>)}
+            </select>
+          </div>
+          <textarea
+            rows={5}
+            value={sentenceBulkText}
+            onChange={(e) => setSentenceBulkText(e.target.value)}
+            placeholder={'わたしはがくせいです。 | আমি ছাত্র। | は টপিক পার্টিকেল ও です ভদ্র সমাপ্তি\nごはんをたべます。 | ভাত খাই। | を কর্ম নির্দেশ করে'}
+            className="w-full p-3 rounded-xl border text-sm font-mono"
+          />
+          <button onClick={importSentencesBulk} className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
+            <Upload className="w-4 h-4" /> বাক্য বাল্ক ইমপোর্ট করুন
+          </button>
+        </div>
+      )}
+
+      {adminTab === 'students' && (
+        <div className="bg-white rounded-3xl p-6 border space-y-3">
+          <h3 className="font-extrabold">শিক্ষার্থী অনুমোদন ({students.length})</h3>
+          {students.map((st) => (
+            <div key={st.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border text-sm">
+              <div><strong>{st.name}</strong> • {st.email} • <span className="text-blue-600 font-bold">{st.status}</span></div>
+              <div className="flex gap-2">
+                <button onClick={() => updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', st.id), { status: 'approved' })} className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">Approve</button>
+                <button onClick={() => updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', st.id), { status: 'blocked' })} className="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer">Block</button>
+                <button onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', st.id))} className="p-1.5 text-red-600 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
