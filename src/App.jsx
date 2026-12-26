@@ -142,6 +142,68 @@ const GRAMMAR_LESSONS_DATA = [
 
 const LESSONS = Array.from({ length: 18 }, (_, i) => i + 1);
 
+const GRAMMAR_PATTERNS = [
+  {
+    id: 'wa_desu',
+    title: 'A は B です (পরিচয় ও অবস্থা)',
+    rule: 'は (wa) টপিক নির্ধারণ করে এবং です (desu) বাক্যকে ভদ্র করে।',
+    templates: [
+      { jp: 'わたしはがくせいです。', bn: 'আমি একজন ছাত্র।', parts: [{ t: 'わたし', role: 'সর্বনাম' }, { t: 'は', role: 'টপিক (wa)' }, { t: 'がくせい', role: 'বিশেষ্য' }, { t: 'です', role: 'ভদ্র সমাপ্তি' }] },
+      { jp: 'にほんごはたのしいです。', bn: 'জাপানি ভাষা মজার।', parts: [{ t: 'にほんご', role: 'বিষয়' }, { t: 'は', role: 'টপিক' }, { t: 'たのしい', role: 'い-বিশেষণ' }, { t: 'です', role: 'সমাপ্তি' }] },
+      { jp: 'きょうはげつようびです。', bn: 'আজ সোমবার।', parts: [{ t: 'きょう', role: 'সময়' }, { t: 'は', role: 'টপিক' }, { t: 'げつようび', role: 'বার' }, { t: 'です', role: 'সমাপ্তি' }] },
+      { jp: 'これはほんではありません。', bn: 'এটি বই নয়।', parts: [{ t: 'これ', role: 'নির্দেশক' }, { t: 'は', role: 'টপিক' }, { t: 'ほん', role: 'বিশেষ্য' }, { t: 'ではありません', role: 'নেতিবাচক' }] },
+      { jp: 'せんせいはやさしいです。', bn: 'শিক্ষক দয়ালু।', parts: [{ t: 'せんせい', role: 'ব্যক্তি' }, { t: 'は', role: 'টপিক' }, { t: 'やさしい', role: 'বিশেষণ' }, { t: 'です', role: 'সমাপ্তি' }] }
+    ]
+  },
+  {
+    id: 'e_ikimasu',
+    title: '場所 へ 行きます (গন্তব্যে যাওয়া)',
+    rule: 'へ (e) গন্তব্য বোঝায় এবং 行きます (ikimasu) যাওয়া অর্থে বসে।',
+    templates: [
+      { jp: 'がっこうへいきます。', bn: 'স্কুলে যাই।', parts: [{ t: 'がっこう', role: 'স্থান' }, { t: 'へ', role: 'গন্তব্য (e)' }, { t: 'いきます', role: 'ক্রিয়া' }] },
+      { jp: 'にほんへいきたいです。', bn: 'জাপানে যেতে চাই।', parts: [{ t: 'にほん', role: 'দেশ' }, { t: 'へ', role: 'গন্তব্য' }, { t: 'いきたいです', role: 'ইচ্ছা' }] },
+      { jp: 'スーパーへかえります。', bn: 'সুপারমার্কেট থেকে ফিরি।', parts: [{ t: 'スーパー', role: 'স্থান' }, { t: 'へ', role: 'গন্তব্য' }, { t: 'かえります', role: 'ফেরা' }] },
+      { jp: 'ともだちといきます。', bn: 'বন্ধুর সাথে যাই।', parts: [{ t: 'ともだち', role: 'ব্যক্তি' }, { t: 'と', role: 'সাথে' }, { t: 'いきます', role: 'ক্রিয়া' }] },
+      { jp: 'あしたえきへきます。', bn: 'আগামীকাল স্টেশনে আসব।', parts: [{ t: 'あした', role: 'সময়' }, { t: 'えき', role: 'স্থান' }, { t: 'へ', role: 'গন্তব্য' }, { t: 'きます', role: 'আসা' }] }
+    ]
+  },
+  {
+    id: 'o_tabemasu',
+    title: '名詞 を 食べます / 飲みます (কর্ম ও ক্রিয়া)',
+    rule: 'を (o) ক্রিয়ার কর্ম (Object) নির্দেশ করে।',
+    templates: [
+      { jp: 'ごはんをたべます。', bn: 'ভাত খাই।', parts: [{ t: 'ごはん', role: 'কর্ম' }, { t: 'を', role: 'অবজেক্ট (o)' }, { t: 'たべます', role: 'খাই' }] },
+      { jp: 'みずをのみます。', bn: 'পানি পান করি।', parts: [{ t: 'みず', role: 'কর্ম' }, { t: 'を', role: 'অবজেক্ট' }, { t: 'のみます', role: 'পান করি' }] },
+      { jp: 'ほんをよみます。', bn: 'বই পড়ি।', parts: [{ t: 'ほん', role: 'কর্ম' }, { t: 'を', role: 'অবজেক্ট' }, { t: 'よみます', role: 'পড়ি' }] },
+      { jp: 'にほんごをべんきょうします。', bn: 'জাপানি ভাষা পড়ি।', parts: [{ t: 'にほんご', role: 'বিষয়' }, { t: 'を', role: 'অবজেক্ট' }, { t: 'べんきょうします', role: 'অধ্যয়ন' }] },
+      { jp: 'しゃしんをとります。', bn: 'ছবি তুলি।', parts: [{ t: 'しゃしん', role: 'কর্ম' }, { t: 'を', role: 'অবজেক্ট' }, { t: 'とります', role: 'তোলা' }] }
+    ]
+  }
+];
+
+const analyzeJapaneseGrammar = (sentence) => {
+  const raw = (sentence || '').trim();
+  if (!raw) return { found: [], tips: [] };
+  const particles = [
+    { token: 'は', desc: 'টপিক পার্টিকেল (wa)' },
+    { token: 'が', desc: 'সাবজেক্ট পার্টিকেল (ga)' },
+    { token: 'を', desc: 'অবজেক্ট পার্টিকেল (o)' },
+    { token: 'に', desc: 'সময়/স্থান/লক্ষ্য (ni)' },
+    { token: 'へ', desc: 'গন্তব্য (e)' },
+    { token: 'で', desc: 'মাধ্যম/স্থান (de)' },
+    { token: 'の', desc: 'সম্বন্ধ (no)' },
+    { token: 'と', desc: 'সহচর (to)' },
+    { token: 'も', desc: 'অন্তর্ভুক্তি (mo)' },
+    { token: 'か', desc: 'প্রশ্নবোধক (ka)' }
+  ];
+  const found = particles.filter((p) => raw.includes(p.token));
+  const endsPolite = raw.endsWith('です') || raw.endsWith('ます') || raw.endsWith('です。') || raw.endsWith('ます。');
+  const tips = [];
+  tips.push(found.length ? `পার্টিকেল: ${found.map((f) => `${f.token} (${f.desc})`).join(' • ')}` : 'স্পষ্ট পার্টিকেল পাওয়া যায়নি।');
+  tips.push(endsPolite ? 'ভদ্র (Polite) সমাপ্তি রয়েছে।' : 'শেষে です বা ます দিলে ভদ্র রূপ হবে।');
+  return { found, tips };
+};
+
 const FALLBACK_QUIZ_QUESTIONS = [
   { id: 'fq1', level: 'starter', lesson: 1, type: 'vocab', japanese: 'こんにちは', reading: 'こんにちは', kanji: '今日は', bengali: 'নমস্কার / হ্যালো', exampleSentence: 'こんにちは、おげんきですか。' },
   { id: 'fq2', level: 'starter', lesson: 1, type: 'vocab', japanese: 'ありがとう', reading: 'ありがとう', kanji: '有難う', bengali: 'ধন্যবাদ', exampleSentence: 'てつだってくれてありがとう。' },
@@ -329,26 +391,26 @@ export default function App() {
     initAuth();
     const unsub = onAuthStateChanged(auth, (u) => {
       setFirebaseUser(u);
-      setAuthLoading(false);
-    });
-    return () => unsub();
-  }, []);
+    const convRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations');
+    const unsubConv = onSnapshot(
+      convRef,
+      (snap) => setConversations(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => console.error('Conversations listener error:', err)
+    );
 
-  useEffect(() => {
-    if (!firebaseUser) return;
-    const unsubUsers = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_users'), (snap) =>
-      setUsersList(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    const gramRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_grammar');
+    const unsubGram = onSnapshot(
+      gramRef,
+      (snap) => setCustomGrammars(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => console.error('Grammar listener error:', err)
     );
-    const unsubCards = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards'), (snap) =>
-      setCards(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
-    );
-    const unsubConv = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), (snap) =>
-      setConversations(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
-    );
-    const unsubGram = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_grammar'), (snap) =>
-      setCustomGrammars(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
-    );
-    return () => { unsubUsers(); unsubCards(); unsubConv(); unsubGram(); };
+
+    return () => {
+      unsubUsers();
+      unsubCards();
+      unsubConv();
+      unsubGram();
+    };
   }, [firebaseUser]);
 
   const currentUserRecord = useMemo(() => {
@@ -529,10 +591,13 @@ export default function App() {
             <NavTab icon={<LayoutDashboard className="w-4 h-4" />} label="ড্যাশবোর্ড" active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} />
             <NavTab icon={<BookOpen className="w-4 h-4" />} label="শিখি" active={activeTab === 'learn'} onClick={() => setActiveTab('learn')} />
             <NavTab icon={<Mic className="w-4 h-4" />} label="ভয়েস কুইজ" active={activeTab === 'voice_quiz'} onClick={() => setActiveTab('voice_quiz')} />
-            <NavTab icon={<HelpCircle className="w-4 h-4" />} label="কনভারসেশন" active={activeTab === 'conversation'} onClick={() => setActiveTab('conversation')} />
-            <NavTab icon={<GraduationCap className="w-4 h-4" />} label="কথা বলা, গ্রামার ও বাক্য ল্যাব" active={activeTab === 'grammar_lab'} onClick={() => setActiveTab('grammar_lab')} />
+            <NavTab icon={<Mic className="w-4 h-4" />} label="কনভারসেশন" active={activeTab === 'conversation'} onClick={() => setActiveTab('conversation')} />
+            <NavTab icon={<BookOpen className="w-4 h-4" />} label="কথা বলা, গ্রামার ও বাক্য ল্যাব" active={activeTab === 'grammar_lab'} onClick={() => setActiveTab('grammar_lab')} />
+            <NavTab icon={<HelpCircle className="w-4 h-4" />} label="পরীক্ষা দাও" active={activeTab === 'quiz'} onClick={() => setActiveTab('quiz')} />
             <NavTab icon={<Sparkles className="w-4 h-4" />} label="হিরাগানা-কাতাকানা" active={activeTab === 'kana'} onClick={() => setActiveTab('kana')} />
-            {isAdmin && <NavTab icon={<Shield className="w-4 h-4" />} label="এডমিন" active={activeTab === 'admin'} onClick={() => setActiveTab('admin')} />}
+            {isAdmin && (
+              <NavTab icon={<Shield className="w-4 h-4" />} label="এডমিন প্যানেল" active={activeTab === 'admin'} onClick={() => setActiveTab('admin')} />
+            )}
           </nav>
 
           <div className="flex items-center gap-2">
@@ -605,7 +670,7 @@ export default function App() {
             notify={notify}
           />
         )}
-        {activeTab === 'kana' && <KanaView />}
+        {activeTab === 'quiz' && (
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [showFurigana, setShowFurigana] = useState(true);
   const [pickedOption, setPickedOption] = useState(null);
@@ -1085,6 +1150,360 @@ function SpeakingGrammarSentenceLabView({ level, lesson, setLevel, setLesson, cu
   );
 }
 
+// ==========================================
+// 3B. VOICE VOCAB & KANJI QUIZ (IMAGE 1 LAYOUT + BN<->JP)
+// ==========================================
+function VoiceVocabKanjiQuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
+  const [quizType, setQuizType] = useState('all'); // 'all' | 'vocab' | 'kanji'
+  const [voiceDir, setVoiceDir] = useState('bn-jp'); // 'bn-jp' | 'jp-bn'
+  const [qIdx, setQIdx] = useState(0);
+  const [isRecording, setIsRecording] = useState(false);
+  const [currentResult, setCurrentResult] = useState(null);
+  const [recentResults, setRecentResults] = useState([]);
+  const recRef = useRef(null);
+
+  const pool = useMemo(() => {
+    const matched = (cards || []).filter((c) => {
+      if ((c.level || 'starter') !== level || Number(c.lesson || 1) !== Number(lesson)) return false;
+      if (quizType === 'vocab') return c.type !== 'kanji';
+      if (quizType === 'kanji') return c.type === 'kanji';
+      return true;
+    });
+    if (matched.length > 0) return matched;
+    return FALLBACK_QUIZ_QUESTIONS.map((q) => ({ ...q, type: 'vocab' }));
+  }, [cards, level, lesson, quizType]);
+
+  const currentQ = pool[qIdx % pool.length] || FALLBACK_QUIZ_QUESTIONS[0];
+  const jpTarget = currentQ.reading || currentQ.japanese || '';
+  const bnTarget = currentQ.exampleSentence && currentQ.type === 'kanji'
+    ? `${currentQ.bengali || ''} — ${currentQ.exampleSentence}`
+    : (currentQ.bengali || '');
+
+  const promptText = voiceDir === 'bn-jp' ? bnTarget : jpTarget;
+  const expectedAnswer = voiceDir === 'bn-jp' ? jpTarget : bnTarget;
+
+  const toggleMic = () => {
+    if (isRecording) {
+      recRef.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return notify('আপনার ব্রাউজার ভয়েস রিকগনিশন সাপোর্ট করে না', 'error');
+
+    const rec = new SR();
+    rec.lang = voiceDir === 'bn-jp' ? 'ja-JP' : 'bn-BD';
+    recRef.current = rec;
+    setIsRecording(true);
+    setCurrentResult(null);
+
+    rec.onresult = async (e) => {
+      const spoken = e.results[0][0].transcript;
+      const score = voiceDir === 'bn-jp'
+        ? calculateSimilarity(jpTarget, spoken)
+        : (bnTarget.toLowerCase().includes(spoken.toLowerCase()) || spoken.toLowerCase().includes((currentQ.bengali || '').toLowerCase()) ? 92 : 45);
+      const passed = score >= 60;
+      const entry = {
+        id: Date.now(),
+        prompt: promptText,
+        expected: expectedAnswer,
+        spoken,
+        score,
+        passed,
+        dir: voiceDir === 'bn-jp' ? 'বাংলা → জাপানি' : 'জাপানি → বাংলা'
+      };
+      setCurrentResult(entry);
+      setRecentResults((prev) => [entry, ...prev].slice(0, 8));
+      await updateUserDoc({
+        totalAttempts: (user?.totalAttempts || 0) + 1,
+        todayPractice: (user?.todayPractice || 0) + 1
+      });
+    };
+    rec.onerror = () => setIsRecording(false);
+    rec.onend = () => setIsRecording(false);
+    rec.start();
+  };
+
+  return (
+    <div className="grid lg:grid-cols-12 gap-6 items-start">
+      <div className="lg:col-span-8 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={level} onChange={(e) => { setLevel(e.target.value); setQIdx(0); setCurrentResult(null); }} className="px-3.5 py-2 rounded-xl border text-sm font-bold bg-slate-50">
+            {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+          <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setQIdx(0); setCurrentResult(null); }} className="px-3.5 py-2 rounded-xl border text-sm font-bold bg-slate-50">
+            {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+          </select>
+          <button onClick={() => { setQuizType('all'); setQIdx(0); setCurrentResult(null); }} className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${quizType === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>সব</button>
+          <button onClick={() => { setQuizType('vocab'); setQIdx(0); setCurrentResult(null); }} className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${quizType === 'vocab' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>ভোকাবুলারি</button>
+          <button onClick={() => { setQuizType('kanji'); setQIdx(0); setCurrentResult(null); }} className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${quizType === 'kanji' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>কাঞ্জি</button>
+          <div className="flex bg-slate-100 p-1 rounded-xl gap-1 ml-auto">
+            <button onClick={() => { setVoiceDir('bn-jp'); setCurrentResult(null); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${voiceDir === 'bn-jp' ? 'bg-amber-600 text-white' : 'text-slate-600'}`}>বাংলা → জাপানি</button>
+            <button onClick={() => { setVoiceDir('jp-bn'); setCurrentResult(null); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${voiceDir === 'jp-bn' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}>জাপানি → বাংলা</button>
+          </div>
+        </div>
+
+        <div className="rounded-3xl border border-slate-200 bg-slate-50/50 p-8 text-center space-y-3">
+          <div className="text-xs font-bold text-blue-600">
+            অধ্যায় {lesson} • {currentQ.type === 'kanji' ? 'কাঞ্জি প্রশ্ন' : 'ভোকাবুলারি প্রশ্ন'} ({(qIdx % pool.length) + 1}/{pool.length})
+          </div>
+          <div className="text-3xl md:text-4xl font-extrabold text-slate-900">{promptText}</div>
+          <div className="text-xs text-slate-500">
+            {voiceDir === 'bn-jp' ? 'বাংলা অর্থ দেখে জাপানি উত্তর ভয়েজে বলুন' : 'জাপানি শব্দ দেখে বাংলা অর্থ ভয়েজে বলুন'}
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-3 pt-3">
+            <button
+              onClick={toggleMic}
+              className={`px-6 py-3 rounded-2xl text-white font-bold text-sm flex items-center gap-2 cursor-pointer ${isRecording ? 'bg-red-600 animate-pulse' : 'bg-rose-500 hover:bg-rose-600'}`}
+            >
+              {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              {isRecording ? 'শুনছি... থামুন' : 'উত্তর ভয়েজে বলুন'}
+            </button>
+            <button onClick={() => playAudio(jpTarget, currentQ.audioUrl, 1.0)} className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
+              <Volume2 className="w-4 h-4" /> উত্তর শুনুন
+            </button>
+            <button onClick={() => { setQIdx((i) => i + 1); setCurrentResult(null); }} className="px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
+              <RotateCcw className="w-4 h-4" /> পরের প্রশ্ন
+            </button>
+          </div>
+        </div>
+
+        {currentResult && (
+          <div className={`rounded-2xl p-4 border flex items-center justify-between gap-4 ${currentResult.passed ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
+            <div className="text-sm space-y-1">
+              <div className="font-extrabold text-slate-900">আপনি বলেছেন: {currentResult.spoken}</div>
+              <div className="text-xs text-slate-600">সঠিক উত্তর: <strong className="text-emerald-700">{currentResult.expected}</strong></div>
+            </div>
+            <div className="text-2xl font-extrabold text-blue-700">{currentResult.score}%</div>
+          </div>
+        )}
+      </div>
+
+      <div className="lg:col-span-4 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-3">
+        <h3 className="font-extrabold text-base text-slate-900">সাম্প্রতিক ভয়েস কুইজ ফল</h3>
+        {recentResults.length === 0 ? (
+          <p className="text-sm text-slate-400">এখনো কোনো উত্তর দেওয়া হয়নি।</p>
+        ) : (
+          <div className="space-y-2.5 max-h-[420px] overflow-y-auto">
+            {recentResults.map((r) => (
+              <div key={r.id} className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-blue-700">{r.dir}</span>
+                  <span className={r.passed ? 'text-emerald-600' : 'text-amber-600'}>{r.score}%</span>
+                </div>
+                <div className="text-xs font-bold text-slate-800 truncate">{r.prompt}</div>
+                <div className="text-[11px] text-slate-500 truncate">বলেছেন: {r.spoken}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// 3C. SPEAKING, GRAMMAR & SENTENCE LAB (IMAGE 2 LAYOUT)
+// ==========================================
+function SpeakingGrammarSentenceLabView({ level, lesson, setLevel, setLesson, customGrammars, user, updateUserDoc, notify }) {
+  const [patternId, setPatternId] = useState(GRAMMAR_PATTERNS[0].id);
+  const [title, setTitle] = useState('');
+  const [rule, setRule] = useState('');
+  const [sentence, setSentence] = useState('');
+  const [meaning, setMeaning] = useState('');
+  const [bulkText, setBulkText] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const recRef = useRef(null);
+
+  const selectedPattern = GRAMMAR_PATTERNS.find((p) => p.id === patternId) || GRAMMAR_PATTERNS[0];
+  const analysis = useMemo(() => analyzeJapaneseGrammar(sentence), [sentence]);
+
+  const toggleVoice = () => {
+    if (isRecording) {
+      recRef.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return notify('ভয়েস সাপোর্ট নেই', 'error');
+    const rec = new SR();
+    rec.lang = 'ja-JP';
+    recRef.current = rec;
+    setIsRecording(true);
+    rec.onresult = async (e) => {
+      const spoken = e.results[0][0].transcript;
+      setSentence(spoken);
+      await updateUserDoc({ totalAttempts: (user?.totalAttempts || 0) + 1 });
+    };
+    rec.onerror = () => setIsRecording(false);
+    rec.onend = () => setIsRecording(false);
+    rec.start();
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!sentence.trim() && !title.trim()) return notify('বাক্য বা গ্রামার শিরোনাম দিন', 'error');
+    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_grammar'), {
+      level,
+      lesson: Number(lesson),
+      patternTitle: title.trim() || selectedPattern.title,
+      rule: rule.trim() || (analysis.tips[0] || selectedPattern.rule),
+      sentence: sentence.trim(),
+      meaning: meaning.trim(),
+      parts: analysis.found.map((f) => ({ t: f.token, role: f.desc })),
+      createdAt: new Date().toISOString()
+    });
+    setTitle('');
+    setRule('');
+    setSentence('');
+    setMeaning('');
+    notify('গ্রামার ও বাক্য সাবমিট হয়েছে!');
+  };
+
+  const handleBulkImport = async () => {
+    const lines = bulkText.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return notify('বাল্ক টেক্সট দিন', 'error');
+    let count = 0;
+    for (const line of lines) {
+      const parts = line.includes('\t') ? line.split('\t') : line.split('|');
+      const jp = (parts[0] || '').trim();
+      const bn = (parts[1] || '').trim();
+      const pTitle = (parts[2] || selectedPattern.title).trim();
+      const pRule = (parts[3] || analyzeJapaneseGrammar(jp).tips[0] || '').trim();
+      if (!jp && !pTitle) continue;
+      const found = analyzeJapaneseGrammar(jp).found;
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_grammar'), {
+        level,
+        lesson: Number(lesson),
+        patternTitle: pTitle,
+        rule: pRule,
+        sentence: jp,
+        meaning: bn,
+        parts: found.map((f) => ({ t: f.token, role: f.desc })),
+        createdAt: new Date().toISOString()
+      });
+      count++;
+    }
+    setBulkText('');
+    notify(`${count} টি গ্রামার/বাক্য বাল্ক ইমপোর্ট হয়েছে!`);
+  };
+
+  const savedForLesson = customGrammars.filter((g) => (g.level || 'starter') === level && Number(g.lesson || 1) === Number(lesson));
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-3xl p-4 border border-slate-200 flex flex-wrap items-center gap-2">
+        <select value={level} onChange={(e) => setLevel(e.target.value)} className="px-4 py-2 rounded-xl border text-sm font-bold bg-slate-50">
+          {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+        <select value={lesson} onChange={(e) => setLesson(Number(e.target.value))} className="px-4 py-2 rounded-xl border text-sm font-bold bg-slate-50">
+          {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+        </select>
+        {GRAMMAR_PATTERNS.map((p) => (
+          <button
+            key={p.id}
+            onClick={() => setPatternId(p.id)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${patternId === p.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+          >
+            {p.title}
+          </button>
+        ))}
+      </div>
+
+      <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
+        <div>
+          <h3 className="text-lg font-extrabold text-slate-900">৫টি বাক্যের অটো গ্রামার ব্যাখ্যা</h3>
+          <p className="text-xs text-slate-600">{selectedPattern.rule}</p>
+        </div>
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {selectedPattern.templates.slice(0, 5).map((item, idx) => (
+            <div key={idx} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-bold text-indigo-600">বাক্য #{idx + 1}</div>
+                  <div className="text-base font-extrabold text-slate-900">{item.jp}</div>
+                  <div className="text-xs text-slate-600">{item.bn}</div>
+                </div>
+                <button onClick={() => playAudio(item.jp)} className="p-2 rounded-xl bg-white border cursor-pointer">
+                  <Volume2 className="w-4 h-4 text-indigo-600" />
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {item.parts.map((pt, i) => (
+                  <span key={i} className="px-2 py-1 rounded-lg bg-white border text-[11px]">
+                    <strong className="text-blue-700">{pt.t}</strong> <span className="text-slate-500">({pt.role})</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-6 border border-slate-200 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-extrabold text-base text-slate-900">নিজে বাক্য তৈরি করুন ও সাবমিট দিন</h3>
+          <button
+            type="button"
+            onClick={toggleVoice}
+            className={`px-4 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer ${isRecording ? 'bg-red-600 animate-pulse' : 'bg-rose-500 hover:bg-rose-600'}`}
+          >
+            {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            {isRecording ? 'শুনছি...' : 'ভয়েজে বাক্য বলুন'}
+          </button>
+        </div>
+        <div className="grid md:grid-cols-2 gap-2.5">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="গ্রামার শিরোনাম" className="px-4 py-2.5 rounded-xl border text-sm" />
+          <input value={rule} onChange={(e) => setRule(e.target.value)} placeholder="গ্রামার নিয়ম (ঐচ্ছিক)" className="px-4 py-2.5 rounded-xl border text-sm" />
+          <input value={sentence} onChange={(e) => setSentence(e.target.value)} placeholder="জাপানি বাক্য" className="px-4 py-2.5 rounded-xl border text-sm" />
+          <input value={meaning} onChange={(e) => setMeaning(e.target.value)} placeholder="বাংলা অর্থ" className="px-4 py-2.5 rounded-xl border text-sm" />
+        </div>
+        <div className="flex gap-2">
+          <button type="submit" className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">সাবমিট করুন</button>
+          <button type="button" onClick={() => sentence && playAudio(sentence)} className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer">
+            <Volume2 className="w-4 h-4" /> শুনুন
+          </button>
+        </div>
+      </form>
+
+      <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-3">
+        <h3 className="font-extrabold text-base text-slate-900">বাল্ক গ্রামার ও বাক্য ইমপোর্ট</h3>
+        <p className="text-xs text-slate-500">ফরম্যাট (প্রতি লাইনে): <code className="bg-slate-100 px-1.5 py-0.5 rounded">জাপানি বাক্য | বাংলা অর্থ | গ্রামার শিরোনাম | নিয়ম</code></p>
+        <textarea
+          rows={4}
+          value={bulkText}
+          onChange={(e) => setBulkText(e.target.value)}
+          placeholder="わたしはがくせいです。 | আমি ছাত্র। | AはBです | は টপিক পার্টিকেল"
+          className="w-full p-3.5 rounded-2xl border text-sm font-mono"
+        />
+        <button onClick={handleBulkImport} className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+          <Upload className="w-4 h-4" /> বাল্ক ইমপোর্ট করুন
+        </button>
+      </div>
+
+      {savedForLesson.length > 0 && (
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-3">
+          <h3 className="font-extrabold text-base text-slate-900">এই লেসনে সেভ করা গ্রামার ও বাক্য ({savedForLesson.length})</h3>
+          <div className="grid md:grid-cols-2 gap-3">
+            {savedForLesson.map((g) => (
+              <div key={g.id} className="p-4 rounded-2xl border bg-slate-50 space-y-1">
+                <div className="text-xs font-bold text-indigo-600">{g.patternTitle}</div>
+                {g.sentence && <div className="text-base font-extrabold">{g.sentence}</div>}
+                {g.meaning && <div className="text-xs text-slate-600">{g.meaning}</div>}
+                {g.rule && <div className="text-[11px] text-slate-500">{g.rule}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// 4. QUIZ VIEW
+// ==========================================
 function KanaView() {
   const [mode, setMode] = useState('hira');
   const data = mode === 'hira' ? HIRAGANA_DATA : KATAKANA_DATA;
