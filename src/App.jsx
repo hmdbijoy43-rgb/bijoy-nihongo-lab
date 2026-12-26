@@ -73,13 +73,6 @@ const LEVELS = [
   { id: 'hiragana_katakana', name: 'হিরাগানা ও কাতাকানা', bn: 'হিরাগানা ও কাতাকানা', color: 'bg-amber-600' }
 ];
 
-const IRODORI_KANJI_PARTS = [
-  { id: 'part1', name: 'পার্ট ১ (সব কাঞ্জি)' },
-  { id: 'part2', name: 'পার্ট ২ (সব কাঞ্জি)' },
-  { id: 'part3', name: 'পার্ট ৩ (সব কাঞ্জি)' },
-  { id: 'part4', name: 'পার্ট ৪ (সব কাঞ্জি)' }
-];
-
 const LESSONS = Array.from({ length: 18 }, (_, i) => i + 1);
 
 const FALLBACK_QUIZ_QUESTIONS = [
@@ -134,11 +127,15 @@ const playAudio = (text, audioUrl = '', rate = 1.0) => {
 
 const speakTTS = (text, rate = 1.0) => {
   if (!('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = 'ja-JP';
-  utter.rate = rate;
-  window.speechSynthesis.speak(utter);
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'ja-JP';
+    utter.rate = rate;
+    window.speechSynthesis.speak(utter);
+  } catch (e) {
+    console.error('TTS error:', e);
+  }
 };
 
 // Utility: Simple similarity score between spoken & target Japanese
@@ -173,6 +170,7 @@ export default function App() {
   const [usersList, setUsersList] = useState([]);
   const [cards, setCards] = useState([]);
   const [conversations, setConversations] = useState([]);
+  const [scriptItems, setScriptItems] = useState([]);
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedLevel, setSelectedLevel] = useState('starter');
@@ -236,10 +234,18 @@ export default function App() {
       (err) => console.error('Conversations listener error:', err)
     );
 
+    const scriptRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_scripts');
+    const unsubScript = onSnapshot(
+      scriptRef,
+      (snap) => setScriptItems(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => console.error('Scripts listener error:', err)
+    );
+
     return () => {
       unsubUsers();
       unsubCards();
       unsubConv();
+      unsubScript();
     };
   }, [firebaseUser]);
 
@@ -641,10 +647,22 @@ export default function App() {
           />
         )}
         {activeTab === 'kana' && (
-          <KanaQuizView user={currentUserRecord} updateUserDoc={updateUserDoc} notify={notify} />
+          <KanaQuizView
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
+            notify={notify}
+            scriptItems={scriptItems}
+          />
         )}
         {activeTab === 'admin' && isAdmin && (
-          <AdminPanel usersList={usersList} cards={cards} conversations={conversations} notify={notify} onSeed={seedAdminDemoContent} />
+          <AdminPanel
+            usersList={usersList}
+            cards={cards}
+            conversations={conversations}
+            scriptItems={scriptItems}
+            notify={notify}
+            onSeed={seedAdminDemoContent}
+          />
         )}
       </main>
 
@@ -722,7 +740,7 @@ function DashboardView({ user, cards, isAdmin, onStartLesson, onSeed }) {
           <div className="space-y-3">
             {LEVELS.map((lvl) => {
               const lvlCards = cards.filter((c) => c.level === lvl.id);
-              const selectedLsn = dropdownLessons[lvl.id];
+              const selectedLsn = dropdownLessons[lvl.id] || 1;
               const isOpen = expandedLevel === lvl.id;
               return (
                 <div key={lvl.id} className="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50/50">
@@ -1253,7 +1271,7 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
                     </button>
                     <button
                       onClick={() => playAudio(currentItem.japanese, currentItem.audioUrl, 0.8)}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer"
                     >
                       ধীরে (০.৮×)
                     </button>
@@ -1340,13 +1358,12 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
 function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
   const [mode, setMode] = useState('quiz');
   const [quizDir, setQuizDir] = useState('jp-bn');
-  const [quizCategory, setQuizCategory] = useState('vocab'); // 'vocab' | 'kanji'
+  const [quizCategory, setQuizCategory] = useState('vocab');
   const [qIdx, setQIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [answered, setAnswered] = useState(null);
   const [finished, setFinished] = useState(false);
 
-  // Helper: Kanji sheet stores word in reading/japanese and Bengali meaning in exampleSentence
   const getQuestionWord = (q) => q.reading || q.japanese || '';
   const getMeaning = (q) => {
     if (quizCategory === 'kanji') {
@@ -1550,15 +1567,18 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
 }
 
 // ==========================================
-// 4B. HIRAGANA & KATAKANA QUIZ VIEW
+// 4B. HIRAGANA & KATAKANA QUIZ + SCRIPT PRACTICE
 // ==========================================
-function KanaQuizView({ user, updateUserDoc, notify }) {
-  const [scriptType, setScriptType] = useState('hiragana'); // 'hiragana' | 'katakana'
-  const [dir, setDir] = useState('jp-rm'); // 'jp-rm' | 'rm-jp'
+function KanaQuizView({ user, updateUserDoc, notify, scriptItems = [] }) {
+  const [scriptType, setScriptType] = useState('hiragana');
+  const [dir, setDir] = useState('jp-rm');
   const [qIdx, setQIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [answered, setAnswered] = useState(null);
   const [finished, setFinished] = useState(false);
+
+  const [practiceScript, setPracticeScript] = useState('hiragana');
+  const [activeScriptIdx, setActiveScriptIdx] = useState(0);
 
   const pool = useMemo(() => {
     const base = scriptType === 'hiragana' ? HIRAGANA_DATA : KATAKANA_DATA;
@@ -1576,6 +1596,21 @@ function KanaQuizView({ user, updateUserDoc, notify }) {
       .slice(0, 3);
     return [correctVal, ...others].sort(() => Math.random() - 0.5);
   }, [currentQ, scriptType, dir]);
+
+  const practiceList = useMemo(() => {
+    const custom = (scriptItems || []).filter((s) => (s.script || 'hiragana') === practiceScript);
+    if (custom.length > 0) {
+      return custom.map((s) => ({
+        ch: s.char || s.japanese || '',
+        rm: s.romaji || s.reading || '',
+        bn: s.bengali || s.meaning || ''
+      }));
+    }
+    const base = practiceScript === 'hiragana' ? HIRAGANA_DATA : KATAKANA_DATA;
+    return base.map((b) => ({ ch: b.ch, rm: b.rm, bn: '' }));
+  }, [scriptItems, practiceScript]);
+
+  const activePracticeItem = practiceList[activeScriptIdx % practiceList.length] || practiceList[0];
 
   const resetKanaQuiz = () => {
     setQIdx(0);
@@ -1704,6 +1739,68 @@ function KanaQuizView({ user, updateUserDoc, notify }) {
           )}
         </div>
       )}
+
+      {/* স্ক্রিপ্ট চর্চা সেকশন */}
+      <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-extrabold text-slate-900">স্ক্রিপ্ট চর্চা</h3>
+            <p className="text-xs text-slate-500">বর্ণে ক্লিক করে উচ্চারণ শুনুন ও রোমাজি/অর্থ অনুশীলন করুন</p>
+          </div>
+          <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
+            <button
+              onClick={() => { setPracticeScript('hiragana'); setActiveScriptIdx(0); }}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${practiceScript === 'hiragana' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}
+            >
+              হিরাগানা
+            </button>
+            <button
+              onClick={() => { setPracticeScript('katakana'); setActiveScriptIdx(0); }}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${practiceScript === 'katakana' ? 'bg-indigo-600 text-white' : 'text-slate-600'}`}
+            >
+              কাতাকানা
+            </button>
+          </div>
+        </div>
+
+        {activePracticeItem && (
+          <div className="rounded-2xl bg-slate-50 border p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-white border flex items-center justify-center text-4xl font-extrabold text-slate-900">
+                {activePracticeItem.ch}
+              </div>
+              <div>
+                <div className="text-lg font-extrabold text-blue-700">{activePracticeItem.rm}</div>
+                {activePracticeItem.bn && <div className="text-xs text-slate-600">{activePracticeItem.bn}</div>}
+              </div>
+            </div>
+            <button
+              onClick={() => playAudio(activePracticeItem.ch, '', 0.9)}
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Volume2 className="w-4 h-4" /> উচ্চারণ শুনুন
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
+          {practiceList.map((item, idx) => {
+            const isSelected = idx === (activeScriptIdx % practiceList.length);
+            return (
+              <button
+                key={`${item.ch}-${idx}`}
+                onClick={() => { setActiveScriptIdx(idx); playAudio(item.ch, '', 0.9); }}
+                className={`p-2.5 rounded-2xl border text-center transition cursor-pointer ${
+                  isSelected ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white hover:bg-blue-50 border-slate-200 text-slate-800'
+                }`}
+              >
+                <div className="text-2xl font-extrabold leading-tight">{item.ch}</div>
+                <div className={`text-[11px] font-bold ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}>{item.rm}</div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
@@ -1711,13 +1808,15 @@ function KanaQuizView({ user, updateUserDoc, notify }) {
 // ==========================================
 // 5. ADMIN PANEL
 // ==========================================
-function AdminPanel({ usersList = [], cards = [], conversations = [], notify, onSeed }) {
+function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItems = [], notify, onSeed }) {
   const [subTab, setSubTab] = useState('manage');
   const [bulkLevel, setBulkLevel] = useState('starter');
   const [bulkLesson, setBulkLesson] = useState(1);
   const [bulkType, setBulkType] = useState('vocab');
   const [bulkText, setBulkText] = useState('');
   const [convBulkText, setConvBulkText] = useState('');
+  const [scriptTarget, setScriptTarget] = useState('hiragana');
+  const [scriptBulkText, setScriptBulkText] = useState('');
 
   const [filterLevel, setFilterLevel] = useState('all');
   const [filterLesson, setFilterLesson] = useState('all');
@@ -1802,6 +1901,29 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], notify, on
     }
     setConvBulkText('');
     notify(`${count} টি কনভারসেশন বাক্য আপলোড হয়েছে!`);
+  };
+
+  const handleScriptBulkImport = async () => {
+    const lines = scriptBulkText.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.length === 0) return notify('স্ক্রিপ্ট বাল্ক টেক্সট দিন', 'error');
+    let count = 0;
+    for (const line of lines) {
+      const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+      const char = (parts[0] || '').trim();
+      const romaji = (parts[1] || '').trim();
+      const bengali = (parts[2] || '').trim();
+      if (!char || !romaji) continue;
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_scripts'), {
+        script: scriptTarget,
+        char,
+        romaji,
+        bengali,
+        createdAt: new Date().toISOString()
+      });
+      count++;
+    }
+    setScriptBulkText('');
+    notify(`${count} টি স্ক্রিপ্ট বর্ণ বাল্ক ইমপোর্ট হয়েছে!`);
   };
 
   const handleToggleStudentStatus = async (student, newStatus) => {
@@ -1899,6 +2021,9 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], notify, on
         </button>
         <button onClick={() => setSubTab('convBulk')} className={`px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${subTab === 'convBulk' ? 'bg-indigo-600 text-white' : 'bg-white border text-slate-700'}`}>
           কনভারসেশন বাল্ক ইমপোর্ট
+        </button>
+        <button onClick={() => setSubTab('scriptBulk')} className={`px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${subTab === 'scriptBulk' ? 'bg-amber-600 text-white' : 'bg-white border text-slate-700'}`}>
+          স্ক্রিপ্ট বাল্ক ইমপোর্ট ({scriptItems.length})
         </button>
         <button onClick={() => setSubTab('conv')} className={`px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${subTab === 'conv' ? 'bg-blue-600 text-white' : 'bg-white border text-slate-700'}`}>
           কনভারসেশন ম্যানেজ ({conversations.length})
@@ -2061,6 +2186,42 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], notify, on
           <button onClick={handleConversationBulkImport} className="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
             <Upload className="w-4 h-4" /> এক ক্লিকে সব কনভারসেশন আপলোড করুন
           </button>
+        </div>
+      )}
+
+      {subTab === 'scriptBulk' && (
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <select value={scriptTarget} onChange={(e) => setScriptTarget(e.target.value)} className="px-3.5 py-2.5 rounded-xl border text-sm font-bold">
+              <option value="hiragana">হিরাগানা (あ)</option>
+              <option value="katakana">কাতাকানা (ア)</option>
+            </select>
+          </div>
+          <p className="text-xs text-slate-500">ফরম্যাট: <span className="font-mono text-amber-700">বর্ণ, রোমাজি, বাংলা অর্থ (ঐচ্ছিক)</span></p>
+          <textarea
+            rows={7}
+            value={scriptBulkText}
+            onChange={(e) => setScriptBulkText(e.target.value)}
+            className="w-full p-4 rounded-2xl border border-amber-200 text-sm font-mono bg-amber-50/40"
+            placeholder={'あ, a, আ\nい, i, ই\nう, u, উ'}
+          />
+          <button onClick={handleScriptBulkImport} className="px-6 py-3 rounded-2xl bg-amber-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
+            <Upload className="w-4 h-4" /> এক ক্লিকে সব স্ক্রিপ্ট ইমপোর্ট করুন
+          </button>
+          <div className="space-y-2 pt-2">
+            {scriptItems.map((s) => (
+              <div key={s.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border text-sm">
+                <div>
+                  <span className="text-xs font-bold text-amber-700 mr-2">[{s.script}]</span>
+                  <span className="font-extrabold text-base">{s.char}</span> — <span className="font-bold">{s.romaji}</span>
+                  {s.bengali && <span className="text-slate-600"> ({s.bengali})</span>}
+                </div>
+                <button onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_scripts', s.id))} className="text-red-600 p-1.5 cursor-pointer">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
