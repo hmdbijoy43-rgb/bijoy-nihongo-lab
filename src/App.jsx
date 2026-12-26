@@ -69,7 +69,8 @@ const LEVELS = [
   { id: 'elem1', name: 'Elementary 1 (A2 পার্ট ১)', bn: 'এলিমেন্টারি ১ (A2)', color: 'bg-indigo-600' },
   { id: 'elem2', name: 'Elementary 2 (A2)', bn: 'এলিমেন্টারি ২ (A2)', color: 'bg-violet-600' },
   { id: 'preint', name: 'Pre-Intermediate (A2/B1)', bn: 'প্রি-ইন্টারমিডিয়েট (A2/B1)', color: 'bg-sky-600' },
-  { id: 'irodori_kanji', name: 'ইরোদরি সকল কাঞ্জি', bn: 'ইরোদরি সকল কাঞ্জি', color: 'bg-emerald-600' }
+  { id: 'irodori_kanji', name: 'ইরোদরি সকল কাঞ্জি', bn: 'ইরোদরি সকল কাঞ্জি', color: 'bg-emerald-600' },
+  { id: 'hiragana_katakana', name: 'হিরাগানা ও কাতাকানা', bn: 'হিরাগানা ও কাতাকানা', color: 'bg-amber-600' }
 ];
 
 const IRODORI_KANJI_PARTS = [
@@ -1392,22 +1393,22 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
 
   const options = useMemo(() => {
     if (!currentQ) return [];
-    const correctVal = getCorrectValue(currentQ);
-    const others = [
-      ...new Set(
-        optionSource
-          .map((c) => (quizDir === 'jp-bn' ? getMeaning(c) : getQuestionWord(c)))
-          .filter((val) => val && val !== correctVal)
-      )
-    ].slice(0, 3);
+    const correctVal = (getCorrectValue(currentQ) || '').trim();
+    const candidates = optionSource
+      .map((c) => ((quizDir === 'jp-bn' ? getMeaning(c) : getQuestionWord(c)) || '').trim())
+      .filter((val) => val && val !== correctVal);
+    const others = [...new Set(candidates)]
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
     const fallbackDistractors = (quizDir === 'jp-bn'
       ? ['শুভ সকাল', 'বিদায়', 'দয়া করে']
       : ['おはよう', 'さようなら', 'おねがいします']
-    ).filter((v) => v !== correctVal);
+    ).filter((v) => v !== correctVal && !others.includes(v));
     while (others.length < 3 && fallbackDistractors.length > 0) {
       others.push(fallbackDistractors.shift());
     }
-    return [correctVal, ...others].sort(() => Math.random() - 0.5);
+    const finalOptions = correctVal ? [correctVal, ...others] : [...others];
+    return finalOptions.sort(() => Math.random() - 0.5);
   }, [currentQ, optionSource, quizDir, quizCategory]);
 
   const handleAnswer = async (opt) => {
