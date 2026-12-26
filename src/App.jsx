@@ -530,7 +530,6 @@ export default function App() {
             <NavTab icon={<BookOpen className="w-4 h-4" />} label="শিখি" active={activeTab === 'learn'} onClick={() => setActiveTab('learn')} />
             <NavTab icon={<Mic className="w-4 h-4" />} label="ভয়েস কুইজ" active={activeTab === 'voice_quiz'} onClick={() => setActiveTab('voice_quiz')} />
             <NavTab icon={<HelpCircle className="w-4 h-4" />} label="কনভারসেশন" active={activeTab === 'conversation'} onClick={() => setActiveTab('conversation')} />
-            <NavTab icon={<BookOpen className="w-4 h-4" />} label="গ্রামার শিখুন" active={activeTab === 'grammar_learn'} onClick={() => setActiveTab('grammar_learn')} />
             <NavTab icon={<GraduationCap className="w-4 h-4" />} label="কথা বলা, গ্রামার ও বাক্য ল্যাব" active={activeTab === 'grammar_lab'} onClick={() => setActiveTab('grammar_lab')} />
             <NavTab icon={<Sparkles className="w-4 h-4" />} label="হিরাগানা-কাতাকানা" active={activeTab === 'kana'} onClick={() => setActiveTab('kana')} />
             {isAdmin && <NavTab icon={<Shield className="w-4 h-4" />} label="এডমিন" active={activeTab === 'admin'} onClick={() => setActiveTab('admin')} />}
@@ -594,19 +593,19 @@ export default function App() {
             notify={notify}
           />
         )}
-        {activeTab === 'grammar_learn' && (
-          <GrammarLearnTabView
+        {activeTab === 'grammar_lab' && (
+          <SpeakingGrammarSentenceLabView
             level={selectedLevel}
             lesson={selectedLesson}
             setLevel={setSelectedLevel}
             setLesson={setSelectedLesson}
             customGrammars={customGrammars}
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
             notify={notify}
           />
         )}
-        {activeTab === 'grammar_lab' && (
-          <SpeakingGrammarSentenceLabView
-function GrammarLearnTabView({ level, lesson, setLevel, setLesson, customGrammars, notify }) {
+        {activeTab === 'kana' && <KanaView />}
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [showFurigana, setShowFurigana] = useState(true);
   const [pickedOption, setPickedOption] = useState(null);
