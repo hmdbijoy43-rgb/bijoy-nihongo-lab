@@ -90,6 +90,32 @@ const FALLBACK_QUIZ_QUESTIONS = [
   { id: 'fq6', level: 'starter', lesson: 1, japanese: 'いいえ', reading: 'いいえ', bengali: 'না' }
 ];
 
+const HIRAGANA_DATA = [
+  { ch: 'あ', rm: 'a' }, { ch: 'い', rm: 'i' }, { ch: 'う', rm: 'u' }, { ch: 'え', rm: 'e' }, { ch: 'お', rm: 'o' },
+  { ch: 'か', rm: 'ka' }, { ch: 'き', rm: 'ki' }, { ch: 'く', rm: 'ku' }, { ch: 'け', rm: 'ke' }, { ch: 'こ', rm: 'ko' },
+  { ch: 'さ', rm: 'sa' }, { ch: 'し', rm: 'shi' }, { ch: 'す', rm: 'su' }, { ch: 'せ', rm: 'se' }, { ch: 'そ', rm: 'so' },
+  { ch: 'た', rm: 'ta' }, { ch: 'ち', rm: 'chi' }, { ch: 'つ', rm: 'tsu' }, { ch: 'て', rm: 'te' }, { ch: 'と', rm: 'to' },
+  { ch: 'な', rm: 'na' }, { ch: 'に', rm: 'ni' }, { ch: 'ぬ', rm: 'nu' }, { ch: 'ね', rm: 'ne' }, { ch: 'の', rm: 'no' },
+  { ch: 'は', rm: 'ha' }, { ch: 'ひ', rm: 'hi' }, { ch: 'ふ', rm: 'fu' }, { ch: 'へ', rm: 'he' }, { ch: 'ほ', rm: 'ho' },
+  { ch: 'ま', rm: 'ma' }, { ch: 'み', rm: 'mi' }, { ch: 'む', rm: 'mu' }, { ch: 'め', rm: 'me' }, { ch: 'も', rm: 'mo' },
+  { ch: 'や', rm: 'ya' }, { ch: 'ゆ', rm: 'yu' }, { ch: 'よ', rm: 'yo' },
+  { ch: 'ら', rm: 'ra' }, { ch: 'り', rm: 'ri' }, { ch: 'る', rm: 'ru' }, { ch: 'れ', rm: 're' }, { ch: 'ろ', rm: 'ro' },
+  { ch: 'わ', rm: 'wa' }, { ch: 'を', rm: 'wo' }, { ch: 'ん', rm: 'n' }
+];
+
+const KATAKANA_DATA = [
+  { ch: 'ア', rm: 'a' }, { ch: 'イ', rm: 'i' }, { ch: 'ウ', rm: 'u' }, { ch: 'エ', rm: 'e' }, { ch: 'オ', rm: 'o' },
+  { ch: 'カ', rm: 'ka' }, { ch: 'キ', rm: 'ki' }, { ch: 'ク', rm: 'ku' }, { ch: 'ケ', rm: 'ke' }, { ch: 'コ', rm: 'ko' },
+  { ch: 'サ', rm: 'sa' }, { ch: 'シ', rm: 'shi' }, { ch: 'ス', rm: 'su' }, { ch: 'セ', rm: 'se' }, { ch: 'ソ', rm: 'so' },
+  { ch: 'タ', rm: 'ta' }, { ch: 'チ', rm: 'chi' }, { ch: 'ツ', rm: 'tsu' }, { ch: 'テ', rm: 'te' }, { ch: 'ト', rm: 'to' },
+  { ch: 'ナ', rm: 'na' }, { ch: 'ニ', rm: 'ni' }, { ch: 'ヌ', rm: 'nu' }, { ch: 'ネ', rm: 'ne' }, { ch: 'ノ', rm: 'no' },
+  { ch: 'ハ', rm: 'ha' }, { ch: 'ヒ', rm: 'hi' }, { ch: 'フ', rm: 'fu' }, { ch: 'ヘ', rm: 'he' }, { ch: 'ホ', rm: 'ho' },
+  { ch: 'マ', rm: 'ma' }, { ch: 'ミ', rm: 'mi' }, { ch: 'ム', rm: 'mu' }, { ch: 'メ', rm: 'me' }, { ch: 'モ', rm: 'mo' },
+  { ch: 'ヤ', rm: 'ya' }, { ch: 'ユ', rm: 'yu' }, { ch: 'ヨ', rm: 'yo' },
+  { ch: 'ラ', rm: 'ra' }, { ch: 'リ', rm: 'ri' }, { ch: 'ル', rm: 'ru' }, { ch: 'レ', rm: 're' }, { ch: 'ロ', rm: 'ro' },
+  { ch: 'ワ', rm: 'wa' }, { ch: 'ヲ', rm: 'wo' }, { ch: 'ン', rm: 'n' }
+];
+
 // Utility: Speak Japanese using Web Speech API or custom MP3 URL
 const playAudio = (text, audioUrl = '', rate = 1.0) => {
   try {
@@ -541,6 +567,7 @@ export default function App() {
             <NavTab icon={<BookOpen className="w-4 h-4" />} label="শিখি" active={activeTab === 'learn'} onClick={() => setActiveTab('learn')} />
             <NavTab icon={<Mic className="w-4 h-4" />} label="কনভারসেশন" active={activeTab === 'conversation'} onClick={() => setActiveTab('conversation')} />
             <NavTab icon={<HelpCircle className="w-4 h-4" />} label="পরীক্ষা দাও" active={activeTab === 'quiz'} onClick={() => setActiveTab('quiz')} />
+            <NavTab icon={<Sparkles className="w-4 h-4" />} label="হিরাগানা-কাতাকানা" active={activeTab === 'kana'} onClick={() => setActiveTab('kana')} />
             {isAdmin && (
               <NavTab icon={<Shield className="w-4 h-4" />} label="এডমিন প্যানেল" active={activeTab === 'admin'} onClick={() => setActiveTab('admin')} />
             )}
@@ -611,6 +638,9 @@ export default function App() {
             updateUserDoc={updateUserDoc}
             notify={notify}
           />
+        )}
+        {activeTab === 'kana' && (
+          <KanaQuizView user={currentUserRecord} updateUserDoc={updateUserDoc} notify={notify} />
         )}
         {activeTab === 'admin' && isAdmin && (
           <AdminPanel usersList={usersList} cards={cards} conversations={conversations} notify={notify} onSeed={seedAdminDemoContent} />
@@ -1511,6 +1541,165 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
           </div>
           {answered !== null && (
             <button onClick={handleNext} className="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm cursor-pointer">পরের প্রশ্ন</button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// 4B. HIRAGANA & KATAKANA QUIZ VIEW
+// ==========================================
+function KanaQuizView({ user, updateUserDoc, notify }) {
+  const [scriptType, setScriptType] = useState('hiragana'); // 'hiragana' | 'katakana'
+  const [dir, setDir] = useState('jp-rm'); // 'jp-rm' | 'rm-jp'
+  const [qIdx, setQIdx] = useState(0);
+  const [score, setScore] = useState(0);
+  const [answered, setAnswered] = useState(null);
+  const [finished, setFinished] = useState(false);
+
+  const pool = useMemo(() => {
+    const base = scriptType === 'hiragana' ? HIRAGANA_DATA : KATAKANA_DATA;
+    return [...base].sort(() => Math.random() - 0.5).slice(0, 20);
+  }, [scriptType, finished]);
+
+  const currentQ = pool[qIdx];
+
+  const options = useMemo(() => {
+    if (!currentQ) return [];
+    const base = scriptType === 'hiragana' ? HIRAGANA_DATA : KATAKANA_DATA;
+    const correctVal = dir === 'jp-rm' ? currentQ.rm : currentQ.ch;
+    const others = [...new Set(base.map((it) => (dir === 'jp-rm' ? it.rm : it.ch)).filter((v) => v !== correctVal))]
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+    return [correctVal, ...others].sort(() => Math.random() - 0.5);
+  }, [currentQ, scriptType, dir]);
+
+  const resetKanaQuiz = () => {
+    setQIdx(0);
+    setScore(0);
+    setAnswered(null);
+    setFinished(false);
+  };
+
+  const handleAnswer = (opt) => {
+    if (answered !== null || !currentQ) return;
+    setAnswered(opt);
+    const correctVal = dir === 'jp-rm' ? currentQ.rm : currentQ.ch;
+    if (opt === correctVal) {
+      setScore((s) => s + 1);
+    }
+  };
+
+  const handleNext = async () => {
+    if (qIdx + 1 >= pool.length) {
+      setFinished(true);
+      const pct = Math.round((score / pool.length) * 100);
+      await updateUserDoc({
+        totalAttempts: (user?.totalAttempts || 0) + 1,
+        todayPractice: (user?.todayPractice || 0) + pool.length
+      });
+      notify(`${scriptType === 'hiragana' ? 'হিরাগানা' : 'কাতাকানা'} পরীক্ষা শেষ! স্কোর: ${pct}%`);
+    } else {
+      setQIdx(qIdx + 1);
+      setAnswered(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-3xl p-5 border flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap gap-2">
+          <div className="flex bg-slate-100 p-1 rounded-xl">
+            <button
+              onClick={() => { setScriptType('hiragana'); resetKanaQuiz(); }}
+              className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${scriptType === 'hiragana' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}
+            >
+              হিরাগানা (あ)
+            </button>
+            <button
+              onClick={() => { setScriptType('katakana'); resetKanaQuiz(); }}
+              className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${scriptType === 'katakana' ? 'bg-indigo-600 text-white' : 'text-slate-600'}`}
+            >
+              কাতাকানা (ア)
+            </button>
+          </div>
+          <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
+            <button
+              onClick={() => { setDir('jp-rm'); resetKanaQuiz(); }}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${dir === 'jp-rm' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}
+            >
+              বর্ণ → রোমাজি
+            </button>
+            <button
+              onClick={() => { setDir('rm-jp'); resetKanaQuiz(); }}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${dir === 'rm-jp' ? 'bg-amber-600 text-white' : 'text-slate-600'}`}
+            >
+              রোমাজি → বর্ণ
+            </button>
+          </div>
+        </div>
+        <div className="text-xs font-bold text-slate-500">
+          মোট ২০টি র‍্যান্ডম বর্ণের পরীক্ষা
+        </div>
+      </div>
+
+      {finished ? (
+        <div className="max-w-lg mx-auto bg-white rounded-3xl p-10 text-center border space-y-4">
+          <Trophy className="w-12 h-12 text-amber-500 mx-auto" />
+          <div className="text-3xl font-extrabold text-blue-600">{score} / {pool.length}</div>
+          <p className="text-sm text-slate-600">
+            {scriptType === 'hiragana' ? 'হিরাগানা' : 'কাতাকানা'} পরীক্ষা সম্পন্ন হয়েছে!
+          </p>
+          <button onClick={resetKanaQuiz} className="px-6 py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm cursor-pointer">
+            আবার পরীক্ষা দিন
+          </button>
+        </div>
+      ) : (
+        <div className="max-w-2xl mx-auto bg-white rounded-3xl p-8 border space-y-6">
+          <div className="text-center space-y-3">
+            <div className="text-xs font-bold text-slate-400">
+              প্রশ্ন {qIdx + 1} / {pool.length} • {scriptType === 'hiragana' ? 'হিরাগানা' : 'কাতাকানা'}
+            </div>
+            <div className="text-6xl font-extrabold text-slate-900">
+              {dir === 'jp-rm' ? currentQ?.ch : currentQ?.rm}
+            </div>
+            <button
+              onClick={() => currentQ && playAudio(currentQ.ch, '', 0.9)}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold cursor-pointer hover:bg-emerald-100"
+            >
+              <Volume2 className="w-3.5 h-3.5" /> উচ্চারণ শুনুন
+            </button>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-3">
+            {options.map((opt, i) => {
+              const correctVal = dir === 'jp-rm' ? currentQ?.rm : currentQ?.ch;
+              return (
+                <button
+                  key={i}
+                  onClick={() => handleAnswer(opt)}
+                  className={`p-4 rounded-2xl border-2 font-bold text-lg cursor-pointer ${
+                    answered !== null
+                      ? opt === correctVal
+                        ? 'bg-emerald-100 border-emerald-500 text-emerald-800'
+                        : opt === answered
+                          ? 'bg-red-100 border-red-500 text-red-800'
+                          : 'bg-slate-50 text-slate-400'
+                      : 'bg-slate-50 hover:bg-blue-50 text-slate-800'
+                  }`}
+                >
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+
+          {answered !== null && (
+            <button onClick={handleNext} className="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm cursor-pointer">
+              পরের প্রশ্ন
+            </button>
           )}
         </div>
       )}
