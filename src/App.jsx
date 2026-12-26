@@ -91,16 +91,29 @@ const FALLBACK_QUIZ_QUESTIONS = [
 ];
 
 const HIRAGANA_DATA = [
-  { ch: 'あ', rm: 'a' }, { ch: 'い', rm: 'i' }, { ch: 'う', rm: 'u' }, { ch: 'え', rm: 'e' }, { ch: 'お', rm: 'o' },
-  { ch: 'か', rm: 'ka' }, { ch: 'き', rm: 'ki' }, { ch: 'く', rm: 'ku' }, { ch: 'け', rm: 'ke' }, { ch: 'こ', rm: 'ko' },
-  { ch: 'さ', rm: 'sa' }, { ch: 'し', rm: 'shi' }, { ch: 'す', rm: 'su' }, { ch: 'せ', rm: 'se' }, { ch: 'そ', rm: 'so' },
-  { ch: 'た', rm: 'ta' }, { ch: 'ち', rm: 'chi' }, { ch: 'つ', rm: 'tsu' }, { ch: 'て', rm: 'te' }, { ch: 'と', rm: 'to' },
-  { ch: 'な', rm: 'na' }, { ch: 'に', rm: 'ni' }, { ch: 'ぬ', rm: 'nu' }, { ch: 'ね', rm: 'ne' }, { ch: 'の', rm: 'no' },
-  { ch: 'は', rm: 'ha' }, { ch: 'ひ', rm: 'hi' }, { ch: 'ふ', rm: 'fu' }, { ch: 'へ', rm: 'he' }, { ch: 'ほ', rm: 'ho' },
-  { ch: 'ま', rm: 'ma' }, { ch: 'み', rm: 'mi' }, { ch: 'む', rm: 'mu' }, { ch: 'め', rm: 'me' }, { ch: 'も', rm: 'mo' },
-  { ch: 'や', rm: 'ya' }, { ch: 'ゆ', rm: 'yu' }, { ch: 'よ', rm: 'yo' },
-  { ch: 'ら', rm: 'ra' }, { ch: 'り', rm: 'ri' }, { ch: 'る', rm: 'ru' }, { ch: 'れ', rm: 're' }, { ch: 'ろ', rm: 'ro' },
-  { ch: 'わ', rm: 'wa' }, { ch: 'を', rm: 'wo' }, { ch: 'ん', rm: 'n' }
+  { ch: 'あ', rm: 'a', bn: 'আ' }, { ch: 'い', rm: 'i', bn: 'ই' }, { ch: 'う', rm: 'u', bn: 'উ' }, { ch: 'え', rm: 'e', bn: 'এ' }, { ch: 'お', rm: 'o', bn: 'ও' },
+  { ch: 'か', rm: 'ka', bn: 'কা' }, { ch: 'き', rm: 'ki', bn: 'কি' }, { ch: 'く', rm: 'ku', bn: 'কু' }, { ch: 'け', rm: 'ke', bn: 'কে' }, { ch: 'こ', rm: 'ko', bn: 'কো' },
+  { ch: 'さ', rm: 'sa', bn: 'সা' }, { ch: 'し', rm: 'shi', bn: 'শি' }, { ch: 'す', rm: 'su', bn: 'সু' }, { ch: 'せ', rm: 'se', bn: 'সে' }, { ch: 'そ', rm: 'so', bn: 'সো' },
+  { ch: 'た', rm: 'ta', bn: 'তা' }, { ch: 'ち', rm: 'chi', bn: 'চি' }, { ch: 'つ', rm: 'tsu', bn: 'তসু' }, { ch: 'て', rm: 'te', bn: 'তে' }, { ch: 'と', rm: 'to', bn: 'তো' },
+  { ch: 'な', rm: 'na', bn: 'না' }, { ch: 'に', rm: 'ni', bn: 'নি' }, { ch: 'ぬ', rm: 'nu', bn: 'নু' }, { ch: 'ね', rm: 'ne', bn: 'নে' }, { ch: 'の', rm: 'no', bn: 'নো' },
+  { ch: 'は', rm: 'ha', bn: 'হা' }, { ch: 'ひ', rm: 'hi', bn: 'হি' }, { ch: 'ふ', rm: 'fu', bn: 'ফু' }, { ch: 'へ', rm: 'he', bn: 'হে' }, { ch: 'ほ', rm: 'ho', bn: 'হো' },
+  { ch: 'ま', rm: 'ma', bn: 'মা' }, { ch: 'み', rm: 'mi', bn: 'মি' }, { ch: 'む', rm: 'mu', bn: 'মু' }, { ch: 'め', rm: 'me', bn: 'মে' }, { ch: 'も', rm: 'mo', bn: 'মো' },
+  { ch: 'や', rm: 'ya', bn: 'ইয়া' }, { ch: 'ゆ', rm: 'yu', bn: 'ইউ' }, { ch: 'よ', rm: 'yo', bn: 'ইয়ো' },
+  { ch: 'ら', rm: 'ra', bn: 'রা' }, { ch: 'り', rm: 'ri', bn: 'রি' }, { ch: 'る', rm: 'ru', bn: 'রু' }, { ch: 'れ', rm: 're', bn: 'রে' }, { ch: 'ろ', rm: 'ro', bn: 'রো' },
+  { ch: 'わ', rm: 'wa', bn: 'ওয়া' }, { ch: 'を', rm: 'wo', bn: 'ও' }, { ch: 'ん', rm: 'n', bn: 'ন' }
+];
+
+const KATAKANA_DATA = [
+  { ch: 'ア', rm: 'a', bn: 'আ' }, { ch: 'イ', rm: 'i', bn: 'ই' }, { ch: 'ウ', rm: 'u', bn: 'উ' }, { ch: 'エ', rm: 'e', bn: 'এ' }, { ch: 'オ', rm: 'o', bn: 'ও' },
+  { ch: 'カ', rm: 'ka', bn: 'কা' }, { ch: 'キ', rm: 'ki', bn: 'কি' }, { ch: 'ク', rm: 'ku', bn: 'কু' }, { ch: 'ケ', rm: 'ke', bn: 'কে' }, { ch: 'コ', rm: 'ko', bn: 'কো' },
+  { ch: 'サ', rm: 'sa', bn: 'সা' }, { ch: 'シ', rm: 'shi', bn: 'শি' }, { ch: 'ス', rm: 'su', bn: 'সু' }, { ch: 'セ', rm: 'se', bn: 'সে' }, { ch: 'ソ', rm: 'so', bn: 'সো' },
+  { ch: 'タ', rm: 'ta', bn: 'তা' }, { ch: 'チ', rm: 'chi', bn: 'চি' }, { ch: 'ツ', rm: 'tsu', bn: 'তসু' }, { ch: 'テ', rm: 'te', bn: 'তে' }, { ch: 'ト', rm: 'to', bn: 'তো' },
+  { ch: 'ナ', rm: 'na', bn: 'না' }, { ch: 'ニ', rm: 'ni', bn: 'নি' }, { ch: 'ヌ', rm: 'nu', bn: 'নু' }, { ch: 'ネ', rm: 'ne', bn: 'নে' }, { ch: 'ノ', rm: 'no', bn: 'নো' },
+  { ch: 'ハ', rm: 'ha', bn: 'হা' }, { ch: 'ヒ', rm: 'hi', bn: 'হি' }, { ch: 'フ', rm: 'fu', bn: 'ফু' }, { ch: 'ヘ', rm: 'he', bn: 'হে' }, { ch: 'ホ', rm: 'ho', bn: 'হো' },
+  { ch: 'マ', rm: 'ma', bn: 'মা' }, { ch: 'ミ', rm: 'mi', bn: 'মি' }, { ch: 'ム', rm: 'mu', bn: 'মু' }, { ch: 'メ', rm: 'me', bn: 'মে' }, { ch: 'モ', rm: 'mo', bn: 'মো' },
+  { ch: 'ヤ', rm: 'ya', bn: 'ইয়া' }, { ch: 'ユ', rm: 'yu', bn: 'ইউ' }, { ch: 'ヨ', rm: 'yo', bn: 'ইয়ো' },
+  { ch: 'ラ', rm: 'ra', bn: 'রা' }, { ch: 'リ', rm: 'ri', bn: 'রি' }, { ch: 'ル', rm: 'ru', bn: 'রু' }, { ch: 'レ', rm: 're', bn: 'রে' }, { ch: 'ロ', rm: 'ro', bn: 'রো' },
+  { ch: 'ワ', rm: 'wa', bn: 'ওয়া' }, { ch: 'ヲ', rm: 'wo', bn: 'ও' }, { ch: 'ン', rm: 'n', bn: 'ন' }
 ];
 
 const KATAKANA_DATA = [
@@ -747,7 +760,7 @@ function KanaQuizView({
   setLesson = () => {}
 }) {
   const [scriptType, setScriptType] = useState('hiragana');
-  const [dir, setDir] = useState('jp-rm');
+  const [dir, setDir] = useState('jp-rm'); // 'jp-rm' (বর্ণ → রোমাজি) | 'rm-jp' (রোমাজি → বর্ণ)
   const [qIdx, setQIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [answered, setAnswered] = useState(null);
@@ -765,631 +778,158 @@ function KanaQuizView({
       return true;
     });
   }, [scriptItems, scriptType]);
-        note: `লেসন ${lesson} • ${c.topic || c.chapter || 'কথোপকথন'}`
-      }))
-      .filter((x) => x.jp && x.bn);
 
-    const cardMatches = (cards || [])
-      .filter((c) => c.level === level && Number(c.lesson || 1) === Number(lesson) && c.exampleSentence)
-      .map((c) => ({
-        jp: c.exampleSentence,
-        bn: c.bengali || 'উদাহরণ বাক্য',
-        note: `লেসন ${lesson} • কার্ড উদাহরণ`
-      }));
+  const pool = useMemo(() => {
+    const shuffled = [...activeKanaSource].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, Math.min(20, shuffled.length));
+  }, [activeKanaSource, scriptType, dir, finished]);
 
-    const combined = [...convMatches, ...cardMatches];
-    if (combined.length > 0) return combined;
+  const currentQ = pool[qIdx];
 
-    return [
-      {
-        jp: 'わたしはがくせいです。',
-        bn: 'আমি একজন ছাত্র।',
-        note: `লেসন ${lesson} • নিজের পরিচয় দেওয়ার সাধারণ বাক্য`
-      },
-      {
-        jp: 'きょうはいいてんきですね。',
-        bn: 'আজ আবহাওয়া খুব ভালো, তাই না?',
-        note: `লেসন ${lesson} • আবহাওয়া নিয়ে কথোপকথন`
-      },
-      {
-        jp: 'おてあらいはどこですか。',
-        bn: 'টয়লেট কোথায়?',
-        note: `লেসন ${lesson} • স্থান জানতে চাওয়ার বাক্য`
-      },
-      {
-        jp: 'これをください。',
-        bn: 'দয়া করে এটা দিন।',
-        note: `লেসন ${lesson} • দোকান বা রেস্তোরাঁয় অর্ডার করার বাক্য`
-      },
-      {
-        jp: 'またあしたあいましょう。',
-        bn: 'আগামীকাল আবার দেখা হবে।',
-        note: `লেসন ${lesson} • বিদায় নেওয়ার বাক্য`
-      }
-    ];
-  }, [conversations, cards, level, lesson]);
+  const options = useMemo(() => {
+    if (!currentQ) return [];
+    const correctVal = dir === 'jp-rm' ? currentQ.rm : currentQ.ch;
+    const distractors = activeKanaSource
+      .map((item) => (dir === 'jp-rm' ? item.rm : item.ch))
+      .filter((val) => val && val !== correctVal);
+    const uniqueOthers = [...new Set(distractors)].sort(() => Math.random() - 0.5).slice(0, 3);
+    return [correctVal, ...uniqueOthers].sort(() => Math.random() - 0.5);
+  }, [currentQ, activeKanaSource, dir]);
 
-  const sentenceBank = useMemo(() => {
-    const added = customLessonSentences[lessonKey] || [];
-    return [...added, ...defaultLessonSentences];
-  }, [customLessonSentences, lessonKey, defaultLessonSentences]);
-
-  const [sentenceIdx, setSentenceIdx] = useState(0);
-  const [sentenceInput, setSentenceInput] = useState('');
-  const [sentenceScore, setSentenceScore] = useState(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [voiceFeedback, setVoiceFeedback] = useState(null);
-  const recognitionRef = useRef(null);
-
-  useEffect(() => {
-    setSentenceIdx(0);
-    setSentenceScore(null);
-  }, [level, lesson]);
-
-  const activeSentence = sentenceBank[sentenceIdx % sentenceBank.length] || sentenceBank[0];
-
-  const handleAddSentence = () => {
-    const lines = sentenceInput
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (lines.length === 0) {
-      notify('জাপানি বাক্য ও বাংলা অর্থ লিখুন', 'error');
-      return;
-    }
-    const parsed = lines
-      .map((line) => {
-        const parts = line.includes('|')
-          ? line.split('|')
-          : line.includes('\t')
-            ? line.split('\t')
-            : line.split(',');
-        const jp = (parts[0] || '').trim();
-        const bn = (parts[1] || '').trim();
-        const note = (parts[2] || `লেসন ${lesson} • যুক্ত বাক্য`).trim();
-        return jp && bn ? { jp, bn, note } : null;
-      })
-      .filter(Boolean);
-
-    if (parsed.length === 0) {
-      notify('ফরম্যাট: জাপানি বাক্য, বাংলা অর্থ', 'error');
-      return;
-    }
-
-    setCustomLessonSentences((prev) => ({
-      ...prev,
-      [lessonKey]: [...parsed, ...(prev[lessonKey] || [])]
-    }));
-    setSentenceIdx(0);
-    setSentenceInput('');
-    setSentenceScore(null);
-    notify(`লেসন ${lesson}-এ ${parsed.length} টি বাক্য যুক্ত হয়েছে!`);
+  const resetKanaQuiz = () => {
+    setQIdx(0);
+    setScore(0);
+    setAnswered(null);
+    setFinished(false);
   };
 
-  const handleNext = () => {
-    if (filteredCards.length === 0) return;
-    setCurrentIndex((prev) => (prev + 1) % filteredCards.length);
-    setFlipped(false);
-  };
-
-  const handleMarkHard = async () => {
-    if (!currentCard || !currentCard.id) return;
-    const isAlreadyHard = hardCardIds.includes(currentCard.id);
-    const nextHard = isAlreadyHard ? hardCardIds : [...hardCardIds, currentCard.id];
-    await updateUserDoc({
-      hardCardIds: nextHard,
-      totalAttempts: (user?.totalAttempts || 0) + 1
-    });
-    notify('কার্ডটি "পারিনি (রিভিশন)" তালিকায় যুক্ত হয়েছে!');
-    if (cardType !== 'hard' && safeIndex < filteredCards.length - 1) {
-      setCurrentIndex(safeIndex + 1);
-      setFlipped(false);
-    } else if (cardType === 'hard' && filteredCards.length > 1) {
-      setCurrentIndex((safeIndex + 1) % filteredCards.length);
-      setFlipped(false);
+  const handleAnswer = (opt) => {
+    if (answered !== null || !currentQ) return;
+    setAnswered(opt);
+    const correctVal = dir === 'jp-rm' ? currentQ.rm : currentQ.ch;
+    if (opt === correctVal) {
+      setScore((s) => s + 1);
     }
   };
 
-  const handleMarkLearned = async () => {
-    if (!currentCard || !currentCard.id) return;
-    const isNew = !learnedIds.includes(currentCard.id);
-    const nextLearned = isNew ? [...learnedIds, currentCard.id] : learnedIds;
-    const nextHard = hardCardIds.filter((id) => id !== currentCard.id);
-    const lessonKey = `${level}-${lesson}`;
-    const completedLessons = Array.isArray(user?.completedLessons) ? user.completedLessons : [];
-    const nextCompleted = completedLessons.includes(lessonKey) ? completedLessons : [...completedLessons, lessonKey];
-
-    await updateUserDoc({
-      learnedCardIds: nextLearned,
-      hardCardIds: nextHard,
-      completedLessons: nextCompleted,
-      todayPractice: (user?.todayPractice || 0) + (isNew ? 1 : 0),
-      totalAttempts: (user?.totalAttempts || 0) + 1,
-      recentPractice: [
-        ...(Array.isArray(user?.recentPractice) ? user.recentPractice : []),
-        { title: `${currentCard.japanese || ''} (${currentCard.bengali || ''})`, score: 'শিখেছি', date: new Date().toLocaleTimeString('bn-BD') }
-      ]
-    });
-    notify(cardType === 'hard' ? 'কার্ডটি রিভিশন তালিকা থেকে সম্পন্ন হিসেবে সরে গেছে!' : 'কার্ডটি শেখা হিসেবে সংরক্ষিত হয়েছে!');
-    if (cardType !== 'hard' && safeIndex < filteredCards.length - 1) {
-      setCurrentIndex(safeIndex + 1);
-      setFlipped(false);
+  const handleNext = async () => {
+    if (qIdx + 1 >= pool.length) {
+      setFinished(true);
+      const pct = pool.length > 0 ? Math.round((score / pool.length) * 100) : 0;
+      await updateUserDoc({
+        totalAttempts: (user?.totalAttempts || 0) + 1,
+        todayPractice: (user?.todayPractice || 0) + pool.length
+      });
+      notify(`${scriptType === 'hiragana' ? 'হিরাগানা' : 'কাতাকানা'} পরীক্ষা শেষ! স্কোর: ${pct}%`);
     } else {
-      setFlipped(false);
+      setQIdx(qIdx + 1);
+      setAnswered(null);
     }
   };
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <select value={level} onChange={(e) => setLevel(e.target.value)} className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-slate-50">
-            {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
-          <select value={lesson} onChange={(e) => setLesson(Number(e.target.value))} className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-slate-50">
-            {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
-          </select>
+      <div className="bg-white rounded-3xl p-5 border flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap gap-2">
+          <div className="flex bg-slate-100 p-1 rounded-xl">
+            <button
+              onClick={() => { setScriptType('hiragana'); resetKanaQuiz(); }}
+              className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${scriptType === 'hiragana' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}
+            >
+              হিরাগানা (あ)
+            </button>
+            <button
+              onClick={() => { setScriptType('katakana'); resetKanaQuiz(); }}
+              className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${scriptType === 'katakana' ? 'bg-indigo-600 text-white' : 'text-slate-600'}`}
+            >
+              কাতাকানা (ア)
+            </button>
+          </div>
+          <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
+            <button
+              onClick={() => { setDir('jp-rm'); resetKanaQuiz(); }}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${dir === 'jp-rm' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}
+            >
+              বর্ণ → রোমাজি
+            </button>
+            <button
+              onClick={() => { setDir('rm-jp'); resetKanaQuiz(); }}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${dir === 'rm-jp' ? 'bg-amber-600 text-white' : 'text-slate-600'}`}
+            >
+              রোমাজি → বর্ণ
+            </button>
+          </div>
         </div>
-        <div className="flex flex-wrap bg-slate-100 p-1 rounded-xl gap-1">
-          <button onClick={() => setCardType('vocab')} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${cardType === 'vocab' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>ভোকাবুলারি</button>
-          <button onClick={() => setCardType('kanji')} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${cardType === 'kanji' ? 'bg-indigo-600 text-white' : 'text-slate-600'}`}>পার্ট-বাই-পার্ট কাঞ্জি</button>
-          <button onClick={() => setCardType('hard')} className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${cardType === 'hard' ? 'bg-rose-600 text-white' : 'text-rose-600'}`}>পারিনি ({hardCardIds.length})</button>
-        </div>
-        <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
-          <button
-            onClick={() => { setStudyDir('jp-bn'); setFlipped(false); }}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${studyDir === 'jp-bn' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}
-          >
-            জাপানি → বাংলা
-          </button>
-          <button
-            onClick={() => { setStudyDir('bn-jp'); setFlipped(false); }}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${studyDir === 'bn-jp' ? 'bg-amber-600 text-white' : 'text-slate-600'}`}
-          >
-            বাংলা → জাপানি
-          </button>
+        <div className="text-xs font-bold text-slate-500">
+          মোট {pool.length}টি র‍্যান্ডম বর্ণের পরীক্ষা ({activeKanaSource.length}টি বর্ণ উপলব্ধ)
         </div>
       </div>
 
-      {filteredCards.length === 0 || !currentCard ? (
-        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 text-slate-500">
-          {cardType === 'hard' ? '"পারিনি" তালিকায় এখনও কোনো কার্ড নেই।' : 'এই লেসনে এখনও কোনো কার্ড আপলোড করা হয়নি।'}
+      {finished ? (
+        <div className="max-w-lg mx-auto bg-white rounded-3xl p-10 text-center border space-y-4">
+          <Trophy className="w-12 h-12 text-amber-500 mx-auto" />
+          <div className="text-3xl font-extrabold text-blue-600">{score} / {pool.length}</div>
+          <p className="text-sm text-slate-600">
+            {scriptType === 'hiragana' ? 'হিরাগানা' : 'কাতাকানা'} পরীক্ষা সম্পন্ন হয়েছে!
+          </p>
+          <button onClick={resetKanaQuiz} className="px-6 py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm cursor-pointer">
+            আবার পরীক্ষা দিন
+          </button>
         </div>
       ) : (
-        <div className="max-w-2xl mx-auto space-y-5">
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="bg-white border border-slate-200 rounded-2xl py-2 px-3">
-              <div className="text-[11px] font-bold text-slate-500">মোট কার্ড</div>
-              <div className="text-lg font-extrabold text-slate-800">{totalCount}</div>
+        <div className="max-w-2xl mx-auto bg-white rounded-3xl p-8 border space-y-6">
+          <div className="text-center space-y-3">
+            <div className="text-xs font-bold text-slate-400">
+              প্রশ্ন {qIdx + 1} / {pool.length} • {scriptType === 'hiragana' ? 'হিরাগানা' : 'কাতাকানা'}
             </div>
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl py-2 px-3">
-              <div className="text-[11px] font-bold text-emerald-700">পড়া হয়েছে</div>
-              <div className="text-lg font-extrabold text-emerald-700">{readCount}</div>
+            <div className="text-6xl font-extrabold text-slate-900">
+              {dir === 'jp-rm' ? currentQ?.ch : currentQ?.rm}
             </div>
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl py-2 px-3">
-              <div className="text-[11px] font-bold text-amber-700">বাকি আছে</div>
-              <div className="text-lg font-extrabold text-amber-700">{remainingCount}</div>
-            </div>
-          </div>
-
-          <div className="flex justify-between text-sm font-bold text-slate-600 px-2">
-            <span>কার্ড {safeIndex + 1} / {filteredCards.length}</span>
-            <span className={learnedIds.includes(currentCard.id) ? 'text-emerald-600' : hardCardIds.includes(currentCard.id) ? 'text-rose-600' : 'text-blue-600'}>
-              {learnedIds.includes(currentCard.id) ? '✓ শেখা হয়েছে' : hardCardIds.includes(currentCard.id) ? '↻ রিভিশন দরকার' : 'নতুন কার্ড'}
-            </span>
-          </div>
-          <div onClick={() => setFlipped(!flipped)} className="min-h-[300px] bg-white rounded-3xl p-8 shadow-lg border-2 border-blue-100 flex flex-col items-center justify-center text-center cursor-pointer hover:border-blue-400 transition">
-            {studyDir === 'jp-bn' ? (
-              !flipped ? (
-                <div className="space-y-4">
-                  <div className="text-4xl md:text-6xl font-extrabold text-slate-900">{currentCard.reading || currentCard.japanese || ''}</div>
-                  {currentCard.kanji && (
-                    <div className="inline-block px-5 py-2 rounded-2xl bg-indigo-50 border border-indigo-200 text-2xl font-bold text-indigo-700">কাঞ্জি: {currentCard.kanji}</div>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="text-3xl md:text-4xl font-extrabold text-emerald-700">{currentCard.bengali || ''}</div>
-                  {currentCard.exampleSentence && (
-                    <div className="bg-slate-50 border rounded-2xl p-4 text-sm font-bold text-slate-800">{currentCard.exampleSentence}</div>
-                  )}
-                </div>
-              )
-            ) : (
-              !flipped ? (
-      {/* বাক্য ও বাংলা অর্থ ভয়েস প্র্যাকটিস + মার্ক (লেসন ভিত্তিক) */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold">
-              বাক্য ভয়েস ল্যাব • লেসন ভিত্তিক
-            </span>
-            <h3 className="text-xl font-extrabold text-slate-900 mt-1">
-              বাক্য ও বাংলা অর্থ — শুনুন, বলুন এবং মার্ক নিন
-            </h3>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={level}
-              onChange={(e) => setLevel(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold"
+            <button
+              onClick={() => currentQ && playAudio(currentQ.ch, '', 0.9)}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold cursor-pointer hover:bg-emerald-100"
             >
-              {LEVELS.map((l) => (
-                <option key={l.id} value={l.id}>{l.name}</option>
-              ))}
-            </select>
-            <select
-              value={lesson}
-              onChange={(e) => setLesson(Number(e.target.value))}
-              className="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold"
-            >
-              {LESSONS.map((n) => (
-                <option key={n} value={n}>লেসন {n}</option>
-              ))}
-            </select>
-            <span className="text-xs font-bold text-slate-500">
-              বাক্য {(sentenceIdx % sentenceBank.length) + 1} / {sentenceBank.length}
-            </span>
-          </div>
-        </div>
-      )}
-    </div>
-function KanaQuizView({ user, updateUserDoc, notify, scriptItems = [], level = 'hiragana_katakana', lesson = 1 }) {
-  const [scriptType, setScriptType] = useState('hiragana');
-  const [dir, setDir] = useState('jp-rm');
-  const [qIdx, setQIdx] = useState(0);
-  const [score, setScore] = useState(0);
-  const [answered, setAnswered] = useState(null);
-  const [finished, setFinished] = useState(false);
-
-  const [practiceScript, setPracticeScript] = useState('hiragana');
-  const [activeScriptIdx, setActiveScriptIdx] = useState(0);
-  const [sentenceBank, setSentenceBank] = useState([
-    {
-      jp: 'わたしはがくせいです。',
-      bn: 'আমি একজন ছাত্র।',
-      note: 'নিজের পরিচয় দেওয়ার সাধারণ বাক্য'
-    },
-    {
-      jp: 'きょうはいいてんきですね。',
-      bn: 'আজ আবহাওয়া খুব ভালো, তাই না?',
-      note: 'আবহাওয়া নিয়ে কথোপকথন'
-    },
-    {
-      jp: 'おてあらいはどこですか。',
-      bn: 'টয়লেট কোথায়?',
-      note: 'স্থান জানতে চাওয়ার বাক্য'
-    },
-    {
-      jp: 'これをください。',
-      bn: 'দয়া করে এটা দিন।',
-      note: 'দোকান বা রেস্তোরাঁয় অর্ডার করার বাক্য'
-    },
-    {
-      jp: 'またあしたあいましょう。',
-      bn: 'আগামীকাল আবার দেখা হবে।',
-      note: 'বিদায় নেওয়ার বাক্য'
-    }
-  ]);
-  const [sentenceIdx, setSentenceIdx] = useState(0);
-  const [sentenceInput, setSentenceInput] = useState('');
-  const [sentenceScore, setSentenceScore] = useState(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [voiceFeedback, setVoiceFeedback] = useState(null);
-  const recognitionRef = useRef(null);
-
-  const lessonConvs = useMemo(() => {
-    return (conversations || []).filter(
-      (item) => (item.level || 'starter') === level && Number(item.lesson || 1) === Number(lesson)
-    );
-  }, [conversations, level, lesson]);
-
-  const availableConvNos = useMemo(() => {
-    const nums = [...new Set(lessonConvs.map((c) => Number(c.convNo || 1)))].sort((a, b) => a - b);
-    return nums.length > 0 ? nums : [1];
-  }, [lessonConvs]);
-
-  useEffect(() => {
-    if (!availableConvNos.includes(Number(selectedConvNo))) {
-      setSelectedConvNo(availableConvNos[0] || 1);
-    }
-  }, [availableConvNos, selectedConvNo]);
-
-  const filteredConvs = useMemo(() => {
-    return lessonConvs.filter((c) => Number(c.convNo || 1) === Number(selectedConvNo));
-  }, [lessonConvs, selectedConvNo]);
-
-  const groupedTopics = useMemo(() => {
-    const map = {};
-    filteredConvs.forEach((item) => {
-      const topicName = (item.topic || item.chapter || 'সাধারণ কথোপকথন').trim();
-      if (!map[topicName]) map[topicName] = [];
-      map[topicName].push(item);
-    });
-    return Object.entries(map).map(([name, items], idx) => ({
-      name,
-      moduleNum: idx + 1,
-      items
-    }));
-  }, [filteredConvs]);
-
-  useEffect(() => {
-    if (groupedTopics.length === 0) {
-      setSelectedId('');
-      setOpenGroup('');
-      return;
-    }
-    if (!openGroup || !groupedTopics.some((g) => g.name === openGroup)) {
-      setOpenGroup(groupedTopics[0].name);
-    }
-    if (!selectedId || !filteredConvs.some((it) => it.id === selectedId)) {
-      setSelectedId(groupedTopics[0].items[0]?.id || '');
-    }
-  }, [groupedTopics, filteredConvs, openGroup, selectedId]);
-
-  const currentTopicObj = useMemo(() => {
-    return (
-      groupedTopics.find((g) => g.items.some((it) => it.id === selectedId)) ||
-      groupedTopics[0] ||
-      null
-    );
-  }, [groupedTopics, selectedId]);
-
-  const currentItem = useMemo(() => {
-    if (!currentTopicObj) return null;
-    return currentTopicObj.items.find((it) => it.id === selectedId) || currentTopicObj.items[0] || null;
-  }, [currentTopicObj, selectedId]);
-
-  const currentItemIdx = currentTopicObj && currentItem
-    ? currentTopicObj.items.findIndex((it) => it.id === currentItem.id)
-    : 0;
-
-  const handleToggleMic = () => {
-    if (isRecording) {
-      recognitionRef.current?.stop();
-      setIsRecording(false);
-      return;
-    }
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      notify('আপনার ব্রাউজার স্পিচ রিকগনিশন সাপোর্ট করে না', 'error');
-      return;
-    }
-    const rec = new SpeechRecognition();
-    rec.lang = 'ja-JP';
-    recognitionRef.current = rec;
-    setIsRecording(true);
-    setEvalResult(null);
-    rec.onresult = async (event) => {
-      const transcript = event.results[0][0].transcript;
-      const score = calculateSimilarity(currentItem?.japanese || '', transcript);
-      const feedback =
-        score >= 80
-          ? 'চমৎকার উচ্চারণ! হুবহু আসল জাপানি সুরের কাছাকাছি হয়েছে।'
-          : score >= 50
-            ? 'ভালো চেষ্টা! ধীরে (০.৮×) অডিও শুনে আরেকবার বলুন।'
-            : 'আরেকবার চেষ্টা করুন। আগে অডিওটি মনোযোগ দিয়ে শুনুন।';
-      setEvalResult({ score, spoken: transcript, feedback });
-      await updateUserDoc({
-        totalAttempts: (user?.totalAttempts || 0) + 1,
-        todayPractice: (user?.todayPractice || 0) + 1
-      });
-    };
-    rec.onerror = () => setIsRecording(false);
-    rec.onend = () => setIsRecording(false);
-    rec.start();
-  };
-
-  const handleNextSentence = () => {
-    if (filteredConvs.length === 0) return;
-    const flatIdx = filteredConvs.findIndex((c) => c.id === currentItem?.id);
-    const nextItem = filteredConvs[(flatIdx + 1) % filteredConvs.length];
-    if (nextItem) {
-      setSelectedId(nextItem.id);
-      setOpenGroup((nextItem.topic || nextItem.chapter || 'সাধারণ কথোপকথন').trim());
-      setEvalResult(null);
-    }
-  };
-
-  const progressPct = currentTopicObj && currentTopicObj.items.length > 0
-    ? Math.round(((currentItemIdx + 1) / currentTopicObj.items.length) * 100)
-    : 0;
-
-  return (
-    <div className="space-y-5">
-      <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <select value={level} onChange={(e) => { setLevel(e.target.value); setEvalResult(null); }} className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-slate-50">
-            {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
-          <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setEvalResult(null); }} className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-slate-50">
-            {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
-          </select>
-          <select value={selectedConvNo} onChange={(e) => { setSelectedConvNo(Number(e.target.value)); setEvalResult(null); }} className="px-4 py-2.5 rounded-xl border border-indigo-300 text-sm font-bold bg-indigo-50 text-indigo-800">
-            {availableConvNos.map((num) => (
-              <option key={num} value={num}>কনভারসেশন {num}</option>
-            ))}
-          </select>
-        </div>
-        {currentTopicObj && (
-          <div className="px-4 py-2 rounded-xl bg-blue-50 border border-blue-200 text-xs font-extrabold text-blue-800">
-            বিষয়: {currentTopicObj.name}
-          </div>
-        )}
-      </div>
-
-      <div className="grid lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-3 bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3 max-h-[640px] overflow-y-auto">
-          <div className="flex items-center justify-between px-1 pb-2 border-b border-slate-100">
-            <h3 className="font-extrabold text-sm text-slate-800">বিষয় ও বাক্যসমূহ</h3>
-            <span className="text-[11px] font-bold text-blue-600">{filteredConvs.length} টি বাক্য</span>
+              <Volume2 className="w-3.5 h-3.5" /> উচ্চারণ শুনুন
+            </button>
           </div>
 
-          {groupedTopics.length === 0 ? (
-            <div className="py-10 text-center text-xs text-slate-400">এই লেসন ও কনভারসেশনে এখনও কোনো বাক্য যোগ করা হয়নি।</div>
-          ) : (
-            <div className="space-y-2.5">
-              {groupedTopics.map((group) => {
-                const isOpen = openGroup === group.name;
-                const activeInGroup = group.items.some((it) => it.id === selectedId);
-                return (
-                  <div
-                    key={group.name}
-                    className={`rounded-2xl border transition overflow-hidden ${isOpen ? 'border-blue-300 bg-blue-50/30' : 'border-slate-200 bg-white'}`}
-                  >
-                    <button
-                      onClick={() => setOpenGroup(isOpen ? '' : group.name)}
-                      className="w-full p-3 text-left flex items-center justify-between gap-2 cursor-pointer"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className={`text-xs font-extrabold truncate ${activeInGroup ? 'text-blue-700' : 'text-slate-800'}`}>
-                          {group.name}
-                        </div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">
-                          মোট {group.items.length} টি বাক্য
-                        </div>
-                      </div>
-                      <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition ${isOpen ? 'rotate-180 text-blue-600' : ''}`} />
-                    </button>
-
-                    {isOpen && (
-                      <div className="px-2 pb-2 space-y-1.5">
-                        {group.items.map((item, idx) => {
-                          const isSelected = item.id === currentItem?.id;
-                          return (
-                            <button
-                              key={item.id}
-                              onClick={() => { setSelectedId(item.id); setEvalResult(null); }}
-                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                                isSelected
-                                  ? 'bg-blue-600 text-white shadow-sm'
-                                  : 'bg-white hover:bg-blue-50 text-slate-700 border border-slate-100'
-                              }`}
-                            >
-                              {idx + 1}। {item.bengali}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
-          {currentItem && currentTopicObj ? (
-            <>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-[11px] font-bold text-blue-600">
-                    {LEVELS.find((l) => l.id === level)?.name} • লেসন {lesson} • কনভারসেশন {selectedConvNo}
-                  </div>
-                  <h2 className="text-xl md:text-2xl font-extrabold text-slate-900 mt-0.5">{currentTopicObj.name}</h2>
-                  <div className="text-xs font-semibold text-slate-500 mt-1">
-                    বাক্য {currentItemIdx + 1} / {currentTopicObj.items.length}
-                  </div>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold whitespace-nowrap">
-                  কনভারসেশন {selectedConvNo}
-                </span>
-              </div>
-
-              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
-              </div>
-
-              <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-emerald-800">আদর্শ উত্তর (কান দিয়ে শুনে শিখুন)</span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => playAudio(currentItem.japanese, currentItem.audioUrl, 1.0)}
-                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Volume2 className="w-3.5 h-3.5" /> উত্তর শুনুন
-                    </button>
-                    <button
-                      onClick={() => playAudio(currentItem.japanese, currentItem.audioUrl, 0.8)}
-                      className="px-3.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer"
-                    >
-                      ধীরে (০.৮×)
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="text-2xl font-extrabold text-slate-900">{currentItem.japanese}</div>
-                  <div className="text-xs font-bold text-emerald-700 pt-1">উত্তরের বাংলা অর্থ:</div>
-                  <div className="text-base font-extrabold text-slate-800">{currentItem.bengali}</div>
-                </div>
-                <div className="text-[11px] text-emerald-800/80">
-                  অডিওটি বারবার শুনে হুবহু আসল জাপানি সুর ও উচ্চারণ নকল করে বলুন।
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-6 text-center space-y-3">
-                <div className="text-sm font-extrabold text-slate-800">এবার জাপানি কথাটি বলুন।</div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {options.map((opt, i) => {
+              const correctVal = dir === 'jp-rm' ? currentQ?.rm : currentQ?.ch;
+              return (
                 <button
-                  onClick={handleToggleMic}
-                  className={`w-20 h-20 rounded-full mx-auto flex items-center justify-center text-white shadow-xl transition cursor-pointer ${
-                    isRecording ? 'bg-red-600 animate-pulse scale-105' : 'bg-rose-500 hover:bg-rose-600'
+                  key={i}
+                  onClick={() => handleAnswer(opt)}
+                  className={`p-4 rounded-2xl border-2 font-bold text-lg cursor-pointer ${
+                    answered !== null
+                      ? opt === correctVal
+                        ? 'bg-emerald-100 border-emerald-500 text-emerald-800'
+                        : opt === answered
+                          ? 'bg-red-100 border-red-500 text-red-800'
+                          : 'bg-slate-50 text-slate-400'
+                      : 'bg-slate-50 hover:bg-blue-50 text-slate-800'
                   }`}
                 >
-                  {isRecording ? <MicOff className="w-8 h-8" /> : <Mic className="w-8 h-8" />}
+                  {opt}
                 </button>
-                <div className="text-xs font-bold text-slate-700">
-            লেসন {lesson}-এ নিজের বাক্য ও বাংলা অর্থ যোগ করুন (ফরম্যাট: <span className="font-mono text-blue-700">জাপানি বাক্য, বাংলা অর্থ</span>)
+              );
+            })}
           </div>
-                <div className="text-[11px] text-slate-400">কথা বলা শুরু ও শেষ করতে একই বোতাম চাপুন।</div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  onClick={() => setEvalResult(null)}
-                  className="py-3 px-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <RotateCcw className="w-4 h-4" /> আবার চেষ্টা করি
-                </button>
-                <button
-                  onClick={handleNextSentence}
-                  className="py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  পরের কথা <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="py-16 text-center text-slate-400 text-sm">কোনো কনভারসেশন নির্বাচিত নেই।</div>
-          )}
-        </div>
-
-        <div className="lg:col-span-3 bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
-          <h3 className="font-extrabold text-sm text-slate-800">আপনার কথার মূল্যায়ন</h3>
-          {evalResult ? (
-            <div className="rounded-2xl bg-blue-50 border border-blue-200 p-4 space-y-2.5">
-              <div className="text-center">
-                <div className="text-3xl font-extrabold text-blue-700">{evalResult.score}%</div>
-                <div className="text-[11px] font-bold text-blue-600">উচ্চারণ মিল</div>
-              </div>
-              <div className="text-xs bg-white rounded-xl p-2.5 border border-blue-100">
-                <span className="font-bold text-slate-500">আপনি বলেছেন:</span>
-                <div className="font-bold text-slate-800 mt-0.5">{evalResult.spoken}</div>
-              </div>
-              <div className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
-                {evalResult.feedback}
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 space-y-2 text-xs text-slate-600 leading-relaxed">
-              <div className="font-extrabold text-slate-800">আপনার উত্তর এখানে দেখা যাবে।</div>
-              <p>জাপানিতে বলুন। আপনার উচ্চারণের মিল ও সঠিক ফিডব্যাক এখানে সাথে সাথে দেখাবে।</p>
+          {answered !== null && (
+            <div className="space-y-3">
+              {currentQ?.bn && (
+                <div className="text-center text-xs font-bold text-slate-600 bg-slate-50 border rounded-xl py-2">
+                  বর্ণ: <span className="text-slate-900">{currentQ.ch}</span> • রোমাজি: <span className="text-blue-700">{currentQ.rm}</span> • বাংলা: <span className="text-emerald-700">{currentQ.bn}</span>
+                </div>
+              )}
+              <button onClick={handleNext} className="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm cursor-pointer">
+                পরের প্রশ্ন
+              </button>
             </div>
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 }
