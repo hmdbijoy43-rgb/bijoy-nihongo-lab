@@ -589,7 +589,6 @@ export default function App() {
             <NavTab icon={<LayoutDashboard className="w-4 h-4" />} label="ড্যাশবোর্ড" active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} />
             <NavTab icon={<BookOpen className="w-4 h-4" />} label="শিখি" active={activeTab === 'learn'} onClick={() => setActiveTab('learn')} />
             <NavTab icon={<Mic className="w-4 h-4" />} label="কনভারসেশন" active={activeTab === 'conversation'} onClick={() => setActiveTab('conversation')} />
-            <NavTab icon={<Mic className="w-4 h-4" />} label="ভয়েস কুইজ" active={activeTab === 'voice_quiz'} onClick={() => setActiveTab('voice_quiz')} />
             <NavTab icon={<HelpCircle className="w-4 h-4" />} label="পরীক্ষা দাও" active={activeTab === 'quiz'} onClick={() => setActiveTab('quiz')} />
             <NavTab icon={<Sparkles className="w-4 h-4" />} label="হিরাগানা-কাতাকানা" active={activeTab === 'kana'} onClick={() => setActiveTab('kana')} />
             <NavTab icon={<Mic className="w-4 h-4" />} label="ভয়েস কুইজ" active={activeTab === 'voice_quiz'} onClick={() => setActiveTab('voice_quiz')} />
@@ -684,12 +683,25 @@ export default function App() {
         {activeTab === 'kana' && (
           <KanaQuizView user={currentUserRecord} updateUserDoc={updateUserDoc} notify={notify} />
         )}
-        {activeTab === 'grammar_lab' && (
-          <GrammarSentenceLabView
+        {activeTab === 'voice_quiz' && (
+          <VoiceVocabKanjiQuizView
             level={selectedLevel}
             lesson={selectedLesson}
             setLevel={setSelectedLevel}
             setLesson={setSelectedLesson}
+            cards={cards}
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
+            notify={notify}
+          />
+        )}
+        {activeTab === 'grammar_lab' && (
+          <SpeakingGrammarSentenceLabView
+            level={selectedLevel}
+            lesson={selectedLesson}
+            setLevel={setSelectedLevel}
+            setLesson={setSelectedLesson}
+            customGrammars={customGrammars}
             user={currentUserRecord}
             updateUserDoc={updateUserDoc}
             notify={notify}
