@@ -142,7 +142,7 @@ const GRAMMAR_LESSONS_DATA = [
 
 const LESSONS = Array.from({ length: 18 }, (_, i) => i + 1);
 
-const GRAMMAR_PATTERNS = [
+const GRAMMAR_LESSONS_DATA = [
   {
     id: 'wa_desu',
     badge: 'লেভেল: N5 / Irodori A1',
@@ -632,18 +632,6 @@ export default function App() {
             notify={notify}
           />
         )}
-        {activeTab === 'voice_quiz' && (
-          <VoiceVocabKanjiQuizView
-            level={selectedLevel}
-            lesson={selectedLesson}
-            setLevel={setSelectedLevel}
-            setLesson={setSelectedLesson}
-            cards={cards}
-            user={currentUserRecord}
-            updateUserDoc={updateUserDoc}
-            notify={notify}
-          />
-        )}
         {activeTab === 'conversation' && (
           <ConversationView
             level={selectedLevel}
@@ -651,18 +639,6 @@ export default function App() {
             setLevel={setSelectedLevel}
             setLesson={setSelectedLesson}
             conversations={conversations}
-            user={currentUserRecord}
-            updateUserDoc={updateUserDoc}
-            notify={notify}
-          />
-        )}
-        {activeTab === 'voice_quiz' && (
-          <VoiceQuizTabView
-            level={selectedLevel}
-            lesson={selectedLesson}
-            setLevel={setSelectedLevel}
-            setLesson={setSelectedLesson}
-            cards={cards}
             user={currentUserRecord}
             updateUserDoc={updateUserDoc}
             notify={notify}
@@ -695,6 +671,30 @@ export default function App() {
             notify={notify}
           />
         )}
+        {activeTab === 'grammar_lab' && (
+          <SpeakingGrammarSentenceLabView
+            level={selectedLevel}
+            lesson={selectedLesson}
+            setLevel={setSelectedLevel}
+            setLesson={setSelectedLesson}
+            customGrammars={customGrammars}
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
+            notify={notify}
+          />
+        )}
+        {activeTab === 'admin' && isAdmin && (
+          <AdminPanel
+            usersList={usersList}
+            cards={cards}
+            conversations={conversations}
+            customGrammars={customGrammars}
+            notify={notify}
+          />
+        )}
+      </main>
+
+      {showSettingsModal && (
         {activeTab === 'grammar_lab' && (
           <SpeakingGrammarSentenceLabView
             level={selectedLevel}
