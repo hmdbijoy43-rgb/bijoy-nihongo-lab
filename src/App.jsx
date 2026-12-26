@@ -27,9 +27,7 @@ import {
   Play,
   RotateCcw,
   ChevronRight,
-  ChevronDown,
   CheckCircle2,
-  AlertCircle,
   Trash2,
   Upload,
   LogOut,
@@ -39,12 +37,14 @@ import {
   Target,
   Sparkles,
   Lock,
-  Check,
   Ban,
   Clock,
   X,
   GraduationCap,
-  PenTool
+  PenTool,
+  MessageSquare,
+  Layers,
+  Check
 } from 'lucide-react';
 
 // ==========================================
@@ -59,6 +59,7 @@ const firebaseConfig = {
   appId: "1:723130984522:web:395ad35224a947bd14deb3",
   measurementId: "G-QMCZNXH9PB"
 };
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -67,12 +68,12 @@ const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 const ADMIN_EMAIL = 'hmdbijoy43@gmail.com';
 
 const LEVELS = [
-  { id: 'starter', name: 'Starter (A1)', bn: 'স্টার্টার (A1)', color: 'bg-blue-600' },
-  { id: 'elem1', name: 'Elementary 1 (A2 পার্ট ১)', bn: 'এলিমেন্টারি ১ (A2)', color: 'bg-indigo-600' },
-  { id: 'elem2', name: 'Elementary 2 (A2)', bn: 'এলিমেন্টারি ২ (A2)', color: 'bg-violet-600' },
-  { id: 'preint', name: 'Pre-Intermediate (A2/B1)', bn: 'প্রি-ইন্টারমিডিয়েট (A2/B1)', color: 'bg-sky-600' },
-  { id: 'irodori_kanji', name: 'ইরোদরি সকল কাঞ্জি', bn: 'ইরোদরি সকল কাঞ্জি', color: 'bg-emerald-600' },
-  { id: 'hiragana_katakana', name: 'হিরাগানা ও কাতাকানা', bn: 'হিরাগানা ও কাতাকানা', color: 'bg-amber-600' }
+  { id: 'starter', name: 'Starter (A1)', bn: 'স্টার্টার (A1)' },
+  { id: 'elem1', name: 'Elementary 1 (A2 পার্ট ১)', bn: 'এলিমেন্টারি ১ (A2)' },
+  { id: 'elem2', name: 'Elementary 2 (A2)', bn: 'এলিমেন্টারি ২ (A2)' },
+  { id: 'preint', name: 'Pre-Intermediate (A2/B1)', bn: 'প্রি-ইন্টারমিডিয়েট (A2/B1)' },
+  { id: 'irodori_kanji', name: 'ইরোদরি সকল কাঞ্জি', bn: 'ইরোদরি সকল কাঞ্জি' },
+  { id: 'hiragana_katakana', name: 'হিরাগানা ও কাতাকানা', bn: 'হিরাগানা ও কাতাকানা' }
 ];
 
 const LESSONS = Array.from({ length: 18 }, (_, i) => i + 1);
@@ -82,8 +83,8 @@ const FALLBACK_QUIZ_QUESTIONS = [
   { id: 'fq2', level: 'starter', lesson: 1, type: 'vocab', japanese: 'ありがとう', reading: 'ありがとう', kanji: '有難う', bengali: 'ধন্যবাদ', exampleSentence: 'てつだってくれてありがとう。' },
   { id: 'fq3', level: 'starter', lesson: 1, type: 'kanji', japanese: 'わたし', reading: 'わたし', kanji: '私', bengali: 'আমি', exampleSentence: 'わたしはがくせいです。' },
   { id: 'fq4', level: 'starter', lesson: 1, type: 'vocab', japanese: 'すみません', reading: 'すみません', kanji: '', bengali: 'দুঃখিত / ক্ষমা করবেন', exampleSentence: 'すみません、トイレはどこですか。' },
-  { id: 'fq5', level: 'starter', lesson: 1, type: 'vocab', japanese: 'はい', reading: 'はい', kanji: '', bengali: 'হ্যাঁ', exampleSentence: 'はい、わかりました。' },
-  { id: 'fq6', level: 'starter', lesson: 1, type: 'vocab', japanese: 'いいえ', reading: 'いいえ', kanji: '', bengali: 'না', exampleSentence: 'いいえ、ちがいます。' }
+  { id: 'fq5', level: 'starter', lesson: 1, type: 'kanji', japanese: 'にほん', reading: 'にほん', kanji: '日本', bengali: 'জাপান', exampleSentence: 'にほんへいきたいです。' },
+  { id: 'fq6', level: 'starter', lesson: 1, type: 'kanji', japanese: 'がっこう', reading: 'がっこう', kanji: '学校', bengali: 'স্কুল / বিদ্যালয়', exampleSentence: 'がっこうへいきます。' }
 ];
 
 const GRAMMAR_PATTERNS = [
@@ -92,11 +93,11 @@ const GRAMMAR_PATTERNS = [
     title: 'A は B です (পরিচয় ও অবস্থা)',
     rule: 'は (wa) টপিক নির্ধারণ করে এবং です (desu) বাক্যকে ভদ্র করে।',
     templates: [
-      { jp: 'わたしはがくせいです。', bn: 'আমি একজন ছাত্র।', parts: [{ t: 'わたし', role: 'সর্বনাম (আমি)' }, { t: 'は', role: 'টপিক পার্টিকেল (wa)' }, { t: 'がくせい', role: 'বিশেষ্য (ছাত্র)' }, { t: 'です', role: 'ভদ্র সমাপ্তি' }] },
-      { jp: 'にほんごはたのしいです。', bn: 'জাপানি ভাষা মজার।', parts: [{ t: 'にほんご', role: 'বিষয় (জাপানি)' }, { t: 'は', role: 'টপিক পার্টিকেল' }, { t: 'たのしい', role: 'い-বিশেষণ (মজার)' }, { t: 'です', role: 'ভদ্র সমাপ্তি' }] },
-      { jp: 'きょうはげつようびです。', bn: 'আজ সোমবার।', parts: [{ t: 'きょう', role: 'সময় (আজ)' }, { t: 'は', role: 'টপিক পার্টিকেল' }, { t: 'げつようび', role: 'বার (সোমবার)' }, { t: 'です', role: 'ভদ্র সমাপ্তি' }] },
-      { jp: 'これはほんではありません。', bn: 'এটি বই নয়।', parts: [{ t: 'これ', role: 'নির্দেশক (এটি)' }, { t: 'は', role: 'টপিক পার্টিকেল' }, { t: 'ほん', role: 'বিশেষ্য (বই)' }, { t: 'ではありません', role: 'নেতিবাচক সমাপ্তি' }] },
-      { jp: 'せんせいはやさしいです。', bn: 'শিক্ষক দয়ালু।', parts: [{ t: 'せんせい', role: 'ব্যক্তি (শিক্ষক)' }, { t: 'は', role: 'টপিক পার্টিকেল' }, { t: 'やさしい', role: 'বিশেষণ (দয়ালু)' }, { t: 'です', role: 'ভদ্র সমাপ্তি' }] }
+      { jp: 'わたしはがくせいです。', bn: 'আমি একজন ছাত্র।', parts: [{ t: 'わたし', role: 'সর্বনাম' }, { t: 'は', role: 'টপিক (wa)' }, { t: 'がくせい', role: 'বিশেষ্য' }, { t: 'です', role: 'ভদ্র সমাপ্তি' }] },
+      { jp: 'にほんごはたのしいです。', bn: 'জাপানি ভাষা মজার।', parts: [{ t: 'にほんご', role: 'বিষয়' }, { t: 'は', role: 'টপিক' }, { t: 'たのしい', role: 'い-বিশেষণ' }, { t: 'です', role: 'সমাপ্তি' }] },
+      { jp: 'きょうはげつようびです。', bn: 'আজ সোমবার।', parts: [{ t: 'きょう', role: 'সময়' }, { t: 'は', role: 'টপিক' }, { t: 'げつようび', role: 'বার' }, { t: 'です', role: 'সমাপ্তি' }] },
+      { jp: 'これはほんではありません。', bn: 'এটি বই নয়।', parts: [{ t: 'これ', role: 'নির্দেশক' }, { t: 'は', role: 'টপিক' }, { t: 'ほん', role: 'বিশেষ্য' }, { t: 'ではありません', role: 'নেতিবাচক' }] },
+      { jp: 'せんせいはやさしいです。', bn: 'শিক্ষক দয়ালু।', parts: [{ t: 'せんせい', role: 'ব্যক্তি' }, { t: 'は', role: 'টপিক' }, { t: 'やさしい', role: 'বিশেষণ' }, { t: 'です', role: 'সমাপ্তি' }] }
     ]
   },
   {
@@ -104,11 +105,11 @@ const GRAMMAR_PATTERNS = [
     title: '場所 へ 行きます (গন্তব্যে যাওয়া)',
     rule: 'へ (e) গন্তব্য বোঝায় এবং 行きます (ikimasu) যাওয়া অর্থে বসে।',
     templates: [
-      { jp: 'がっこうへいきます。', bn: 'স্কুলে যাই।', parts: [{ t: 'がっこう', role: 'স্থান (স্কুল)' }, { t: 'へ', role: 'গন্তব্য পার্টিকেল (e)' }, { t: 'いきます', role: 'ক্রিয়া (যাই)' }] },
-      { jp: 'にほんへいきたいです。', bn: 'জাপানে যেতে চাই।', parts: [{ t: 'にほん', role: 'দেশ (জাপান)' }, { t: 'へ', role: 'গন্তব্য পার্টিকেল' }, { t: 'いきたいです', role: 'ইচ্ছা প্রকাশ (যেতে চাই)' }] },
-      { jp: 'スーパーへかえります。', bn: 'সুপারমার্কেট থেকে ফিরি।', parts: [{ t: 'スーパー', role: 'স্থান' }, { t: 'へ', role: 'পার্টিকেল' }, { t: 'かえります', role: 'ক্রিয়া (ফেরা)' }] },
-      { jp: 'ともだちといきます。', bn: 'বন্ধুর সাথে যাই।', parts: [{ t: 'ともだち', role: 'ব্যক্তি' }, { t: 'と', role: 'সহচর (সাথে)' }, { t: 'いきます', role: 'ক্রিয়া' }] },
-      { jp: 'あしたえきへきます。', bn: 'আগামীকাল স্টেশনে আসব।', parts: [{ t: 'あした', role: 'সময়' }, { t: 'えき', role: 'স্থান' }, { t: 'へ', role: 'পার্টিকেল' }, { t: 'きます', role: 'ক্রিয়া (আসা)' }] }
+      { jp: 'がっこうへいきます。', bn: 'স্কুলে যাই।', parts: [{ t: 'がっこう', role: 'স্থান' }, { t: 'へ', role: 'গন্তব্য (e)' }, { t: 'いきます', role: 'ক্রিয়া' }] },
+      { jp: 'にほんへいきたいです。', bn: 'জাপানে যেতে চাই।', parts: [{ t: 'にほん', role: 'দেশ' }, { t: 'へ', role: 'গন্তব্য' }, { t: 'いきたいです', role: 'ইচ্ছা' }] },
+      { jp: 'スーパーへかえります。', bn: 'সুপারমার্কেট থেকে ফিরি।', parts: [{ t: 'スーパー', role: 'স্থান' }, { t: 'へ', role: 'গন্তব্য' }, { t: 'かえります', role: 'ফেরা' }] },
+      { jp: 'ともだちといきます。', bn: 'বন্ধুর সাথে যাই।', parts: [{ t: 'ともだち', role: 'ব্যক্তি' }, { t: 'と', role: 'সাথে' }, { t: 'いきます', role: 'ক্রিয়া' }] },
+      { jp: 'あしたえきへきます。', bn: 'আগামীকাল স্টেশনে আসব।', parts: [{ t: 'あした', role: 'সময়' }, { t: 'えき', role: 'স্থান' }, { t: 'へ', role: 'গন্তব্য' }, { t: 'きます', role: 'আসা' }] }
     ]
   },
   {
@@ -116,11 +117,11 @@ const GRAMMAR_PATTERNS = [
     title: '名詞 を 食べます / 飲みます (কর্ম ও ক্রিয়া)',
     rule: 'を (o) ক্রিয়ার কর্ম (Object) নির্দেশ করে।',
     templates: [
-      { jp: 'ごはんをたべます。', bn: 'ভাত খাই।', parts: [{ t: 'ごはん', role: 'কর্ম (ভাত)' }, { t: 'を', role: 'অবজেক্ট পার্টিকেল (o)' }, { t: 'たべます', role: 'ক্রিয়া (খাই)' }] },
-      { jp: 'みずをのみます。', bn: 'পানি পান করি।', parts: [{ t: 'みず', role: 'কর্ম (পানি)' }, { t: 'を', role: 'অবজেক্ট পার্টিকেল' }, { t: 'のみます', role: 'ক্রিয়া (পান করি)' }] },
-      { jp: 'ほんをよみます。', bn: 'বই পড়ি।', parts: [{ t: 'ほん', role: 'কর্ম (বই)' }, { t: 'を', role: 'পার্টিকেল' }, { t: 'よみます', role: 'ক্রিয়া (পড়ি)' }] },
-      { jp: 'にほんごをべんきょうします。', bn: 'জাপানি ভাষা পড়ি।', parts: [{ t: 'にほんご', role: 'বিষয়' }, { t: 'を', role: 'পার্টিকেল' }, { t: 'べんきょうします', role: 'অধ্যয়ন করি' }] },
-      { jp: 'しゃしんをとります。', bn: 'ছবি তুলি।', parts: [{ t: 'しゃしん', role: 'কর্ম' }, { t: 'を', role: 'পার্টিকেল' }, { t: 'とります', role: 'ক্রিয়া (তোলা)' }] }
+      { jp: 'ごはんをたべます。', bn: 'ভাত খাই।', parts: [{ t: 'ごはん', role: 'কর্ম' }, { t: 'を', role: 'অবজেক্ট (o)' }, { t: 'たべます', role: 'খাই' }] },
+      { jp: 'みずをのみます。', bn: 'পানি পান করি।', parts: [{ t: 'みず', role: 'কর্ম' }, { t: 'を', role: 'অবজেক্ট' }, { t: 'のみます', role: 'পান করি' }] },
+      { jp: 'ほんをよみます。', bn: 'বই পড়ি।', parts: [{ t: 'ほん', role: 'কর্ম' }, { t: 'を', role: 'অবজেক্ট' }, { t: 'よみます', role: 'পড়ি' }] },
+      { jp: 'にほんごをべんきょうします。', bn: 'জাপানি ভাষা পড়ি।', parts: [{ t: 'にほんご', role: 'বিষয়' }, { t: 'を', role: 'অবজেক্ট' }, { t: 'べんきょうします', role: 'অধ্যয়ন' }] },
+      { jp: 'しゃしんをとります。', bn: 'ছবি তুলি।', parts: [{ t: 'しゃしん', role: 'কর্ম' }, { t: 'を', role: 'অবজেক্ট' }, { t: 'とります', role: 'তোলা' }] }
     ]
   }
 ];
@@ -185,43 +186,38 @@ const calculateSimilarity = (target, spoken) => {
   for (let i = 0; i < Math.min(a.length, b.length); i++) {
     if (a[i] === b[i]) matches++;
   }
-  const charSet = new Set(b.split(''));
+  const setB = new Set(b.split(''));
   let overlap = 0;
-  for (const ch of a) {
-    if (charSet.has(ch)) overlap++;
-  }
+  for (const ch of a) if (setB.has(ch)) overlap++;
   return Math.min(98, Math.round(((matches / a.length) * 0.5 + (overlap / a.length) * 0.5) * 100));
 };
 
 const analyzeJapaneseGrammar = (sentence) => {
   const raw = (sentence || '').trim();
-  if (!raw) return { tokens: [], tips: [] };
+  if (!raw) return { found: [], tips: [] };
   const particles = [
-    { token: 'は', desc: 'টপিক পার্টিকেল (wa) — বাক্যের মূল বিষয় নির্দেশ করে' },
-    { token: 'が', desc: 'সাবজেক্ট পার্টিকেল (ga) — কর্তা বা নতুন তথ্য নির্দেশ করে' },
-    { token: 'を', desc: 'অবজেক্ট পার্টিকেল (o) — ক্রিয়ার কর্ম নির্দেশ করে' },
-    { token: 'に', desc: 'সময়/স্থান/লক্ষ্য পার্টিকেল (ni)' },
-    { token: 'へ', desc: 'গন্তব্য পার্টিকেল (e) — কোন দিকে যাওয়া হচ্ছে' },
-    { token: 'で', desc: 'মাধ্যম বা কাজের স্থান পার্টিকেল (de)' },
-    { token: 'の', desc: 'মালিকানা বা সম্বন্ধ পার্টিকেল (no) — এর/র' },
-    { token: 'と', desc: 'সহচর পার্টিকেল (to) — সাথে/এবং' },
-    { token: 'も', desc: 'অন্তর্ভুক্তি পার্টিকেল (mo) — ও/এছাড়াও' },
-    { token: 'か', desc: 'প্রশ্নবোধক পার্টিকেল (ka)' }
+    { token: 'は', desc: 'টপিক পার্টিকেল (wa)' },
+    { token: 'が', desc: 'সাবজেক্ট পার্টিকেল (ga)' },
+    { token: 'を', desc: 'অবজেক্ট পার্টিকেল (o)' },
+    { token: 'に', desc: 'সময়/স্থান/লক্ষ্য (ni)' },
+    { token: 'へ', desc: 'গন্তব্য (e)' },
+    { token: 'で', desc: 'মাধ্যম/স্থান (de)' },
+    { token: 'の', desc: 'সম্বন্ধ (no)' },
+    { token: 'と', desc: 'সহচর (to)' },
+    { token: 'も', desc: 'অন্তর্ভুক্তি (mo)' },
+    { token: 'か', desc: 'প্রশ্নবোধক (ka)' }
   ];
-  const found = [];
-  particles.forEach((p) => {
-    if (raw.includes(p.token)) found.push(p);
-  });
+  const found = particles.filter((p) => raw.includes(p.token));
   const endsPolite = raw.endsWith('です') || raw.endsWith('ます') || raw.endsWith('です。') || raw.endsWith('ます。');
-  const endsNegative = raw.includes('ません') || raw.includes('じゃない') || raw.includes('ではありません');
+  const endsNeg = raw.includes('ません') || raw.includes('じゃない') || raw.includes('ではありません');
   const tips = [];
   if (found.length > 0) {
-    tips.push(`শনাক্তকৃত পার্টিকেল: ${found.map((f) => `${f.token} (${f.desc})`).join(' • ')}`);
+    tips.push(`পার্টিকেল: ${found.map((f) => `${f.token} (${f.desc})`).join(' • ')}`);
   } else {
-    tips.push('বাক্যে স্পষ্ট পার্টিকেল (は, を, に, で) পাওয়া যায়নি—বাক্যটি ঠিক আছে কি না যাচাই করুন।');
+    tips.push('বাক্যে স্পষ্ট পার্টিকেল (は, を, に, で) পাওয়া যায়নি।');
   }
-  tips.push(endsPolite ? 'বাক্যের শেষ অংশ ভদ্র (Polite) রূপে আছে।' : 'বাক্যের শেষে です বা ます যোগ করলে ভদ্র রূপ হবে।');
-  if (endsNegative) tips.push('নেতিবাচক (Negative) ফর্ম ব্যবহৃত হয়েছে।');
+  tips.push(endsPolite ? 'ভদ্র (Polite) সমাপ্তি রয়েছে।' : 'শেষে です বা ます দিলে ভদ্র রূপ হবে।');
+  if (endsNeg) tips.push('নেতিবাচক (Negative) রূপ ব্যবহৃত হয়েছে।');
   return { found, tips };
 };
 
@@ -263,27 +259,31 @@ export default function App() {
           await signInAnonymously(auth);
         }
       } catch (err) {
-        console.error('Auth init error:', err);
+        console.error('Auth error:', err);
       }
     };
     initAuth();
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setFirebaseUser(user);
+    const unsub = onAuthStateChanged(auth, (u) => {
+      setFirebaseUser(u);
       setAuthLoading(false);
     });
-    return () => unsubscribe();
+    return () => unsub();
   }, []);
 
   useEffect(() => {
     if (!firebaseUser) return;
-    const usersRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_users');
-    const unsubUsers = onSnapshot(usersRef, (snap) => setUsersList(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
-    const cardsRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards');
-    const unsubCards = onSnapshot(cardsRef, (snap) => setCards(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
-    const convRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations');
-    const unsubConv = onSnapshot(convRef, (snap) => setConversations(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
-    const gramRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_grammar');
-    const unsubGram = onSnapshot(gramRef, (snap) => setCustomGrammars(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
+    const unsubUsers = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_users'), (snap) =>
+      setUsersList(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    );
+    const unsubCards = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards'), (snap) =>
+      setCards(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    );
+    const unsubConv = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), (snap) =>
+      setConversations(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    );
+    const unsubGram = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_grammar'), (snap) =>
+      setCustomGrammars(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    );
     return () => { unsubUsers(); unsubCards(); unsubConv(); unsubGram(); };
   }, [firebaseUser]);
 
@@ -301,34 +301,27 @@ export default function App() {
     setAuthError('');
     const emailClean = formEmail.trim().toLowerCase();
     const passClean = formPassword.trim();
-    if (!emailClean || !passClean) {
-      setAuthError('অনুগ্রহ করে ইমেইল এবং পাসওয়ার্ড দিন।');
-      return;
-    }
+    if (!emailClean || !passClean) return setAuthError('ইমেইল ও পাসওয়ার্ড দিন।');
     try {
       const existing = usersList.find((u) => (u.email || '').toLowerCase() === emailClean);
       if (authMode === 'register') {
-        if (!formName.trim()) return setAuthError('আপনার পুরো নাম লিখুন।');
-        if (passClean !== formConfirmPassword.trim()) return setAuthError('দুটি পাসওয়ার্ড মেলেনি।');
-        if (existing) return setAuthError('এই ইমেইল দিয়ে আগেই একাউন্ট খোলা হয়েছে।');
+        if (!formName.trim()) return setAuthError('পূর্ণ নাম লিখুন।');
+        if (passClean !== formConfirmPassword.trim()) return setAuthError('পাসওয়ার্ড মেলেনি।');
+        if (existing) return setAuthError('এই ইমেইলে আগেই একাউন্ট আছে।');
         const isFirstAdmin = emailClean === ADMIN_EMAIL.toLowerCase();
         const docId = emailClean.replace(/[^a-z0-9]/g, '_');
         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', docId), {
           name: formName.trim(),
           email: emailClean,
           password: passClean,
-          photoUrl: '',
           role: isFirstAdmin ? 'admin' : 'student',
           status: isFirstAdmin ? 'approved' : 'pending',
           todayPractice: 0,
           totalAttempts: 0,
           quizScores: [],
           avgScore: 0,
-          completedLessons: [],
           learnedCardIds: [],
-          wrongQuestions: [],
-          recentPractice: [],
-          createdAt: new Date().toISOString()
+          wrongQuestions: []
         });
         setSessionEmail(emailClean);
         setIsLoggedIn(true);
@@ -347,16 +340,14 @@ export default function App() {
               totalAttempts: 0,
               quizScores: [],
               avgScore: 0,
-              completedLessons: [],
               learnedCardIds: [],
-              wrongQuestions: [],
-              recentPractice: []
+              wrongQuestions: []
             });
             setSessionEmail(emailClean);
             setIsLoggedIn(true);
             return;
           }
-          return setAuthError('এই ইমেইলে কোনো একাউন্ট পাওয়া যায়নি।');
+          return setAuthError('একাউন্ট পাওয়া যায়নি।');
         }
         if (existing.password !== passClean) return setAuthError('পাসওয়ার্ড ভুল হয়েছে।');
         setSessionEmail(emailClean);
@@ -388,10 +379,7 @@ export default function App() {
   if (authLoading) {
     return (
       <div className="min-h-screen bg-[#0c1e3e] flex items-center justify-center text-white">
-        <div className="text-center space-y-3">
-          <div className="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-lg font-semibold">ビジョイ日本語ラボ লোড হচ্ছে...</p>
-        </div>
+        <div className="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -399,45 +387,38 @@ export default function App() {
   if (!isLoggedIn) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#0b1b36] via-[#122b54] to-[#0f3460] flex items-center justify-center p-4">
-        <div className="w-full max-w-5xl grid md:grid-cols-12 bg-white rounded-3xl shadow-2xl overflow-hidden">
-          <div className="md:col-span-7 bg-gradient-to-br from-[#0f2952] to-[#1d4ed8] text-white p-8 md:p-10 flex flex-col justify-between">
+        <div className="w-full max-w-4xl grid md:grid-cols-12 bg-white rounded-3xl shadow-2xl overflow-hidden">
+          <div className="md:col-span-6 bg-gradient-to-br from-[#0f2952] to-[#1d4ed8] text-white p-8 flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl font-bold">ビ</div>
-                <div>
-                  <h1 className="text-2xl md:text-3xl font-extrabold">ビジョイ日本語ラボ</h1>
-                  <p className="text-blue-200 text-sm">Bijoy Nihongo Lab • জাপানি লার্নিং প্ল্যাটফর্ম</p>
-                </div>
-              </div>
-              <div className="bg-white/10 rounded-2xl p-6 space-y-3 text-sm">
-                <div className="flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-emerald-300" /><span>অধ্যায়ভিত্তিক ভোকাবুলারি ও কাঞ্জি ভয়েস কুইজ</span></div>
-                <div className="flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-emerald-300" /><span>৫টি বাক্যের অটো গ্রামার ব্যাখ্যা ও নিজে বাক্য তৈরি</span></div>
-                <div className="flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-emerald-300" /><span>কনভারসেশন ও হিরাগানা-কাতাকানা অনুশীলন</span></div>
+              <h1 className="text-2xl font-extrabold">ビジョイ日本語ラボ</h1>
+              <p className="text-blue-200 text-sm mt-1">Bijoy Nihongo Lab</p>
+              <div className="mt-6 space-y-2.5 text-sm">
+                <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-300" /> ভোকাবুলারি ও কাঞ্জি ভয়েস কুইজ</div>
+                <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-300" /> কথা বলা, গ্রামার ও বাক্য ল্যাব (বাল্ক ইমপোর্ট)</div>
+                <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-300" /> কনভারসেশন ও হিরাগানা-কাতাকানা</div>
               </div>
             </div>
-            <div className="mt-6 flex items-center gap-2 text-xs text-blue-200">
-              <Lock className="w-4 h-4 text-amber-300" />
-              <span>নিরাপত্তা নীতি: এডমিন অনুমোদনের পর সকল লেসন উন্মুক্ত হবে।</span>
+            <div className="text-xs text-blue-200 flex items-center gap-1.5 mt-6">
+              <Lock className="w-3.5 h-3.5 text-amber-300" /> এডমিন অনুমোদনের পর সকল লেসন চালু হবে।
             </div>
           </div>
-
-          <div className="md:col-span-5 p-8 md:p-10 flex flex-col justify-center bg-slate-50">
-            <div className="flex bg-slate-200/80 p-1 rounded-xl mb-6">
-              <button onClick={() => { setAuthMode('login'); setAuthError(''); }} className={`flex-1 py-2.5 text-sm font-bold rounded-lg cursor-pointer ${authMode === 'login' ? 'bg-white text-blue-700' : 'text-slate-600'}`}>লগইন</button>
-              <button onClick={() => { setAuthMode('register'); setAuthError(''); }} className={`flex-1 py-2.5 text-sm font-bold rounded-lg cursor-pointer ${authMode === 'register' ? 'bg-white text-blue-700' : 'text-slate-600'}`}>রেজিস্ট্রেশন</button>
+          <div className="md:col-span-6 p-8 bg-slate-50">
+            <div className="flex bg-slate-200 p-1 rounded-xl mb-5">
+              <button onClick={() => { setAuthMode('login'); setAuthError(''); }} className={`flex-1 py-2 text-sm font-bold rounded-lg cursor-pointer ${authMode === 'login' ? 'bg-white text-blue-700' : 'text-slate-600'}`}>লগইন</button>
+              <button onClick={() => { setAuthMode('register'); setAuthError(''); }} className={`flex-1 py-2 text-sm font-bold rounded-lg cursor-pointer ${authMode === 'register' ? 'bg-white text-blue-700' : 'text-slate-600'}`}>রেজিস্ট্রেশন</button>
             </div>
-            {authError && <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">{authError}</div>}
-            <form onSubmit={handleAuthSubmit} className="space-y-4">
+            {authError && <div className="mb-3 p-3 rounded-xl bg-red-50 text-red-700 text-xs">{authError}</div>}
+            <form onSubmit={handleAuthSubmit} className="space-y-3">
               {authMode === 'register' && (
                 <input type="text" value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="পূর্ণ নাম" className="w-full px-4 py-2.5 rounded-xl border bg-white text-sm" />
               )}
-              <input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder="ইমেইল / জিমেইল" className="w-full px-4 py-2.5 rounded-xl border bg-white text-sm" />
+              <input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder="ইমেইল" className="w-full px-4 py-2.5 rounded-xl border bg-white text-sm" />
               <input type="password" value={formPassword} onChange={(e) => setFormPassword(e.target.value)} placeholder="পাসওয়ার্ড" className="w-full px-4 py-2.5 rounded-xl border bg-white text-sm" />
               {authMode === 'register' && (
                 <input type="password" value={formConfirmPassword} onChange={(e) => setFormConfirmPassword(e.target.value)} placeholder="পাসওয়ার্ড নিশ্চিত করুন" className="w-full px-4 py-2.5 rounded-xl border bg-white text-sm" />
               )}
               <button type="submit" className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm cursor-pointer">
-                {authMode === 'login' ? 'লগইন করুন' : 'নতুন একাউন্ট তৈরি করুন'}
+                {authMode === 'login' ? 'লগইন করুন' : 'রেজিস্ট্রেশন করুন'}
               </button>
             </form>
           </div>
@@ -450,12 +431,12 @@ export default function App() {
     const isBlocked = currentUserRecord.status === 'blocked';
     return (
       <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-3xl p-8 shadow-xl text-center space-y-5">
-          <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center ${isBlocked ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'}`}>
-            {isBlocked ? <Ban className="w-8 h-8" /> : <Clock className="w-8 h-8" />}
+        <div className="max-w-md w-full bg-white rounded-3xl p-8 shadow-xl text-center space-y-4">
+          <div className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center ${isBlocked ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'}`}>
+            {isBlocked ? <Ban className="w-7 h-7" /> : <Clock className="w-7 h-7" />}
           </div>
-          <h2 className="text-2xl font-bold text-slate-800">{isBlocked ? 'একাউন্ট স্থগিত' : 'অনুমোদনের অপেক্ষায়'}</h2>
-          <button onClick={handleLogout} className="w-full py-2.5 rounded-xl bg-slate-800 text-white font-semibold text-sm">লগআউট করুন</button>
+          <h2 className="text-xl font-bold">{isBlocked ? 'একাউন্ট স্থগিত' : 'অনুমোদনের অপেক্ষায়'}</h2>
+          <button onClick={handleLogout} className="w-full py-2.5 rounded-xl bg-slate-800 text-white font-bold text-sm cursor-pointer">লগআউট</button>
         </div>
       </div>
     );
@@ -472,11 +453,11 @@ export default function App() {
 
       <header className="sticky top-0 z-40 bg-[#0b1f3f] text-white shadow-lg border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('dashboard')}>
+          <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => setActiveTab('dashboard')}>
             <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg">ビ</div>
             <div className="leading-tight">
-              <div className="font-extrabold text-base md:text-lg">ビジョイ日本語ラボ</div>
-              <div className="text-[11px] text-amber-200 hidden sm:block">ভয়েস কুইজ • গ্রামার ল্যাব • বাক্য নির্মাতা</div>
+              <div className="font-extrabold text-base">ビジョイ日本語ラボ</div>
+              <div className="text-[11px] text-amber-200 hidden sm:block">ভয়েস কুইজ • কনভারসেশন • কথা বলা, গ্রামার ও বাক্য ল্যাব</div>
             </div>
           </div>
 
@@ -484,14 +465,14 @@ export default function App() {
             <NavTab icon={<LayoutDashboard className="w-4 h-4" />} label="ড্যাশবোর্ড" active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} />
             <NavTab icon={<BookOpen className="w-4 h-4" />} label="শিখি" active={activeTab === 'learn'} onClick={() => setActiveTab('learn')} />
             <NavTab icon={<Mic className="w-4 h-4" />} label="ভয়েস কুইজ" active={activeTab === 'voice_quiz'} onClick={() => setActiveTab('voice_quiz')} />
-            <NavTab icon={<GraduationCap className="w-4 h-4" />} label="গ্রামার ও বাক্য" active={activeTab === 'grammar'} onClick={() => setActiveTab('grammar')} />
             <NavTab icon={<HelpCircle className="w-4 h-4" />} label="কনভারসেশন" active={activeTab === 'conversation'} onClick={() => setActiveTab('conversation')} />
+            <NavTab icon={<GraduationCap className="w-4 h-4" />} label="কথা বলা, গ্রামার ও বাক্য ল্যাব" active={activeTab === 'grammar_lab'} onClick={() => setActiveTab('grammar_lab')} />
             <NavTab icon={<Sparkles className="w-4 h-4" />} label="হিরাগানা-কাতাকানা" active={activeTab === 'kana'} onClick={() => setActiveTab('kana')} />
             {isAdmin && <NavTab icon={<Shield className="w-4 h-4" />} label="এডমিন" active={activeTab === 'admin'} onClick={() => setActiveTab('admin')} />}
           </nav>
 
           <div className="flex items-center gap-2">
-            <button onClick={() => setShowSettingsModal(true)} className="flex items-center gap-2 bg-[#163059] px-3 py-1.5 rounded-full text-sm cursor-pointer">
+            <button onClick={() => setShowSettingsModal(true)} className="flex items-center gap-1.5 bg-[#163059] px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer">
               <Settings className="w-3.5 h-3.5 text-blue-200" />
               <span className="hidden sm:inline">{currentUserRecord?.name || sessionEmail}</span>
             </button>
@@ -507,23 +488,30 @@ export default function App() {
           <DashboardView
             user={currentUserRecord}
             cards={cards}
-            onStartLesson={(lvl, lsn) => { setSelectedLevel(lvl); setSelectedLesson(lsn); setActiveTab('learn'); }}
-            onGoTab={(t) => setActiveTab(t)}
+            conversations={conversations}
+            customGrammars={customGrammars}
+            onGoTab={setActiveTab}
           />
         )}
         {activeTab === 'learn' && (
-          <LearnView level={selectedLevel} lesson={selectedLesson} setLevel={setSelectedLevel} setLesson={setSelectedLesson} cards={cards} user={currentUserRecord} updateUserDoc={updateUserDoc} notify={notify} />
-        )}
-        {activeTab === 'voice_quiz' && (
-          <VoiceVocabKanjiQuizView level={selectedLevel} lesson={selectedLesson} setLevel={setSelectedLevel} setLesson={setSelectedLesson} cards={cards} user={currentUserRecord} updateUserDoc={updateUserDoc} notify={notify} />
-        )}
-        {activeTab === 'grammar' && (
-          <GrammarAndSentenceLabView
+          <LearnView
             level={selectedLevel}
             lesson={selectedLesson}
             setLevel={setSelectedLevel}
             setLesson={setSelectedLesson}
-            customGrammars={customGrammars}
+            cards={cards}
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
+            notify={notify}
+          />
+        )}
+        {activeTab === 'voice_quiz' && (
+          <VoiceVocabKanjiQuizView
+            level={selectedLevel}
+            lesson={selectedLesson}
+            setLevel={setSelectedLevel}
+            setLesson={setSelectedLesson}
+            cards={cards}
             user={currentUserRecord}
             updateUserDoc={updateUserDoc}
             notify={notify}
@@ -541,9 +529,19 @@ export default function App() {
             notify={notify}
           />
         )}
-        {activeTab === 'kana' && (
-          <KanaQuizView user={currentUserRecord} updateUserDoc={updateUserDoc} notify={notify} />
+        {activeTab === 'grammar_lab' && (
+          <SpeakingGrammarSentenceLabView
+            level={selectedLevel}
+            lesson={selectedLesson}
+            setLevel={setSelectedLevel}
+            setLesson={setSelectedLesson}
+            customGrammars={customGrammars}
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
+            notify={notify}
+          />
         )}
+        {activeTab === 'kana' && <KanaView />}
         {activeTab === 'admin' && isAdmin && (
           <AdminPanel
             usersList={usersList}
@@ -555,49 +553,59 @@ export default function App() {
         )}
       </main>
 
-      {showSettingsModal && <SettingsModal user={currentUserRecord} onClose={() => setShowSettingsModal(false)} updateUserDoc={updateUserDoc} onLogout={handleLogout} notify={notify} />}
+      {showSettingsModal && (
+        <SettingsModal
+          user={currentUserRecord}
+          onClose={() => setShowSettingsModal(false)}
+          updateUserDoc={updateUserDoc}
+          onLogout={handleLogout}
+          notify={notify}
+        />
+      )}
     </div>
   );
 }
 
 function NavTab({ icon, label, active, onClick }) {
   return (
-    <button onClick={onClick} className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-xs md:text-sm font-bold transition whitespace-nowrap cursor-pointer ${active ? 'bg-white text-[#0b1f3f] shadow-sm' : 'text-blue-100 hover:text-white'}`}>
+    <button
+      onClick={onClick}
+      className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+        active ? 'bg-white text-[#0b1f3f] shadow-sm' : 'text-blue-100 hover:text-white'
+      }`}
+    >
       {icon}
       <span>{label}</span>
     </button>
   );
 }
 
-function DashboardView({ user, cards, onStartLesson, onGoTab }) {
+function DashboardView({ user, cards, conversations, customGrammars, onGoTab }) {
   return (
     <div className="space-y-6">
       <div className="rounded-3xl bg-gradient-to-r from-[#0d2b5c] via-[#173f7e] to-[#1e54a6] text-white p-6 md:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-400/40 text-amber-200 px-3 py-1 rounded-full text-xs font-bold">
-            <Flame className="w-3.5 h-3.5" /> নতুন যুক্ত হয়েছে: ভয়েস কুইজ ও গ্রামার ল্যাব
+            <Flame className="w-3.5 h-3.5" /> ভয়েস কুইজ + কথা বলা, গ্রামার ও বাক্য ল্যাব
           </div>
           <h2 className="text-2xl md:text-3xl font-extrabold">স্বাগতম, {user?.name || 'শিক্ষার্থী'}!</h2>
-          <p className="text-sm text-blue-100">অধ্যায়ভিত্তিক ভোকাবুলারি/কাঞ্জির উত্তর ভয়েজে বলুন এবং ৫টি বাক্যের অটো গ্রামার ব্যাখ্যা দেখুন।</p>
+          <p className="text-sm text-blue-100">অধ্যায়ভিত্তিক ভোকাবুলারি/কাঞ্জি ভয়েস কুইজ দিন এবং বাল্ক ইমপোর্ট দিয়ে গ্রামার ও বাক্য যোগ করুন।</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <button onClick={() => onGoTab('voice_quiz')} className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center gap-2 cursor-pointer">
-            <Mic className="w-4 h-4" /> ভয়েস কুইজ শুরু করুন
+            <Mic className="w-4 h-4" /> ভয়েস কুইজ
           </button>
-          <button onClick={() => onGoTab('grammar')} className="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm flex items-center gap-2 cursor-pointer">
-            <PenTool className="w-4 h-4" /> গ্রামার ও বাক্য ল্যাব
-          </button>
-          <button onClick={() => onStartLesson('starter', 1)} className="px-5 py-3 rounded-2xl bg-blue-500 hover:bg-blue-400 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
-            <Play className="w-4 h-4" /> লেসন ১
+          <button onClick={() => onGoTab('grammar_lab')} className="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm flex items-center gap-2 cursor-pointer">
+            <PenTool className="w-4 h-4" /> কথা বলা, গ্রামার ও বাক্য ল্যাব
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatBox title="আজকের অনুশীলন" value={`${user?.todayPractice || 0} টি`} icon={<Flame className="w-5 h-5 text-blue-600" />} />
-        <StatBox title="মোট চেষ্টা" value={`${user?.totalAttempts || 0} বার`} icon={<Sparkles className="w-5 h-5 text-purple-600" />} />
-        <StatBox title="গড় স্কোর" value={`${user?.avgScore || 0}%`} icon={<Trophy className="w-5 h-5 text-emerald-600" />} />
-        <StatBox title="মোট কার্ড" value={`${cards.length} টি`} icon={<Target className="w-5 h-5 text-indigo-600" />} />
+        <StatBox title="ভোকাব/কাঞ্জি কার্ড" value={`${cards.length} টি`} icon={<Target className="w-5 h-5 text-blue-600" />} />
+        <StatBox title="কনভারসেশন" value={`${conversations.length} টি`} icon={<MessageSquare className="w-5 h-5 text-emerald-600" />} />
+        <StatBox title="গ্রামার ও বাক্য" value={`${customGrammars.length} টি`} icon={<Layers className="w-5 h-5 text-indigo-600" />} />
+        <StatBox title="গড় স্কোর" value={`${user?.avgScore || 0}%`} icon={<Trophy className="w-5 h-5 text-amber-600" />} />
       </div>
     </div>
   );
@@ -615,424 +623,223 @@ function StatBox({ title, value, icon }) {
   );
 }
 
-// ==========================================
-// NEW: 5-SENTENCE AUTO GRAMMAR BREAKDOWN + SELF SENTENCE BUILDER + DIRECT SUBMIT
-// ==========================================
-function GrammarAndSentenceLabView({ level, lesson, setLevel, setLesson, customGrammars, user, updateUserDoc, notify }) {
-  const [patternId, setPatternId] = useState(GRAMMAR_PATTERNS[0].id);
-  const [customSentence, setCustomSentence] = useState('');
-  const [customMeaning, setCustomMeaning] = useState('');
-  const [grammarTitle, setGrammarTitle] = useState('');
-  const [grammarRule, setGrammarRule] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
-  const [voiceFeedback, setVoiceFeedback] = useState(null);
-  const recognitionRef = useRef(null);
-
-  const selectedPattern = GRAMMAR_PATTERNS.find((p) => p.id === patternId) || GRAMMAR_PATTERNS[0];
-  const customAnalysis = useMemo(() => analyzeJapaneseGrammar(customSentence), [customSentence]);
-
-  const savedGrammarsForLesson = useMemo(
-    () => customGrammars.filter((g) => (g.level || 'starter') === level && Number(g.lesson || 1) === Number(lesson)),
-    [customGrammars, level, lesson]
-  );
-
-  const handleVoiceSentence = () => {
-    if (isRecording) {
-      recognitionRef.current?.stop();
-      setIsRecording(false);
-      return;
-    }
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      notify('ভয়েস রিকগনিশন সাপোর্ট করে না', 'error');
-      return;
-    }
-    const rec = new SpeechRecognition();
-    rec.lang = 'ja-JP';
-    recognitionRef.current = rec;
-    setIsRecording(true);
-    rec.onresult = async (e) => {
-      const spoken = e.results[0][0].transcript;
-      setCustomSentence(spoken);
-      const analysis = analyzeJapaneseGrammar(spoken);
-      setVoiceFeedback({ spoken, analysis });
-      await updateUserDoc({ totalAttempts: (user?.totalAttempts || 0) + 1 });
-    };
-    rec.onerror = () => setIsRecording(false);
-    rec.onend = () => setIsRecording(false);
-    rec.start();
-  };
-
-  const handleSubmitGrammarAndSentence = async (e) => {
-    e.preventDefault();
-    if (!customSentence.trim() && !grammarTitle.trim()) {
-      notify('বাক্য অথবা গ্রামারের শিরোনাম লিখুন', 'error');
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const parts = (customAnalysis.found || []).map((f) => ({ t: f.token, role: f.desc }));
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_grammar'), {
-        level,
-        lesson: Number(lesson),
-        patternTitle: grammarTitle.trim() || selectedPattern.title,
-        rule: grammarRule.trim() || (customAnalysis.tips[0] || selectedPattern.rule),
-        sentence: customSentence.trim(),
-        meaning: customMeaning.trim(),
-        parts,
-        createdBy: user?.email || 'admin',
-        createdAt: new Date().toISOString()
-      });
-      setGrammarTitle('');
-      setGrammarRule('');
-      setCustomSentence('');
-      setCustomMeaning('');
-      setVoiceFeedback(null);
-      notify('গ্রামার ও বাক্য সফলভাবে সাবমিট হয়েছে!');
-    } catch {
-      notify('সাবমিট করতে সমস্যা হয়েছে', 'error');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-3xl p-5 border flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          <select value={level} onChange={(e) => setLevel(e.target.value)} className="px-4 py-2 rounded-xl border text-sm font-bold">
-            {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
-          <select value={lesson} onChange={(e) => setLesson(Number(e.target.value))} className="px-4 py-2 rounded-xl border text-sm font-bold">
-            {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
-          </select>
-          {GRAMMAR_PATTERNS.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => setPatternId(p.id)}
-              className={`px-4 py-2 rounded-xl text-xs md:text-sm font-bold cursor-pointer ${
-                patternId === p.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'
-              }`}
-            >
-              {p.title}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="bg-white rounded-3xl p-6 border space-y-4">
-        <div>
-          <h3 className="text-lg font-extrabold text-slate-900">৫টি বাক্যের অটো গ্রামার ব্যাখ্যা</h3>
-          <p className="text-xs text-slate-600 mt-1">{selectedPattern.rule}</p>
-        </div>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {selectedPattern.templates.slice(0, 5).map((item, idx) => (
-            <div key={idx} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-[11px] font-bold text-indigo-600">বাক্য #{idx + 1}</div>
-                  <div className="text-base font-extrabold text-slate-900">{item.jp}</div>
-                  <div className="text-xs text-slate-600">{item.bn}</div>
-                </div>
-                <button onClick={() => playAudio(item.jp)} className="p-2 rounded-xl bg-white border hover:bg-indigo-50 cursor-pointer">
-                  <Volume2 className="w-4 h-4 text-indigo-600" />
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {item.parts.map((pt, i) => (
-                  <span key={i} className="px-2 py-1 rounded-lg bg-white border text-[11px]">
-                    <strong className="text-blue-700">{pt.t}</strong> <span className="text-slate-500">({pt.role})</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <form onSubmit={handleSubmitGrammarAndSentence} className="bg-white rounded-3xl p-6 border space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-lg font-extrabold text-slate-900">নিজে বাক্য তৈরি করুন ও সরাসরি সাবমিট দিন</h3>
-            <p className="text-xs text-slate-500">যেকোনো জাপানি বাক্য, গ্রামার নিয়ম ও অর্থ লিখে/বলে সরাসরি এই লেসনে সেভ করুন।</p>
-          </div>
-          <button
-            type="button"
-            onClick={handleVoiceSentence}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-2 cursor-pointer ${
-              isRecording ? 'bg-red-600 animate-pulse' : 'bg-rose-500 hover:bg-rose-600'
-            }`}
-          >
-            {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-            {isRecording ? 'শুনছি... থামুন' : 'ভয়েজে বাক্য বলুন'}
-          </button>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-3">
-          <input
-            value={grammarTitle}
-            onChange={(e) => setGrammarTitle(e.target.value)}
-            placeholder="গ্রামারের শিরোনাম (যেমন: 〜てもいいですか)"
-            className="px-4 py-3 rounded-2xl border text-sm font-semibold"
-          />
-          <input
-            value={grammarRule}
-            onChange={(e) => setGrammarRule(e.target.value)}
-            placeholder="গ্রামারের ব্যাখ্যা / নিয়ম (ঐচ্ছিক)"
-            className="px-4 py-3 rounded-2xl border text-sm"
-          />
-          <input
-            value={customSentence}
-            onChange={(e) => setCustomSentence(e.target.value)}
-            placeholder="জাপানি বাক্য (যেমন: わたしはまいにちにほんごをべんきょうします。)"
-            className="px-4 py-3 rounded-2xl border text-sm font-semibold"
-          />
-          <input
-            value={customMeaning}
-            onChange={(e) => setCustomMeaning(e.target.value)}
-            placeholder="বাংলা অর্থ"
-            className="px-4 py-3 rounded-2xl border text-sm"
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => customSentence && playAudio(customSentence)} className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-            <Volume2 className="w-4 h-4" /> বাক্যটি শুনুন
-          </button>
-          <button type="submit" disabled={submitting} className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer disabled:opacity-60">
-            <Upload className="w-4 h-4" /> {submitting ? 'সাবমিট হচ্ছে...' : 'গ্রামার ও বাক্য সাবমিট করুন'}
-          </button>
-        </div>
-
-        {customSentence.trim() && (
-          <div className="rounded-2xl bg-indigo-50 border border-indigo-200 p-4 space-y-2 text-xs text-indigo-950">
-            <div className="font-extrabold">অটো গ্রামার বিশ্লেষণ:</div>
-            {customAnalysis.tips.map((t, i) => (
-              <div key={i}>• {t}</div>
-            ))}
-            {voiceFeedback && <div className="text-emerald-800 font-bold">ভয়েস ইনপুট: {voiceFeedback.spoken}</div>}
-          </div>
-        )}
-
-        {savedGrammarsForLesson.length > 0 && (
-          <div className="pt-3 border-t space-y-2">
-            <div className="text-sm font-extrabold text-slate-800">এই লেসনে আপনার সাবমিট করা গ্রামার ও বাক্য ({savedGrammarsForLesson.length})</div>
-            <div className="grid md:grid-cols-2 gap-3">
-              {savedGrammarsForLesson.map((g) => (
-                <div key={g.id} className="p-4 rounded-2xl border bg-slate-50 space-y-1">
-                  <div className="text-xs font-bold text-indigo-600">{g.patternTitle}</div>
-                  {g.sentence && <div className="text-base font-extrabold text-slate-900">{g.sentence}</div>}
-                  {g.meaning && <div className="text-xs text-slate-600">{g.meaning}</div>}
-                  {g.rule && <div className="text-[11px] text-slate-500">{g.rule}</div>}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </form>
-    </div>
-  );
-}
-
-// ==========================================
-// NEW: 5-SENTENCE AUTO GRAMMAR BREAKDOWN + SELF SENTENCE BUILDER
-// ==========================================
-function GrammarAndSentenceLabView({ user, updateUserDoc, notify }) {
-  const [patternId, setPatternId] = useState(GRAMMAR_PATTERNS[0].id);
-  const [customSentence, setCustomSentence] = useState('');
-  const [customMeaning, setCustomMeaning] = useState('');
-  const [isRecording, setIsRecording] = useState(false);
-  const [voiceFeedback, setVoiceFeedback] = useState(null);
-  const recognitionRef = useRef(null);
-
-  const selectedPattern = GRAMMAR_PATTERNS.find((p) => p.id === patternId) || GRAMMAR_PATTERNS[0];
-  const customAnalysis = useMemo(() => analyzeJapaneseGrammar(customSentence), [customSentence]);
-
-  const handleVoiceSentence = () => {
-    if (isRecording) {
-      recognitionRef.current?.stop();
-      setIsRecording(false);
-      return;
-    }
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      notify('ভয়েস রিকগনিশন সাপোর্ট করে না', 'error');
-      return;
-    }
-    const rec = new SpeechRecognition();
-    rec.lang = 'ja-JP';
-    recognitionRef.current = rec;
-    setIsRecording(true);
-    rec.onresult = async (e) => {
-      const spoken = e.results[0][0].transcript;
-      setCustomSentence(spoken);
-      const analysis = analyzeJapaneseGrammar(spoken);
-      setVoiceFeedback({ spoken, analysis });
-      await updateUserDoc({ totalAttempts: (user?.totalAttempts || 0) + 1 });
-    };
-    rec.onerror = () => setIsRecording(false);
-    rec.onend = () => setIsRecording(false);
-    rec.start();
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-3xl p-5 border flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {GRAMMAR_PATTERNS.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => setPatternId(p.id)}
-              className={`px-4 py-2 rounded-xl text-xs md:text-sm font-bold cursor-pointer ${
-                patternId === p.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'
-              }`}
-            >
-              {p.title}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="bg-white rounded-3xl p-6 border space-y-4">
-        <div>
-          <h3 className="text-lg font-extrabold text-slate-900">৫টি বাক্যের অটো গ্রামার ব্যাখ্যা</h3>
-          <p className="text-xs text-slate-600 mt-1">{selectedPattern.rule}</p>
-        </div>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {selectedPattern.templates.slice(0, 5).map((item, idx) => (
-            <div key={idx} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-[11px] font-bold text-indigo-600">বাক্য #{idx + 1}</div>
-                  <div className="text-base font-extrabold text-slate-900">{item.jp}</div>
-                  <div className="text-xs text-slate-600">{item.bn}</div>
-                </div>
-                <button onClick={() => playAudio(item.jp)} className="p-2 rounded-xl bg-white border hover:bg-indigo-50 cursor-pointer">
-                  <Volume2 className="w-4 h-4 text-indigo-600" />
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {item.parts.map((pt, i) => (
-                  <span key={i} className="px-2 py-1 rounded-lg bg-white border text-[11px]">
-                    <strong className="text-blue-700">{pt.t}</strong> <span className="text-slate-500">({pt.role})</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="bg-white rounded-3xl p-6 border space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-lg font-extrabold text-slate-900">নিজে নিজে বাক্য তৈরি ও ভয়েজে বলুন</h3>
-            <p className="text-xs text-slate-500">জাপানি বাক্য লিখুন বা মাইকে বলুন—অটোমেটিক পার্টিকেল ও গ্রামার বিশ্লেষণ দেখাবে।</p>
-          </div>
-          <button
-            onClick={handleVoiceSentence}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-2 cursor-pointer ${
-              isRecording ? 'bg-red-600 animate-pulse' : 'bg-rose-500 hover:bg-rose-600'
-            }`}
-          >
-            {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-            {isRecording ? 'শুনছি... থামুন' : 'ভয়েজে বাক্য বলুন'}
-          </button>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-3">
-          <input
-            value={customSentence}
-            onChange={(e) => setCustomSentence(e.target.value)}
-            placeholder="যেমন: わたしはまいにちにほんごをべんきょうします。"
-            className="px-4 py-3 rounded-2xl border text-sm font-semibold"
-          />
-          <input
-            value={customMeaning}
-            onChange={(e) => setCustomMeaning(e.target.value)}
-            placeholder="বাংলা অর্থ (ঐচ্ছিক)"
-            className="px-4 py-3 rounded-2xl border text-sm"
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => customSentence && playAudio(customSentence)} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-            <Volume2 className="w-4 h-4" /> বাক্যটি শুনুন
-          </button>
-        </div>
-
-        {customSentence.trim() && (
-          <div className="rounded-2xl bg-indigo-50 border border-indigo-200 p-4 space-y-2 text-xs text-indigo-950">
-            <div className="font-extrabold">অটো গ্রামার বিশ্লেষণ:</div>
-            {customAnalysis.tips.map((t, i) => (
-              <div key={i}>• {t}</div>
-            ))}
-            {voiceFeedback && <div className="text-emerald-800 font-bold">ভয়েস ইনপুট: {voiceFeedback.spoken}</div>}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ==========================================
-// EXISTING LEARN, CONVERSATION, KANA, ADMIN, SETTINGS
-// ==========================================
 function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
-  const [cardType, setCardType] = useState('vocab');
+  const [type, setType] = useState('vocab');
   const [idx, setIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
   const list = useMemo(
-    () => cards.filter((c) => c.level === level && Number(c.lesson) === Number(lesson) && c.type === cardType),
-    [cards, level, lesson, cardType]
+    () => cards.filter((c) => c.level === level && Number(c.lesson) === Number(lesson) && c.type === type),
+    [cards, level, lesson, type]
   );
   const current = list[idx % Math.max(1, list.length)] || null;
+
+  return (
+    <div className="space-y-5">
+      <div className="bg-white rounded-3xl p-4 border flex flex-wrap gap-2">
+        <select value={level} onChange={(e) => { setLevel(e.target.value); setIdx(0); }} className="px-4 py-2 rounded-xl border text-sm font-bold">
+          {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+        <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setIdx(0); }} className="px-4 py-2 rounded-xl border text-sm font-bold">
+          {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+        </select>
+        <button onClick={() => { setType('vocab'); setIdx(0); }} className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${type === 'vocab' ? 'bg-blue-600 text-white' : 'bg-slate-100'}`}>ভোকাবুলারি</button>
+        <button onClick={() => { setType('kanji'); setIdx(0); }} className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${type === 'kanji' ? 'bg-blue-600 text-white' : 'bg-slate-100'}`}>কাঞ্জি</button>
+      </div>
+
+      {!current ? (
+        <div className="bg-white rounded-3xl p-10 text-center border text-slate-500">এই লেসনে কোনো কার্ড নেই।</div>
+      ) : (
+        <div className="max-w-xl mx-auto bg-white rounded-3xl p-8 border shadow-sm text-center space-y-5">
+          <div onClick={() => setFlipped(!flipped)} className="cursor-pointer py-8 space-y-2">
+            <div className="text-4xl font-extrabold text-slate-900">{current.kanji || current.japanese}</div>
+            {current.kanji && <div className="text-lg text-blue-600 font-bold">{current.japanese}</div>}
+            {flipped && <div className="text-2xl font-extrabold text-emerald-600 pt-2">{current.bengali}</div>}
+          </div>
+          <div className="flex justify-center gap-2">
+            <button onClick={() => playAudio(current.japanese)} className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"><Volume2 className="w-4 h-4" /> শুনুন</button>
+            <button onClick={() => setFlipped(!flipped)} className="px-4 py-2.5 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">উত্তর দেখুন</button>
+            <button
+              onClick={async () => {
+                const nextIds = Array.from(new Set([...(user?.learnedCardIds || []), current.id]));
+                await updateUserDoc({ learnedCardIds: nextIds, todayPractice: (user?.todayPractice || 0) + 1 });
+                notify('শিখেছি হিসেবে সেভ হয়েছে');
+                setIdx((i) => i + 1);
+                setFlipped(false);
+              }}
+              className="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+            >
+              <Check className="w-4 h-4" /> শিখেছি
+            </button>
+            <button onClick={() => { setIdx((i) => i + 1); setFlipped(false); }} className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer">পরেরটি <ChevronRight className="w-4 h-4" /></button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// SIDE-BY-SIDE: CHAPTER VOCAB & KANJI VOICE QUIZ
+// ==========================================
+function VoiceVocabKanjiQuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
+  const [quizType, setQuizType] = useState('all'); // all | vocab | kanji
+  const [qIdx, setQIdx] = useState(0);
+  const [isRecording, setIsRecording] = useState(false);
+  const [result, setResult] = useState(null);
+  const [scoreLog, setScoreLog] = useState([]);
+  const recRef = useRef(null);
+
+  const pool = useMemo(() => {
+    const filtered = cards.filter(
+      (c) => c.level === level && Number(c.lesson) === Number(lesson) && (quizType === 'all' || c.type === quizType)
+    );
+    return filtered.length > 0 ? filtered : FALLBACK_QUIZ_QUESTIONS;
+  }, [cards, level, lesson, quizType]);
+
+  const current = pool[qIdx % pool.length];
+
+  const toggleMic = () => {
+    if (isRecording) {
+      recRef.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return notify('ব্রাউজারে ভয়েস সাপোর্ট নেই', 'error');
+    const rec = new SR();
+    rec.lang = 'ja-JP';
+    recRef.current = rec;
+    setIsRecording(true);
+    rec.onresult = async (e) => {
+      const spoken = e.results[0][0].transcript;
+      const sim = Math.max(
+        calculateSimilarity(current.japanese, spoken),
+        current.kanji ? calculateSimilarity(current.kanji, spoken) : 0
+      );
+      const passed = sim >= 60;
+      const entry = { id: current.id, bengali: current.bengali, target: current.japanese, spoken, sim, passed };
+      setResult(entry);
+      setScoreLog((prev) => [entry, ...prev.slice(0, 9)]);
+      const prevScores = user?.quizScores || [];
+      const nextScores = [...prevScores, sim];
+      const avg = Math.round(nextScores.reduce((a, b) => a + b, 0) / nextScores.length);
+      await updateUserDoc({
+        totalAttempts: (user?.totalAttempts || 0) + 1,
+        todayPractice: (user?.todayPractice || 0) + 1,
+        quizScores: nextScores,
+        avgScore: avg
+      });
+    };
+    rec.onerror = () => setIsRecording(false);
+    rec.onend = () => setIsRecording(false);
+    rec.start();
+  };
+
+  return (
+    <div className="grid lg:grid-cols-12 gap-6">
+      <div className="lg:col-span-8 bg-white rounded-3xl p-6 border space-y-5">
+        <div className="flex flex-wrap gap-2">
+          <select value={level} onChange={(e) => { setLevel(e.target.value); setQIdx(0); setResult(null); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
+            {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+          <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setQIdx(0); setResult(null); }} className="px-3 py-2 rounded-xl border text-sm font-bold">
+            {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+          </select>
+          <button onClick={() => setQuizType('all')} className={`px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ${quizType === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-100'}`}>সব</button>
+          <button onClick={() => setQuizType('vocab')} className={`px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ${quizType === 'vocab' ? 'bg-blue-600 text-white' : 'bg-slate-100'}`}>ভোকাবুলারি</button>
+          <button onClick={() => setQuizType('kanji')} className={`px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ${quizType === 'kanji' ? 'bg-blue-600 text-white' : 'bg-slate-100'}`}>কাঞ্জি</button>
+        </div>
+
+        <div className="rounded-3xl bg-slate-50 border p-8 text-center space-y-3">
+          <div className="text-xs font-bold uppercase text-blue-600">
+            অধ্যায় {lesson} • {current.type === 'kanji' ? 'কাঞ্জি প্রশ্ন' : 'ভোকাবুলারি প্রশ্ন'} ({(qIdx % pool.length) + 1}/{pool.length})
+          </div>
+          <div className="text-3xl md:text-4xl font-extrabold text-slate-900">{current.bengali}</div>
+          <div className="text-xs text-slate-500">বাংলা অর্থ দেখে জাপানি উত্তর ভয়েজে বলুন</div>
+
+          <div className="flex flex-wrap justify-center gap-3 pt-3">
+            <button
+              onClick={toggleMic}
+              className={`px-6 py-3 rounded-2xl font-extrabold text-sm text-white flex items-center gap-2 cursor-pointer ${
+                isRecording ? 'bg-red-600 animate-pulse' : 'bg-rose-500 hover:bg-rose-600'
+              }`}
+            >
+              {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              {isRecording ? 'শুনছি... থামুন' : 'উত্তর ভয়েজে বলুন'}
+            </button>
+            <button onClick={() => playAudio(current.japanese)} className="px-4 py-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+              <Volume2 className="w-4 h-4" /> উত্তর শুনুন
+            </button>
+            <button onClick={() => { setQIdx((i) => i + 1); setResult(null); }} className="px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+              <RotateCcw className="w-4 h-4" /> পরের প্রশ্ন
+            </button>
+          </div>
+        </div>
+
+        {result && (
+          <div className={`rounded-2xl p-4 border flex items-center justify-between ${result.passed ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
+            <div>
+              <div className="text-sm font-extrabold">আপনি বলেছেন: {result.spoken}</div>
+              <div className="text-xs text-slate-600">সঠিক উত্তর: {current.kanji ? `${current.kanji} (${current.japanese})` : current.japanese}</div>
+            </div>
+            <div className="text-2xl font-extrabold text-blue-700">{result.sim}%</div>
+          </div>
+        )}
+      </div>
+
+      <div className="lg:col-span-4 bg-white rounded-3xl p-5 border space-y-3">
+        <h3 className="font-extrabold text-sm text-slate-900">সাম্প্রতিক ভয়েস কুইজ ফল</h3>
+        {scoreLog.length === 0 ? (
+          <p className="text-xs text-slate-400">এখনো কোনো উত্তর দেওয়া হয়নি।</p>
+        ) : (
+          <div className="space-y-2">
+            {scoreLog.map((item, i) => (
+              <div key={i} className="p-3 rounded-2xl bg-slate-50 border flex items-center justify-between text-xs">
+                <div>
+                  <div className="font-bold">{item.bengali}</div>
+                  <div className="text-slate-500">বলেছেন: {item.spoken}</div>
+                </div>
+                <span className={`font-extrabold px-2.5 py-1 rounded-lg ${item.passed ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                  {item.sim}%
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function ConversationView({ level, lesson, setLevel, setLesson, conversations, user, updateUserDoc, notify }) {
   const [speaker, setSpeaker] = useState('A');
   const [japanese, setJapanese] = useState('');
   const [bengali, setBengali] = useState('');
   const [audioUrl, setAudioUrl] = useState('');
-  const [saving, setSaving] = useState(false);
 
   const list = conversations.filter((c) => (c.level || 'starter') === level && Number(c.lesson || 1) === Number(lesson));
 
-  const handleAddConversation = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!japanese.trim() || !bengali.trim()) {
-      notify('জাপানি বাক্য ও বাংলা অর্থ দিন', 'error');
-      return;
-    }
-    setSaving(true);
-    try {
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), {
-        level,
-        lesson: Number(lesson),
-        speaker,
-        japanese: japanese.trim(),
-        bengali: bengali.trim(),
-        audioUrl: audioUrl.trim(),
-        createdBy: user?.email || 'admin',
-        createdAt: new Date().toISOString()
-      });
-      setJapanese('');
-      setBengali('');
-      setAudioUrl('');
-      await updateUserDoc({ totalAttempts: (user?.totalAttempts || 0) + 1 });
-      notify('কথা বলার বাক্য সাবমিট হয়েছে!');
-    } catch {
-      notify('সাবমিট করতে সমস্যা হয়েছে', 'error');
-    } finally {
-      setSaving(false);
-    }
+    if (!japanese.trim() || !bengali.trim()) return notify('জাপানি ও বাংলা বাক্য দিন', 'error');
+    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), {
+      level,
+      lesson: Number(lesson),
+      speaker,
+      japanese: japanese.trim(),
+      bengali: bengali.trim(),
+      audioUrl: audioUrl.trim(),
+      createdBy: user?.email || 'admin'
+    });
+    setJapanese('');
+    setBengali('');
+    setAudioUrl('');
+    notify('কনভারসেশন বাক্য সাবমিট হয়েছে!');
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="bg-white rounded-3xl p-4 border flex flex-wrap gap-2">
         <select value={level} onChange={(e) => setLevel(e.target.value)} className="px-4 py-2 rounded-xl border text-sm font-bold">
           {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -1042,20 +849,18 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
         </select>
       </div>
 
-      <form onSubmit={handleAddConversation} className="bg-white rounded-3xl p-5 border space-y-3">
-        <div className="font-extrabold text-sm text-slate-900">নতুন কথা বলার বাক্য (Conversation) সাবমিট করুন</div>
+      <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-5 border space-y-3">
+        <div className="font-extrabold text-sm">নতুন কনভারসেশন বাক্য সাবমিট</div>
         <div className="grid md:grid-cols-4 gap-2">
           <select value={speaker} onChange={(e) => setSpeaker(e.target.value)} className="px-3 py-2.5 rounded-xl border text-sm font-bold">
             <option value="A">বক্তা A</option>
             <option value="B">বক্তা B</option>
           </select>
-          <input value={japanese} onChange={(e) => setJapanese(e.target.value)} placeholder="জাপানি বাক্য" className="px-3 py-2.5 rounded-xl border text-sm font-semibold" />
+          <input value={japanese} onChange={(e) => setJapanese(e.target.value)} placeholder="জাপানি বাক্য" className="px-3 py-2.5 rounded-xl border text-sm" />
           <input value={bengali} onChange={(e) => setBengali(e.target.value)} placeholder="বাংলা অর্থ" className="px-3 py-2.5 rounded-xl border text-sm" />
           <input value={audioUrl} onChange={(e) => setAudioUrl(e.target.value)} placeholder="অডিও লিংক (ঐচ্ছিক)" className="px-3 py-2.5 rounded-xl border text-sm" />
         </div>
-        <button type="submit" disabled={saving} className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-60">
-          {saving ? 'সাবমিট হচ্ছে...' : 'কনভারসেশন বাক্য সাবমিট করুন'}
-        </button>
+        <button type="submit" className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">সাবমিট করুন</button>
       </form>
 
       <div className="grid md:grid-cols-2 gap-4">
@@ -1075,21 +880,248 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
     </div>
   );
 }
+
+// ==========================================
+// DEDICATED TAB: কথা বলা, গ্রামার ও বাক্য ল্যাব (WITH BULK IMPORT + 5-SENTENCE AUTO BREAKDOWN)
+// ==========================================
+function SpeakingGrammarSentenceLabView({ level, lesson, setLevel, setLesson, customGrammars, user, updateUserDoc, notify }) {
+  const [patternId, setPatternId] = useState(GRAMMAR_PATTERNS[0].id);
+  const [bulkText, setBulkText] = useState('');
+  const [singleTitle, setSingleTitle] = useState('');
+  const [singleRule, setSingleRule] = useState('');
+  const [singleSentence, setSingleSentence] = useState('');
+  const [singleMeaning, setSingleMeaning] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const recRef = useRef(null);
+
+  const selectedPattern = GRAMMAR_PATTERNS.find((p) => p.id === patternId) || GRAMMAR_PATTERNS[0];
+  const analysis = useMemo(() => analyzeJapaneseGrammar(singleSentence), [singleSentence]);
+
+  const lessonItems = useMemo(
+    () => customGrammars.filter((g) => (g.level || 'starter') === level && Number(g.lesson || 1) === Number(lesson)),
+    [customGrammars, level, lesson]
+  );
+
+  const toggleVoice = () => {
+    if (isRecording) {
+      recRef.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return notify('ভয়েস সাপোর্ট নেই', 'error');
+    const rec = new SR();
+    rec.lang = 'ja-JP';
+    recRef.current = rec;
+    setIsRecording(true);
+    rec.onresult = async (e) => {
+      const spoken = e.results[0][0].transcript;
+      setSingleSentence(spoken);
+      await updateUserDoc({ totalAttempts: (user?.totalAttempts || 0) + 1 });
+    };
+    rec.onerror = () => setIsRecording(false);
+    rec.onend = () => setIsRecording(false);
+    rec.start();
+  };
+
+  const handleSingleSubmit = async (e) => {
+    e.preventDefault();
+    if (!singleSentence.trim() && !singleTitle.trim()) return notify('বাক্য বা গ্রামার শিরোনাম দিন', 'error');
+    const found = analyzeJapaneseGrammar(singleSentence).found;
+    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_grammar'), {
+      level,
+      lesson: Number(lesson),
+      patternTitle: singleTitle.trim() || selectedPattern.title,
+      rule: singleRule.trim() || (analysis.tips[0] || selectedPattern.rule),
+      sentence: singleSentence.trim(),
+      meaning: singleMeaning.trim(),
+      parts: found.map((f) => ({ t: f.token, role: f.desc })),
+      createdAt: new Date().toISOString()
+    });
+    setSingleTitle('');
+    setSingleRule('');
+    setSingleSentence('');
+    setSingleMeaning('');
+    notify('গ্রামার ও বাক্য সাবমিট হয়েছে!');
+  };
+
+  const handleBulkImport = async () => {
+    const lines = bulkText.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return notify('বাল্ক টেক্সট দিন', 'error');
+    let count = 0;
+    for (const line of lines) {
+      const parts = line.includes('\t') ? line.split('\t') : line.split('|');
+      const sentence = (parts[0] || '').trim();
+      const meaning = (parts[1] || '').trim();
+      const patternTitle = (parts[2] || selectedPattern.title).trim();
+      const rule = (parts[3] || analyzeJapaneseGrammar(sentence).tips[0] || '').trim();
+      if (!sentence && !patternTitle) continue;
+      const found = analyzeJapaneseGrammar(sentence).found;
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_grammar'), {
+        level,
+        lesson: Number(lesson),
+        patternTitle,
+        rule,
+        sentence,
+        meaning,
+        parts: found.map((f) => ({ t: f.token, role: f.desc })),
+        createdAt: new Date().toISOString()
+      });
+      count++;
+    }
+    setBulkText('');
+    notify(`${count} টি গ্রামার/বাক্য বাল্ক ইমপোর্ট হয়েছে!`);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-3xl p-5 border flex flex-wrap items-center gap-2">
+        <select value={level} onChange={(e) => setLevel(e.target.value)} className="px-4 py-2 rounded-xl border text-sm font-bold">
+          {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+        <select value={lesson} onChange={(e) => setLesson(Number(e.target.value))} className="px-4 py-2 rounded-xl border text-sm font-bold">
+          {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+        </select>
+        {GRAMMAR_PATTERNS.map((p) => (
+          <button
+            key={p.id}
+            onClick={() => setPatternId(p.id)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+              patternId === p.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            {p.title}
+          </button>
+        ))}
+      </div>
+
+      {/* 5-sentence auto breakdown */}
+      <div className="bg-white rounded-3xl p-6 border space-y-4">
+        <div>
+          <h3 className="text-lg font-extrabold">৫টি বাক্যের অটো গ্রামার ব্যাখ্যা</h3>
+          <p className="text-xs text-slate-600">{selectedPattern.rule}</p>
+        </div>
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {selectedPattern.templates.slice(0, 5).map((item, idx) => (
+            <div key={idx} className="rounded-2xl border bg-slate-50 p-4 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-bold text-indigo-600">বাক্য #{idx + 1}</div>
+                  <div className="text-base font-extrabold">{item.jp}</div>
+                  <div className="text-xs text-slate-600">{item.bn}</div>
+                </div>
+                <button onClick={() => playAudio(item.jp)} className="p-2 rounded-xl bg-white border cursor-pointer">
+                  <Volume2 className="w-4 h-4 text-indigo-600" />
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {item.parts.map((pt, i) => (
+                  <span key={i} className="px-2 py-1 rounded-lg bg-white border text-[11px]">
+                    <strong className="text-blue-700">{pt.t}</strong> <span className="text-slate-500">({pt.role})</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Single submit + voice */}
+      <form onSubmit={handleSingleSubmit} className="bg-white rounded-3xl p-6 border space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-extrabold text-base">নিজে বাক্য তৈরি করুন ও সাবমিট দিন</h3>
+          <button
+            type="button"
+            onClick={toggleVoice}
+            className={`px-4 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer ${
+              isRecording ? 'bg-red-600 animate-pulse' : 'bg-rose-500'
+            }`}
+          >
+            {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            {isRecording ? 'শুনছি...' : 'ভয়েজে বাক্য বলুন'}
+          </button>
+        </div>
+        <div className="grid md:grid-cols-2 gap-2.5">
+          <input value={singleTitle} onChange={(e) => setSingleTitle(e.target.value)} placeholder="গ্রামার শিরোনাম" className="px-4 py-2.5 rounded-xl border text-sm" />
+          <input value={singleRule} onChange={(e) => setSingleRule(e.target.value)} placeholder="গ্রামার নিয়ম (ঐচ্ছিক)" className="px-4 py-2.5 rounded-xl border text-sm" />
+          <input value={singleSentence} onChange={(e) => setSingleSentence(e.target.value)} placeholder="জাপানি বাক্য" className="px-4 py-2.5 rounded-xl border text-sm" />
+          <input value={singleMeaning} onChange={(e) => setSingleMeaning(e.target.value)} placeholder="বাংলা অর্থ" className="px-4 py-2.5 rounded-xl border text-sm" />
+        </div>
+        {singleSentence.trim() && (
+          <div className="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950 space-y-1">
+            {analysis.tips.map((t, i) => <div key={i}>• {t}</div>)}
+          </div>
+        )}
+        <div className="flex gap-2">
+          <button type="submit" className="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer">সাবমিট করুন</button>
+          <button type="button" onClick={() => singleSentence && playAudio(singleSentence)} className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer">
+            <Volume2 className="w-4 h-4" /> শুনুন
+          </button>
+        </div>
+      </form>
+
+      {/* Bulk import */}
+      <div className="bg-white rounded-3xl p-6 border space-y-3">
+        <h3 className="font-extrabold text-base">বাল্ক গ্রামার ও বাক্য ইমপোর্ট</h3>
+        <p className="text-xs text-slate-500">ফরম্যাট (প্রতি লাইনে): <code className="bg-slate-100 px-1.5 py-0.5 rounded">জাপানি বাক্য | বাংলা অর্থ | গ্রামার শিরোনাম | নিয়ম</code></p>
+        <textarea
+          rows={4}
+          value={bulkText}
+          onChange={(e) => setBulkText(e.target.value)}
+          placeholder="わたしはがくせいです。 | আমি ছাত্র। | AはBです | は টপিক পার্টিকেল"
+          className="w-full p-3.5 rounded-2xl border text-sm font-mono"
+        />
+        <button onClick={handleBulkImport} className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+          <Upload className="w-4 h-4" /> বাল্ক ইমপোর্ট করুন
+        </button>
+      </div>
+
+      {/* Saved list */}
+      {lessonItems.length > 0 && (
+        <div className="bg-white rounded-3xl p-6 border space-y-3">
+          <h3 className="font-extrabold text-base">এই লেসনে সেভ করা গ্রামার ও বাক্য ({lessonItems.length})</h3>
+          <div className="grid md:grid-cols-2 gap-3">
+            {lessonItems.map((g) => (
+              <div key={g.id} className="p-4 rounded-2xl border bg-slate-50 space-y-1">
+                <div className="text-xs font-bold text-indigo-600">{g.patternTitle}</div>
+                {g.sentence && <div className="text-base font-extrabold">{g.sentence}</div>}
+                {g.meaning && <div className="text-xs text-slate-600">{g.meaning}</div>}
+                {g.rule && <div className="text-[11px] text-slate-500">{g.rule}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function KanaView() {
+  const [mode, setMode] = useState('hira');
+  const data = mode === 'hira' ? HIRAGANA_DATA : KATAKANA_DATA;
+  return (
+    <div className="bg-white rounded-3xl p-6 border space-y-4">
+      <div className="flex gap-2">
+        <button onClick={() => setMode('hira')} className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${mode === 'hira' ? 'bg-blue-600 text-white' : 'bg-slate-100'}`}>হিরাগানা</button>
+        <button onClick={() => setMode('kata')} className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${mode === 'kata' ? 'bg-blue-600 text-white' : 'bg-slate-100'}`}>কাতাকানা</button>
+      </div>
+      <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2.5">
+        {data.map((item) => (
+          <button key={item.ch} onClick={() => playAudio(item.ch)} className="p-3 rounded-2xl border bg-slate-50 hover:bg-blue-50 text-center cursor-pointer">
+            <div className="text-2xl font-extrabold">{item.ch}</div>
+            <div className="text-xs text-slate-500">{item.rm}</div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function AdminPanel({ usersList, cards, conversations, customGrammars, notify }) {
   const [bulkLevel, setBulkLevel] = useState('starter');
   const [bulkLesson, setBulkLesson] = useState(1);
   const [bulkType, setBulkType] = useState('vocab');
   const [bulkText, setBulkText] = useState('');
-
-  const [convSpeaker, setConvSpeaker] = useState('A');
-  const [convJp, setConvJp] = useState('');
-  const [convBn, setConvBn] = useState('');
-  const [convAudio, setConvAudio] = useState('');
-
-  const [gramTitle, setGramTitle] = useState('');
-  const [gramRule, setGramRule] = useState('');
-  const [gramSentence, setGramSentence] = useState('');
-  const [gramMeaning, setGramMeaning] = useState('');
 
   const importCards = async () => {
     const lines = bulkText.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -1113,51 +1145,12 @@ function AdminPanel({ usersList, cards, conversations, customGrammars, notify })
     notify(`${count} টি কার্ড যোগ হয়েছে!`);
   };
 
-  const addConversationItem = async (e) => {
-    e.preventDefault();
-    if (!convJp.trim() || !convBn.trim()) return notify('কনভারসেশনের জাপানি ও বাংলা দিন', 'error');
-    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), {
-      level: bulkLevel,
-      lesson: Number(bulkLesson),
-      speaker: convSpeaker,
-      japanese: convJp.trim(),
-      bengali: convBn.trim(),
-      audioUrl: convAudio.trim(),
-      createdAt: new Date().toISOString()
-    });
-    setConvJp('');
-    setConvBn('');
-    setConvAudio('');
-    notify('কনভারসেশন বাক্য সাবমিট হয়েছে!');
-  };
-
-  const addGrammarItem = async (e) => {
-    e.preventDefault();
-    if (!gramTitle.trim() && !gramSentence.trim()) return notify('গ্রামার শিরোনাম বা বাক্য দিন', 'error');
-    const analysis = analyzeJapaneseGrammar(gramSentence);
-    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_grammar'), {
-      level: bulkLevel,
-      lesson: Number(bulkLesson),
-      patternTitle: gramTitle.trim() || 'কাস্টম গ্রামার',
-      rule: gramRule.trim() || (analysis.tips[0] || ''),
-      sentence: gramSentence.trim(),
-      meaning: gramMeaning.trim(),
-      parts: (analysis.found || []).map((f) => ({ t: f.token, role: f.desc })),
-      createdAt: new Date().toISOString()
-    });
-    setGramTitle('');
-    setGramRule('');
-    setGramSentence('');
-    setGramMeaning('');
-    notify('গ্রামার সাবমিট হয়েছে!');
-  };
-
   const students = usersList.filter((u) => (u.email || '').toLowerCase() !== ADMIN_EMAIL.toLowerCase());
 
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-3xl p-6 border space-y-3">
-        <h3 className="font-extrabold">বাল্ক কার্ড ইমপোর্ট ({cards.length} টি কার্ড) • কনভারসেশন ({conversations.length}) • গ্রামার ({customGrammars.length})</h3>
+        <h3 className="font-extrabold">বাল্ক কার্ড ইমপোর্ট ({cards.length} কার্ড • {conversations.length} কনভারসেশন • {customGrammars.length} গ্রামার)</h3>
         <div className="flex flex-wrap gap-2">
           <select value={bulkLevel} onChange={(e) => setBulkLevel(e.target.value)} className="px-3 py-2 rounded-xl border text-sm font-bold">
             {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -1175,31 +1168,6 @@ function AdminPanel({ usersList, cards, conversations, customGrammars, notify })
           <Upload className="w-4 h-4" /> আপলোড করুন
         </button>
       </div>
-
-      <form onSubmit={addConversationItem} className="bg-white rounded-3xl p-6 border space-y-3">
-        <h3 className="font-extrabold">এডমিন থেকে কথা বলার বাক্য (Conversation) সাবমিট</h3>
-        <div className="grid md:grid-cols-4 gap-2">
-          <select value={convSpeaker} onChange={(e) => setConvSpeaker(e.target.value)} className="px-3 py-2 rounded-xl border text-sm font-bold">
-            <option value="A">বক্তা A</option>
-            <option value="B">বক্তা B</option>
-          </select>
-          <input value={convJp} onChange={(e) => setConvJp(e.target.value)} placeholder="জাপানি বাক্য" className="px-3 py-2 rounded-xl border text-sm" />
-          <input value={convBn} onChange={(e) => setConvBn(e.target.value)} placeholder="বাংলা অর্থ" className="px-3 py-2 rounded-xl border text-sm" />
-          <input value={convAudio} onChange={(e) => setConvAudio(e.target.value)} placeholder="অডিও URL (ঐচ্ছিক)" className="px-3 py-2 rounded-xl border text-sm" />
-        </div>
-        <button type="submit" className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm cursor-pointer">কনভারসেশন সেভ করুন</button>
-      </form>
-
-      <form onSubmit={addGrammarItem} className="bg-white rounded-3xl p-6 border space-y-3">
-        <h3 className="font-extrabold">এডমিন থেকে গ্রামার ও উদাহরণ বাক্য সাবমিট</h3>
-        <div className="grid md:grid-cols-2 gap-2">
-          <input value={gramTitle} onChange={(e) => setGramTitle(e.target.value)} placeholder="গ্রামার প্যাটার্ন / শিরোনাম" className="px-3 py-2 rounded-xl border text-sm" />
-          <input value={gramRule} onChange={(e) => setGramRule(e.target.value)} placeholder="গ্রামার নিয়ম / ব্যাখ্যা" className="px-3 py-2 rounded-xl border text-sm" />
-          <input value={gramSentence} onChange={(e) => setGramSentence(e.target.value)} placeholder="উদাহরণ জাপানি বাক্য" className="px-3 py-2 rounded-xl border text-sm" />
-          <input value={gramMeaning} onChange={(e) => setGramMeaning(e.target.value)} placeholder="বাংলা অর্থ" className="px-3 py-2 rounded-xl border text-sm" />
-        </div>
-        <button type="submit" className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm cursor-pointer">গ্রামার সেভ করুন</button>
-      </form>
 
       <div className="bg-white rounded-3xl p-6 border space-y-3">
         <h3 className="font-extrabold">শিক্ষার্থী অনুমোদন ({students.length})</h3>
@@ -1231,13 +1199,13 @@ function SettingsModal({ user, onClose, updateUserDoc, onLogout, notify }) {
       <div className="bg-white rounded-3xl p-6 max-w-md w-full space-y-4">
         <div className="flex justify-between items-center">
           <h3 className="font-extrabold">সেটিংস</h3>
-          <button onClick={onClose}><X className="w-5 h-5" /></button>
+          <button onClick={onClose} className="cursor-pointer"><X className="w-5 h-5" /></button>
         </div>
         <form onSubmit={save} className="space-y-3">
           <input value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-sm" />
-          <button type="submit" className="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">সেভ করুন</button>
+          <button type="submit" className="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">সেভ করুন</button>
         </form>
-        <button onClick={onLogout} className="w-full py-2.5 rounded-xl bg-red-50 text-red-600 font-bold text-sm">লগআউট</button>
+        <button onClick={onLogout} className="w-full py-2.5 rounded-xl bg-red-50 text-red-600 font-bold text-sm cursor-pointer">লগআউট</button>
       </div>
     </div>
   );
