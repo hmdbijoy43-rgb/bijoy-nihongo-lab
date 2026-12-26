@@ -1850,7 +1850,7 @@ function KanaQuizView({ user, updateUserDoc, notify, scriptItems = [] }) {
             );
           })}
         </div>
-      </div>
+      {/* স্ক্রিপ্ট চর্চা সেকশন সরিয়ে শুধু হিরাগানা-কাতাকানা পরীক্ষা রাখা হয়েছে */}
     </div>
   );
 }
@@ -1960,37 +1960,30 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
     if (lines.length === 0) return notify('স্ক্রিপ্ট বাল্ক টেক্সট দিন', 'error');
     let count = 0;
     for (const line of lines) {
-      let speaker = '';
-      let content = line;
-      const speakerMatch = line.match(/^([A-Za-z0-9]+)\s*[:：]\s*(.+)$/);
-      if (speakerMatch) {
-        speaker = speakerMatch[1].trim();
-        content = speakerMatch[2].trim();
-      }
-      const hasDelimiter = content.includes('\t') || content.includes('|');
-      const parts = content.includes('\t')
-        ? content.split('\t')
-        : content.includes('|')
-          ? content.split('|')
-          : [content];
-      const char = hasDelimiter ? (parts[0] || '').trim() : content;
-      const romaji = hasDelimiter ? (parts[1] || '').trim() : (speaker ? `${speaker} এর লাইন` : 'স্ক্রিপ্ট লাইন');
-      const bengali = hasDelimiter ? (parts[2] || '').trim() : '';
-      if (!char) continue;
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_scripts'), {
-        script: scriptTarget,
-        level: scriptLevel,
+      const parts = line.includes('\t')
+        ? line.split('\t')
+        : line.includes('|')
+          ? line.split('|')
+          : line.split(',');
+      const japanese = (parts[0] || '').trim();
+      const bengali = (parts[1] || '').trim();
+      if (!japanese || !bengali) continue;
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards'), {
+        level: 'script_test',
         lesson: Number(scriptLesson),
-        speaker,
-        char,
-        romaji,
+        type: 'vocab',
+        japanese,
+        reading: japanese,
+        kanji: '',
         bengali,
+        exampleSentence: '',
+        audioUrl: '',
         createdAt: new Date().toISOString()
       });
       count++;
     }
     setScriptBulkText('');
-    notify(`${count} টি স্ক্রিপ্ট লাইন বাল্ক ইমপোর্ট হয়েছে!`);
+    notify(`${count} টি স্ক্রিপ্ট টেস্ট কার্ড আপলোড হয়েছে!`);
   };
 
   const handleToggleStudentStatus = async (student, newStatus) => {
@@ -2258,46 +2251,27 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
 
       {subTab === 'scriptBulk' && (
         <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
-          <div className="grid sm:grid-cols-3 gap-3">
-            <select value={scriptTarget} onChange={(e) => setScriptTarget(e.target.value)} className="px-3.5 py-2.5 rounded-xl border text-sm font-bold">
-              <option value="hiragana">হিরাগানা (あ)</option>
-              <option value="katakana">কাতাকানা (ア)</option>
-            </select>
+          <div className="grid sm:grid-cols-2 gap-3">
             <select value={scriptLevel} onChange={(e) => setScriptLevel(e.target.value)} className="px-3.5 py-2.5 rounded-xl border text-sm font-bold">
-              {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              <option value="script_test">স্ক্রিপ্ট টেস্ট</option>
             </select>
             <select value={scriptLesson} onChange={(e) => setScriptLesson(Number(e.target.value))} className="px-3.5 py-2.5 rounded-xl border text-sm font-bold">
               {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
             </select>
           </div>
           <p className="text-xs text-slate-500">
-            পুরো লাইন সরাসরি পেস্ট করুন (যেমন: <span className="font-mono text-amber-700">A : ヘンドラさん、休みは、何をしましたか？</span>) অথবা <span className="font-mono text-amber-700">A : লাইন | রোমাজি | বাংলা অর্থ</span>
+            ফরম্যাট: <span className="font-mono text-amber-700">জাপানি, বাংলা অর্থ</span> (এটি সরাসরি <strong>স্ক্রিপ্ট টেস্ট</strong> ড্রপডাউনে কার্ড হিসেবে যুক্ত হবে এবং ভয়েজে শোনা যাবে)
           </p>
           <textarea
             rows={7}
             value={scriptBulkText}
             onChange={(e) => setScriptBulkText(e.target.value)}
             className="w-full p-4 rounded-2xl border border-amber-200 text-sm font-mono bg-amber-50/40"
-            placeholder={'A : ヘンドラさん、休みは、何をしましたか？\nB : えーと、お風呂と台所を掃除しました。\nA : そうですか。'}
+            placeholder={'こんにちは, নমস্কার / হ্যালো\nありがとう, ধন্যবাদ'}
           />
           <button onClick={handleScriptBulkImport} className="px-6 py-3 rounded-2xl bg-amber-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
-            <Upload className="w-4 h-4" /> এক ক্লিকে সব স্ক্রিপ্ট ইমপোর্ট করুন
+            <Upload className="w-4 h-4" /> এক ক্লিকে স্ক্রিপ্ট টেস্ট কার্ড যোগ করুন
           </button>
-          <div className="space-y-2 pt-2">
-            {scriptItems.map((s) => (
-              <div key={s.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border text-sm">
-                <div>
-                  <span className="text-xs font-bold text-amber-700 mr-2">[{s.script} • L{s.lesson || 1}]</span>
-                  {s.speaker && <span className="font-bold text-indigo-700 mr-1">{s.speaker} :</span>}
-                  <span className="font-extrabold text-base">{s.char}</span> — <span className="font-bold">{s.romaji}</span>
-                  {s.bengali && <span className="text-slate-600"> ({s.bengali})</span>}
-                </div>
-                <button onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_scripts', s.id))} className="text-red-600 p-1.5 cursor-pointer">
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-          </div>
         </div>
       )}
 
