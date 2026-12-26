@@ -70,7 +70,8 @@ const LEVELS = [
   { id: 'elem2', name: 'Elementary 2 (A2)', bn: 'এলিমেন্টারি ২ (A2)', color: 'bg-violet-600' },
   { id: 'preint', name: 'Pre-Intermediate (A2/B1)', bn: 'প্রি-ইন্টারমিডিয়েট (A2/B1)', color: 'bg-sky-600' },
   { id: 'irodori_kanji', name: 'ইরোদরি সকল কাঞ্জি', bn: 'ইরোদরি সকল কাঞ্জি', color: 'bg-emerald-600' },
-  { id: 'hiragana_katakana', name: 'হিরাগানা ও কাতাকানা', bn: 'হিরাগানা ও কাতাকানা', color: 'bg-amber-600' }
+  { id: 'hiragana_katakana', name: 'হিরাগানা ও কাতাকানা', bn: 'হিরাগানা ও কাতাকানা', color: 'bg-amber-600' },
+  { id: 'script_test', name: 'স্ক্রিপ্ট টেস্ট', bn: 'স্ক্রিপ্ট টেস্ট', color: 'bg-rose-600' }
 ];
 
 const LESSONS = Array.from({ length: 18 }, (_, i) => i + 1);
@@ -652,6 +653,8 @@ export default function App() {
             updateUserDoc={updateUserDoc}
             notify={notify}
             scriptItems={scriptItems}
+            level={selectedLevel}
+            lesson={selectedLesson}
           />
         )}
         {activeTab === 'admin' && isAdmin && (
@@ -1022,18 +1025,18 @@ function LearnView({ level, lesson, setLevel, setLesson, cards = [], user, updat
         </div>
       )}
     </div>
-  );
-}
+function KanaQuizView({ user, updateUserDoc, notify, scriptItems = [], level = 'hiragana_katakana', lesson = 1 }) {
+  const [scriptType, setScriptType] = useState('hiragana');
+  const [dir, setDir] = useState('jp-rm');
+  const [qIdx, setQIdx] = useState(0);
+  const [score, setScore] = useState(0);
+  const [answered, setAnswered] = useState(null);
+  const [finished, setFinished] = useState(false);
 
-// ==========================================
-// 3. CONVERSATION PRACTICE
-// ==========================================
-function ConversationView({ level, lesson, setLevel, setLesson, conversations, user, updateUserDoc, notify }) {
-  const [selectedConvNo, setSelectedConvNo] = useState(1);
-  const [openGroup, setOpenGroup] = useState('');
-  const [selectedId, setSelectedId] = useState('');
+  const [practiceScript, setPracticeScript] = useState('hiragana');
+  const [activeScriptIdx, setActiveScriptIdx] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
-  const [evalResult, setEvalResult] = useState(null);
+  const [voiceFeedback, setVoiceFeedback] = useState(null);
   const recognitionRef = useRef(null);
 
   const lessonConvs = useMemo(() => {
@@ -1598,25 +1601,55 @@ function KanaQuizView({ user, updateUserDoc, notify, scriptItems = [] }) {
   }, [currentQ, scriptType, dir]);
 
   const practiceList = useMemo(() => {
-    const custom = (scriptItems || []).filter((s) => (s.script || 'hiragana') === practiceScript);
+    const custom = (scriptItems || []).filter((s) => {
+      const matchScript = (s.script || 'hiragana') === practiceScript;
+      const matchLevel = !s.level || s.level === level || level === 'hiragana_katakana' || level === 'script_test';
+      return matchScript && matchLevel;
+    });
     if (custom.length > 0) {
       return custom.map((s) => ({
         ch: s.char || s.japanese || '',
         rm: s.romaji || s.reading || '',
-        bn: s.bengali || s.meaning || ''
+        bn: s.bengali || s.meaning || '',
+        speaker: s.speaker || '',
+        lesson: s.lesson || lesson
       }));
     }
     const base = practiceScript === 'hiragana' ? HIRAGANA_DATA : KATAKANA_DATA;
-    return base.map((b) => ({ ch: b.ch, rm: b.rm, bn: '' }));
-  }, [scriptItems, practiceScript]);
+    return base.map((b) => ({ ch: b.ch, rm: b.rm, bn: '', speaker: '', lesson }));
+  }, [scriptItems, practiceScript, level, lesson]);
 
   const activePracticeItem = practiceList[activeScriptIdx % practiceList.length] || practiceList[0];
 
-  const resetKanaQuiz = () => {
-    setQIdx(0);
-    setScore(0);
-    setAnswered(null);
-    setFinished(false);
+  const handleVoiceCheck = () => {
+    if (!activePracticeItem) return;
+    if (isRecording) {
+      recognitionRef.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      notify('আপনার ব্রাউজার স্পিচ রিকগনিশন সাপোর্ট করে না', 'error');
+      return;
+    }
+    const rec = new SpeechRecognition();
+    rec.lang = 'ja-JP';
+    recognitionRef.current = rec;
+    setIsRecording(true);
+    setVoiceFeedback(null);
+    rec.onresult = async (event) => {
+      const transcript = event.results[0][0].transcript;
+      const sim = calculateSimilarity(activePracticeItem.ch, transcript);
+      setVoiceFeedback({ spoken: transcript, score: sim });
+      await updateUserDoc({
+        totalAttempts: (user?.totalAttempts || 0) + 1,
+        todayPractice: (user?.todayPractice || 0) + 1
+      });
+    };
+    rec.onerror = () => setIsRecording(false);
+    rec.onend = () => setIsRecording(false);
+    rec.start();
   };
 
   const handleAnswer = (opt) => {
@@ -1764,22 +1797,39 @@ function KanaQuizView({ user, updateUserDoc, notify, scriptItems = [] }) {
         </div>
 
         {activePracticeItem && (
-          <div className="rounded-2xl bg-slate-50 border p-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-white border flex items-center justify-center text-4xl font-extrabold text-slate-900">
-                {activePracticeItem.ch}
+          <div className="rounded-2xl bg-slate-50 border p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="min-w-16 h-16 px-4 rounded-2xl bg-white border flex items-center justify-center text-2xl md:text-3xl font-extrabold text-slate-900">
+                  {activePracticeItem.speaker ? `${activePracticeItem.speaker} : ` : ''}{activePracticeItem.ch}
+                </div>
+                <div>
+                  <div className="text-lg font-extrabold text-blue-700">{activePracticeItem.rm}</div>
+                  {activePracticeItem.bn && <div className="text-sm font-bold text-emerald-700">বাংলা অর্থ: {activePracticeItem.bn}</div>}
+                </div>
               </div>
-              <div>
-                <div className="text-lg font-extrabold text-blue-700">{activePracticeItem.rm}</div>
-                {activePracticeItem.bn && <div className="text-xs text-slate-600">{activePracticeItem.bn}</div>}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => playAudio(activePracticeItem.ch, '', 0.9)}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Volume2 className="w-4 h-4" /> উচ্চারণ শুনুন
+                </button>
+                <button
+                  onClick={handleVoiceCheck}
+                  className={`px-4 py-2.5 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${isRecording ? 'bg-red-600 animate-pulse' : 'bg-rose-500 hover:bg-rose-600'}`}
+                >
+                  {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                  {isRecording ? 'শুনছি...' : 'ভয়েজে বলুন'}
+                </button>
               </div>
             </div>
-            <button
-              onClick={() => playAudio(activePracticeItem.ch, '', 0.9)}
-              className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Volume2 className="w-4 h-4" /> উচ্চারণ শুনুন
-            </button>
+            {voiceFeedback && (
+              <div className="rounded-xl bg-white border border-blue-200 p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                <span><strong>আপনি বলেছেন:</strong> {voiceFeedback.spoken}</span>
+                <span className="font-extrabold text-blue-700">মিল: {voiceFeedback.score}%</span>
+              </div>
+            )}
           </div>
         )}
 
@@ -1816,6 +1866,8 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
   const [bulkText, setBulkText] = useState('');
   const [convBulkText, setConvBulkText] = useState('');
   const [scriptTarget, setScriptTarget] = useState('hiragana');
+  const [scriptLevel, setScriptLevel] = useState('script_test');
+  const [scriptLesson, setScriptLesson] = useState(1);
   const [scriptBulkText, setScriptBulkText] = useState('');
 
   const [filterLevel, setFilterLevel] = useState('all');
@@ -1908,13 +1960,23 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
     if (lines.length === 0) return notify('স্ক্রিপ্ট বাল্ক টেক্সট দিন', 'error');
     let count = 0;
     for (const line of lines) {
-      const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+      let speaker = '';
+      let content = line;
+      const speakerMatch = line.match(/^([A-Za-z0-9]+)\s*[:：]\s*(.+)$/);
+      if (speakerMatch) {
+        speaker = speakerMatch[1].trim();
+        content = speakerMatch[2].trim();
+      }
+      const parts = content.includes('\t') ? content.split('\t') : content.includes('|') ? content.split('|') : content.split(',');
       const char = (parts[0] || '').trim();
-      const romaji = (parts[1] || '').trim();
+      const romaji = (parts[1] || '').trim() || (speaker ? `${speaker} এর সংলাপ` : 'স্ক্রিপ্ট');
       const bengali = (parts[2] || '').trim();
-      if (!char || !romaji) continue;
+      if (!char) continue;
       await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_scripts'), {
         script: scriptTarget,
+        level: scriptLevel,
+        lesson: Number(scriptLesson),
+        speaker,
         char,
         romaji,
         bengali,
@@ -1923,7 +1985,7 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
       count++;
     }
     setScriptBulkText('');
-    notify(`${count} টি স্ক্রিপ্ট বর্ণ বাল্ক ইমপোর্ট হয়েছে!`);
+    notify(`${count} টি স্ক্রিপ্ট লাইন বাল্ক ইমপোর্ট হয়েছে!`);
   };
 
   const handleToggleStudentStatus = async (student, newStatus) => {
@@ -2191,19 +2253,27 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
 
       {subTab === 'scriptBulk' && (
         <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="grid sm:grid-cols-3 gap-3">
             <select value={scriptTarget} onChange={(e) => setScriptTarget(e.target.value)} className="px-3.5 py-2.5 rounded-xl border text-sm font-bold">
               <option value="hiragana">হিরাগানা (あ)</option>
               <option value="katakana">কাতাকানা (ア)</option>
             </select>
+            <select value={scriptLevel} onChange={(e) => setScriptLevel(e.target.value)} className="px-3.5 py-2.5 rounded-xl border text-sm font-bold">
+              {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+            <select value={scriptLesson} onChange={(e) => setScriptLesson(Number(e.target.value))} className="px-3.5 py-2.5 rounded-xl border text-sm font-bold">
+              {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+            </select>
           </div>
-          <p className="text-xs text-slate-500">ফরম্যাট: <span className="font-mono text-amber-700">বর্ণ, রোমাজি, বাংলা অর্থ (ঐচ্ছিক)</span></p>
+          <p className="text-xs text-slate-500">
+            ফরম্যাট: <span className="font-mono text-amber-700">A : জাপানি বাক্য | রোমাজি | বাংলা অর্থ</span> অথবা <span className="font-mono text-amber-700">বর্ণ, রোমাজি, বাংলা অর্থ</span>
+          </p>
           <textarea
             rows={7}
             value={scriptBulkText}
             onChange={(e) => setScriptBulkText(e.target.value)}
             className="w-full p-4 rounded-2xl border border-amber-200 text-sm font-mono bg-amber-50/40"
-            placeholder={'あ, a, আ\nい, i, ই\nう, u, উ'}
+            placeholder={'A : ヘンドラさん、休みは、何をしましたか？ | Hendora-san | হেন্দ্রা সান, ছুটিতে কী করেছিলেন?\nB : えーと、お風呂と台所を掃除しました。 | Souji shimashita | গোসলখানা ও রান্নাঘর পরিষ্কার করেছি।'}
           />
           <button onClick={handleScriptBulkImport} className="px-6 py-3 rounded-2xl bg-amber-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
             <Upload className="w-4 h-4" /> এক ক্লিকে সব স্ক্রিপ্ট ইমপোর্ট করুন
@@ -2212,7 +2282,8 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
             {scriptItems.map((s) => (
               <div key={s.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border text-sm">
                 <div>
-                  <span className="text-xs font-bold text-amber-700 mr-2">[{s.script}]</span>
+                  <span className="text-xs font-bold text-amber-700 mr-2">[{s.script} • L{s.lesson || 1}]</span>
+                  {s.speaker && <span className="font-bold text-indigo-700 mr-1">{s.speaker} :</span>}
                   <span className="font-extrabold text-base">{s.char}</span> — <span className="font-bold">{s.romaji}</span>
                   {s.bengali && <span className="text-slate-600"> ({s.bengali})</span>}
                 </div>
