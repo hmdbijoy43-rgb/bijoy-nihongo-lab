@@ -324,34 +324,26 @@ export default function App() {
     return usersList.find((u) => (u.email || '').toLowerCase() === sessionEmail.toLowerCase()) || null;
   }, [usersList, sessionEmail, isLoggedIn]);
 
-  const currentUserId = currentUserRecord?.id || '';
-  const currentUserRef = useRef(currentUserRecord);
-  useEffect(() => {
-    currentUserRef.current = currentUserRecord;
-  }, [currentUserRecord]);
-
   const isAdmin =
     currentUserRecord?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ||
     sessionEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
-  const updateUserDoc = useRef(async (updates) => {
-    const docId = currentUserRef.current?.id;
-    if (!docId) return;
+  const updateUserDoc = async (updates) => {
+    if (!currentUserRecord?.id) return;
     try {
-      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', docId), updates);
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', currentUserRecord.id), updates);
     } catch (e) {
       console.error('Update user failed:', e);
     }
-  }).current;
+  };
 
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthError('');
     const emailClean = formEmail.trim().toLowerCase();
     const passClean = formPassword.trim();
-    if (!emailClean || !passClean) {
-      return setAuthError('ইমেইল এবং পাসওয়ার্ড লিখুন।');
-    }
+    if (!emailClean || !passClean) return setAuthError('ইমেইল এবং পাসওয়ার্ড দিন।');
+
     try {
       const existing = usersList.find((u) => (u.email || '').toLowerCase() === emailClean);
       if (authMode === 'register') {
@@ -698,14 +690,12 @@ export default function App() {
           />
         )}
         {activeTab === 'jft' && (
-          <ViewErrorBoundary fallbackTitle="JFT- Mock Test লোড হতে সমস্যা হয়েছে">
-            <JftMockTestView
-              jftQuestions={jftQuestions}
-              user={currentUserRecord}
-              updateUserDoc={updateUserDoc}
-              notify={notify}
-            />
-          </ViewErrorBoundary>
+          <JftMockTestView
+            jftQuestions={jftQuestions}
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
+            notify={notify}
+          />
         )}
         {activeTab === 'interview' && (
           <VoiceInterviewView
@@ -1599,38 +1589,6 @@ function DashboardView({ user, cards, onOpenBook }) {
 // ==========================================
 // JFT- MOCK TEST (পাসওয়ার্ড লক + ফলাফল সারসংক্ষেপ + ভুল বিশ্লেষণ + সার্টিফিকেট)
 // ==========================================
-class ViewErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false };
-  }
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  componentDidCatch(err) {
-    console.error('View crash caught:', err);
-  }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="bg-white rounded-3xl p-8 border text-center space-y-3 my-6">
-          <div className="text-lg font-extrabold text-rose-700">
-            {this.props.fallbackTitle || 'এই অংশে সমস্যা হয়েছে'}
-          </div>
-          <button
-            type="button"
-            onClick={() => this.setState({ hasError: false })}
-            className="px-5 py-2.5 rounded-xl bg-[#0b1f3f] text-white text-xs font-extrabold cursor-pointer"
-          >
-            আবার লোড করুন
-          </button>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
-
 function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
   const [studentName, setStudentName] = useState(user?.name || '');
   const [selectedBook, setSelectedBook] = useState('starter');
@@ -1645,16 +1603,11 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [resultFilter, setResultFilter] = useState('all'); // 'all' | 'correct' | 'wrong'
-  const [examSignature, setExamSignature] = useState('');
-  const hasInitializedRef = useRef(false);
-  const lockedQuestionsRef = useRef([]);
   const certificateRef = useRef(null);
 
   useEffect(() => {
-    if (user?.name) {
-      setStudentName((prev) => prev || user.name);
-    }
-  }, [user?.name]);
+    if (user?.name && !studentName) setStudentName(user.name);
+  }, [user?.name, studentName]);
 
   useEffect(() => {
     const unsub = onSnapshot(
@@ -1662,7 +1615,7 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
       (snap) => {
         if (snap.exists()) {
           const pw = String(snap.data()?.password || '');
-          setJftPassword((prev) => (prev === pw ? prev : pw));
+          setJftPassword(pw);
           if (!pw) setUnlocked(true);
         } else {
           setUnlocked(true);
@@ -1673,39 +1626,21 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
     return () => unsub();
   }, []);
 
-  const chaptersKey = useMemo(() => [...selectedChapters].sort((a, b) => a - b).join(','), [selectedChapters]);
-
   const filteredPool = useMemo(() => {
-    const chapSet = new Set(chaptersKey ? chaptersKey.split(',').map(Number) : []);
-    return (Array.isArray(jftQuestions) ? jftQuestions : []).filter((q) => {
-      if (!q) return false;
+    return jftQuestions.filter((q) => {
       const bookOk = (q.book || 'starter') === selectedBook;
-      const chapOk = chapSet.size === 0 || chapSet.has(Number(q.lesson || 1));
+      const chapOk = selectedChapters.length === 0 || selectedChapters.includes(Number(q.lesson || 1));
       const secOk = section === 'all' || (q.section || 'vocab_script') === section;
       return bookOk && chapOk && secOk;
     });
-  }, [jftQuestions, selectedBook, chaptersKey, section]);
+  }, [jftQuestions, selectedBook, selectedChapters, section]);
 
-  const filterSignature = `${selectedBook}|${chaptersKey}|${section}`;
-
-  // ফিল্টার বদলালে নতুন প্রশ্ন লক করা হবে; লাইভ Firestore আপডেটে পরীক্ষা রিসেট হবে না
   useEffect(() => {
-    if (filterSignature === examSignature && hasInitializedRef.current) {
-      if (lockedQuestionsRef.current.length > 0 && examQuestions.length === 0) {
-        setExamQuestions(lockedQuestionsRef.current);
-      }
-      return;
-    }
-    if (filteredPool.length === 0 && !hasInitializedRef.current) return;
-
-    hasInitializedRef.current = true;
-    lockedQuestionsRef.current = filteredPool;
-    setExamSignature(filterSignature);
     setExamQuestions(filteredPool);
     setAnswers({});
     setSubmitted(false);
     setResultFilter('all');
-  }, [filterSignature, examSignature, filteredPool, examQuestions.length]);
+  }, [filteredPool]);
 
   if (jftPassword && !unlocked) {
     return (
@@ -2003,30 +1938,14 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
       )}
 
       {examQuestions.length === 0 ? (
-        <div className="bg-white rounded-3xl p-10 border text-center space-y-3 text-slate-500 text-sm">
-          <div>এই বই/অধ্যায়/সেকশনে কোনো JFT প্রশ্ন পাওয়া যায়নি। এডমিন প্যানেল থেকে প্রশ্ন যোগ করুন।</div>
-          {jftQuestions.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                const fallbackList = filteredPool.length > 0 ? filteredPool : jftQuestions;
-                lockedQuestionsRef.current = fallbackList;
-                setExamQuestions(fallbackList);
-                setAnswers({});
-                setSubmitted(false);
-              }}
-              className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer"
-            >
-              প্রশ্ন পুনরায় লোড করুন
-            </button>
-          )}
+        <div className="bg-white rounded-3xl p-10 border text-center text-slate-500 text-sm">
+          এই বই/অধ্যায়/সেকশনে কোনো JFT প্রশ্ন পাওয়া যায়নি। এডমিন প্যানেল থেকে প্রশ্ন যোগ করুন।
         </div>
       ) : (
         <div className="space-y-4">
           {displayedQuestions.map(({ q, i }) => {
-            const qKey = q?.id ?? i;
-            const rawOpts = Array.isArray(q?.options) ? q.options.filter(Boolean) : [];
-            const opts = rawOpts.length ? rawOpts : [q?.opt1 || 'A', q?.opt2 || 'B', q?.opt3 || 'C'];
+            const qKey = q.id ?? i;
+            const opts = Array.isArray(q.options) && q.options.length ? q.options : [q.opt1 || 'A', q.opt2 || 'B', q.opt3 || 'C'];
             return (
               <div key={qKey} className="bg-white rounded-3xl p-6 border space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
