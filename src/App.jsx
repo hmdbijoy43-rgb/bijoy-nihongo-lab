@@ -38,14 +38,14 @@ import {
   Target,
   Sparkles,
   Lock,
-  Check,
   Ban,
   Clock,
   X,
-  Edit3,
   Printer,
   Eye,
-  KeyRound
+  KeyRound,
+  Image as ImageIcon,
+  AlertTriangle
 } from 'lucide-react';
 
 // ==========================================
@@ -1378,7 +1378,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
 }
 
 // ==========================================
-// JFT- MOCK TEST (পাসওয়ার্ড লক + সার্টিফিকেট)
+// JFT- MOCK TEST (পাসওয়ার্ড লক + ফলাফল সারসংক্ষেপ + ভুল বিশ্লেষণ + সার্টিফিকেট)
 // ==========================================
 function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
   const [studentName, setStudentName] = useState(user?.name || '');
@@ -1393,6 +1393,8 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
   const [examQuestions, setExamQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [resultFilter, setResultFilter] = useState('all'); // 'all' | 'correct' | 'wrong'
+  const certificateRef = useRef(null);
 
   useEffect(() => {
     if (user?.name && !studentName) setStudentName(user.name);
@@ -1428,6 +1430,7 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
     setExamQuestions(filteredPool);
     setAnswers({});
     setSubmitted(false);
+    setResultFilter('all');
   }, [filteredPool]);
 
   if (jftPassword && !unlocked) {
@@ -1465,20 +1468,39 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
     setSelectedChapters((prev) => (prev.includes(ch) ? prev.filter((x) => x !== ch) : [...prev, ch]));
   };
 
-  const correctCount = examQuestions.reduce((acc, q, i) => {
-    const picked = answers[q.id ?? i];
-    const correctIdx = Number(q.correctIndex ?? 0);
-    return acc + (picked === correctIdx ? 1 : 0);
-  }, 0);
+  const stats = useMemo(() => {
+    let correct = 0;
+    let wrong = 0;
+    let unanswered = 0;
+    const wrongItems = [];
 
-  const pct = examQuestions.length ? Math.round((correctCount / examQuestions.length) * 100) : 0;
+    examQuestions.forEach((q, i) => {
+      const qKey = q.id ?? i;
+      const picked = answers[qKey];
+      const correctIdx = Number(q.correctIndex ?? 0);
+      if (picked === undefined || picked === null) {
+        unanswered++;
+        wrongItems.push({ ...q, _index: i, _status: 'unanswered' });
+      } else if (picked === correctIdx) {
+        correct++;
+      } else {
+        wrong++;
+        wrongItems.push({ ...q, _index: i, _status: 'wrong' });
+      }
+    });
+
+    const total = examQuestions.length;
+    const pct = total ? Math.round((correct / total) * 100) : 0;
+    return { correct, wrong, unanswered, total, pct, wrongItems };
+  }, [examQuestions, answers]);
 
   const handleSubmit = async () => {
     setSubmitted(true);
+    setResultFilter('all');
     const history = [
       {
         title: `JFT (${BOOK_PARTS.find((b) => b.id === selectedBook)?.name || selectedBook})`,
-        score: `${correctCount}/${examQuestions.length} (${pct}%)`,
+        score: `${stats.correct}/${stats.total} (${stats.pct}%)`,
         date: new Date().toLocaleDateString('bn-BD')
       },
       ...(user?.recentPractice || [])
@@ -1487,13 +1509,31 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
     await updateUserDoc({
       todayPractice: (Number(user?.todayPractice) || 0) + 1,
       totalAttempts: (Number(user?.totalAttempts) || 0) + 1,
-      avgScore: pct,
+      avgScore: stats.pct,
       recentPractice: history
     });
-    notify(`পরীক্ষা জমা হয়েছে! স্কোর: ${correctCount}/${examQuestions.length}`);
+    notify(`পরীক্ষা জমা হয়েছে! স্কোর: ${stats.correct}/${stats.total}`);
+  };
+
+  const scrollToCertificate = () => {
+    certificateRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const bookLabel = BOOK_PARTS.find((b) => b.id === selectedBook)?.name || selectedBook;
+
+  const displayedQuestions = useMemo(() => {
+    if (!submitted || resultFilter === 'all') {
+      return examQuestions.map((q, i) => ({ q, i }));
+    }
+    return examQuestions
+      .map((q, i) => ({ q, i }))
+      .filter(({ q, i }) => {
+        const picked = answers[q.id ?? i];
+        const correctIdx = Number(q.correctIndex ?? 0);
+        const isCorrect = picked === correctIdx;
+        return resultFilter === 'correct' ? isCorrect : !isCorrect;
+      });
+  }, [examQuestions, answers, submitted, resultFilter]);
 
   return (
     <div className="space-y-5">
@@ -1576,6 +1616,7 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
               onClick={() => {
                 setAnswers({});
                 setSubmitted(false);
+                setResultFilter('all');
               }}
               className="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 font-bold bg-rose-50 cursor-pointer"
             >
@@ -1585,13 +1626,115 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
         </div>
       </div>
 
+      {/* ফলাফল সারসংক্ষেপ, ভুল বিশ্লেষণ ও ফিল্টার বার */}
+      {submitted && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-extrabold text-slate-900">মকটেস্ট ফলাফল সারসংক্ষেপ</h2>
+              <span className="px-3.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold">
+                স্কোর: {stats.pct}%
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+              <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-5">
+                <div className="text-xs font-bold text-emerald-800">সঠিক উত্তর</div>
+                <div className="text-3xl font-extrabold text-emerald-700 mt-1">{stats.correct}</div>
+              </div>
+              <div className="rounded-2xl bg-rose-50/70 border border-rose-200 p-5">
+                <div className="text-xs font-bold text-rose-700">ভুল উত্তর</div>
+                <div className="text-3xl font-extrabold text-rose-600 mt-1">{stats.wrong}</div>
+              </div>
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5">
+                <div className="text-xs font-bold text-slate-600">উত্তর দেওয়া হয়নি</div>
+                <div className="text-3xl font-extrabold text-slate-800 mt-1">{stats.unanswered}</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-3xl bg-amber-50/70 border border-amber-300 p-6 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-amber-900 font-extrabold text-base">
+                <AlertTriangle className="w-5 h-5 text-amber-600" />
+                <span>আজকের ভুল ও দুর্বলতা বিশ্লেষণ</span>
+              </div>
+              <span className="px-3.5 py-1 rounded-full bg-amber-200/80 text-amber-950 text-xs font-extrabold">
+                আজকের মোট ভুল: {stats.wrong + stats.unanswered}
+              </span>
+            </div>
+
+            {stats.wrongItems.length === 0 ? (
+              <p className="text-xs text-amber-900">
+                আজ এখনো কোনো ভুল রেকর্ড হয়নি। মকটেস্ট সম্পন্ন করলে আপনার দুর্বল অধ্যায় ও সেকশন এখানে দেখাবে।
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {stats.wrongItems.slice(0, 6).map((item, idx) => (
+                  <div key={item.id || idx} className="p-3 rounded-2xl bg-white border border-amber-200 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-slate-800">
+                      #{item._index + 1} (অধ্যায় {item.lesson || 1}): {item.question}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">
+                      {item._status === 'unanswered' ? 'উত্তর দেওয়া হয়নি' : 'ভুল উত্তর'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="rounded-2xl bg-white border border-amber-200 px-4 py-3 text-xs font-semibold text-amber-900">
+              আজকের চর্চা: পছন্দের অধ্যায় সিলেক্ট করে নিয়মিত অনুশীলন করুন।
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl p-4 border flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setResultFilter('all')}
+                className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+                  resultFilter === 'all' ? 'bg-emerald-900 text-white' : 'bg-slate-100 text-slate-700'
+                }`}
+              >
+                সকল প্রশ্ন
+              </button>
+              <button
+                type="button"
+                onClick={() => setResultFilter('correct')}
+                className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+                  resultFilter === 'correct' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700'
+                }`}
+              >
+                সঠিক
+              </button>
+              <button
+                type="button"
+                onClick={() => setResultFilter('wrong')}
+                className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+                  resultFilter === 'wrong' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700'
+                }`}
+              >
+                ভুল
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={scrollToCertificate}
+              className="px-5 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold cursor-pointer flex items-center gap-2 shadow"
+            >
+              <Printer className="w-4 h-4" /> সার্টিফিকেট প্রিন্ট করুন
+            </button>
+          </div>
+        </div>
+      )}
+
       {examQuestions.length === 0 ? (
         <div className="bg-white rounded-3xl p-10 border text-center text-slate-500 text-sm">
           এই বই/অধ্যায়/সেকশনে কোনো JFT প্রশ্ন পাওয়া যায়নি। এডমিন প্যানেল থেকে প্রশ্ন যোগ করুন।
         </div>
       ) : (
         <div className="space-y-4">
-          {examQuestions.map((q, i) => {
+          {displayedQuestions.map(({ q, i }) => {
             const qKey = q.id ?? i;
             const opts = Array.isArray(q.options) && q.options.length ? q.options : [q.opt1 || 'A', q.opt2 || 'B', q.opt3 || 'C'];
             return (
@@ -1663,7 +1806,7 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
               </button>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div ref={certificateRef} className="space-y-4 pt-2">
               <div className="bg-white rounded-3xl p-5 border flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base font-extrabold text-slate-900">সার্টিফিকেট — ビジョイ日本語ラボ</h3>
@@ -1702,8 +1845,8 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
 
                   <div className="max-w-2xl mx-auto space-y-1 text-sm text-slate-700 leading-relaxed">
                     <p>
-                      সফলভাবে <strong>{bookLabel}</strong> (অধ্যায়{' '}
-                      <strong>{selectedChapters.length ? selectedChapters.join(', ') : '১–১৮'}</strong>) ভিত্তিক
+                      সফলভাবে <strong>ইরোদরি (Irodori) অধ্যায়{' '}
+                      {selectedChapters.length ? selectedChapters.join(', ') : '1–18'}</strong> ভিত্তিক
                       JFT-Basic মকটেস্টে অংশগ্রহণ করেছেন এবং প্রশংসনীয় ফলাফল অর্জন করেছেন।
                     </p>
                     <p className="text-xs text-slate-500">
@@ -1715,13 +1858,13 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
                     <div className="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
                       <div className="text-xs text-slate-500 font-bold">অর্জিত নম্বর</div>
                       <div className="text-xl sm:text-2xl font-extrabold text-[#0b1f3f] mt-1">
-                        {correctCount} / {examQuestions.length}
+                        {stats.correct} / {stats.total}
                       </div>
                     </div>
                     <div className="bg-emerald-50 rounded-2xl border border-emerald-200 p-4 shadow-sm">
                       <div className="text-xs text-emerald-700 font-bold">সঠিকতার হার</div>
                       <div className="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">
-                        {pct}%
+                        {stats.pct}%
                       </div>
                     </div>
                     <div className="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
@@ -2106,7 +2249,8 @@ function AdminPanel({ usersList, cards, conversations, jftQuestions, interviewQu
       doc(db, 'artifacts', appId, 'public', 'data', 'bnl_settings', 'jft_config'),
       (snap) => {
         if (snap.exists()) setJftPasswordInput(String(snap.data()?.password || ''));
-      }
+      },
+      (err) => console.error('JFT config listener error:', err)
     );
     return () => unsub();
   }, []);
@@ -2128,146 +2272,174 @@ function AdminPanel({ usersList, cards, conversations, jftQuestions, interviewQu
   const handleVocabBulkImport = async () => {
     const lines = bulkText.split('\n').map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return notify('কমপক্ষে ১টি লাইন লিখুন।', 'error');
-    for (const line of lines) {
-      const parts = line.split(/[|,]/).map((p) => p.trim());
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards'), {
-        level: bulkLevel,
-        lesson: Number(bulkLesson),
-        type: bulkType,
-        japanese: parts[0] || '',
-        reading: parts[1] || parts[0] || '',
-        kanji: parts[2] || '',
-        bengali: parts[3] || parts[1] || '',
-        exampleSentence: parts[4] || '',
-        createdAt: new Date().toISOString()
-      });
+    try {
+      for (const line of lines) {
+        const parts = line.split(/[|,]/).map((p) => p.trim());
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards'), {
+          level: bulkLevel,
+          lesson: Number(bulkLesson),
+          type: bulkType,
+          japanese: parts[0] || '',
+          reading: parts[1] || parts[0] || '',
+          kanji: parts[2] || '',
+          bengali: parts[3] || parts[1] || '',
+          exampleSentence: parts[4] || '',
+          createdAt: new Date().toISOString()
+        });
+      }
+      setBulkText('');
+      notify(`${lines.length}টি কার্ড ইমপোর্ট হয়েছে!`);
+    } catch {
+      notify('কার্ড ইমপোর্ট করতে সমস্যা হয়েছে', 'error');
     }
-    setBulkText('');
-    notify(`${lines.length}টি কার্ড ইমপোর্ট হয়েছে!`);
   };
 
   const handleConvBulkImport = async () => {
     const lines = convText.split('\n').map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return notify('কমপক্ষে ১টি লাইন লিখুন।', 'error');
-    for (const line of lines) {
-      const parts = line.split(/[|,]/).map((p) => p.trim());
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), {
-        level: convLevel,
-        lesson: Number(convLesson),
-        topic: convTopic || 'কনভারসেশন',
-        japanese: parts[0] || '',
-        bengali: parts[1] || '',
-        createdAt: new Date().toISOString()
-      });
+    try {
+      for (const line of lines) {
+        const parts = line.split(/[|,]/).map((p) => p.trim());
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_conversations'), {
+          level: convLevel,
+          lesson: Number(convLesson),
+          topic: convTopic || 'কনভারসেশন',
+          japanese: parts[0] || '',
+          bengali: parts[1] || '',
+          createdAt: new Date().toISOString()
+        });
+      }
+      setConvText('');
+      notify(`${lines.length}টি কনভারসেশন যোগ হয়েছে!`);
+    } catch {
+      notify('কনভারসেশন ইমপোর্ট করতে সমস্যা হয়েছে', 'error');
     }
-    setConvText('');
-    notify(`${lines.length}টি কনভারসেশন যোগ হয়েছে!`);
   };
 
   const handleJftBulkImport = async () => {
     const lines = jftBulkText.split('\n').map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return notify('প্রশ্ন লিখুন।', 'error');
-    for (const line of lines) {
-      const [qText, optsRaw, correctRaw, exp] = line.split('|').map((s) => (s || '').trim());
-      const options = (optsRaw || 'A, B, C').split(',').map((s) => s.trim()).filter(Boolean);
-      const correctIndex = Math.max(0, Math.min(options.length - 1, (Number(correctRaw) || 1) - 1));
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), {
-        book: jftBook,
-        lesson: Number(jftLesson),
-        section: jftSection,
-        question: qText || 'ছবি দেখে উত্তর দিন।',
-        options,
-        correctIndex,
-        explanation: exp || '',
-        imageUrl: '',
-        createdAt: new Date().toISOString()
-      });
+    try {
+      for (const line of lines) {
+        const [qText, optsRaw, correctRaw, exp] = line.split('|').map((s) => (s || '').trim());
+        const options = (optsRaw || 'A, B, C').split(',').map((s) => s.trim()).filter(Boolean);
+        const correctIndex = Math.max(0, Math.min(options.length - 1, (Number(correctRaw) || 1) - 1));
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), {
+          book: jftBook,
+          lesson: Number(jftLesson),
+          section: jftSection,
+          question: qText || 'ছবি দেখে উত্তর দিন।',
+          options,
+          correctIndex,
+          explanation: exp || '',
+          imageUrl: '',
+          createdAt: new Date().toISOString()
+        });
+      }
+      setJftBulkText('');
+      notify(`${lines.length}টি JFT প্রশ্ন যোগ হয়েছে!`);
+    } catch {
+      notify('JFT প্রশ্ন যোগ করতে সমস্যা হয়েছে', 'error');
     }
-    setJftBulkText('');
-    notify(`${lines.length}টি JFT প্রশ্ন যোগ হয়েছে!`);
   };
 
   const handleMultiImageJftCreate = async () => {
     if (!jftChartImages.length) return notify('কমপক্ষে ১টি ছবি সিলেক্ট করুন।', 'error');
-    const options = jftChartOptions.split(',').map((s) => s.trim()).filter(Boolean);
-    const correctIndex = Math.max(0, Math.min(options.length - 1, (Number(jftChartCorrect) || 1) - 1));
-    for (let i = 0; i < jftChartImages.length; i++) {
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), {
-        book: jftBook,
-        lesson: Number(jftLesson),
-        section: jftSection,
-        question: jftChartQuestion || `ছবি/চার্ট #${i + 1} দেখে সঠিক উত্তর নির্বাচন করুন।`,
-        options: options.length ? options : ['অপশন ১', 'অপশন ২', 'অপশন ৩'],
-        correctIndex,
-        explanation: jftChartExplanation || '',
-        imageUrl: jftChartImages[i],
-        createdAt: new Date().toISOString()
-      });
+    try {
+      const options = jftChartOptions.split(',').map((s) => s.trim()).filter(Boolean);
+      const correctIndex = Math.max(0, Math.min(options.length - 1, (Number(jftChartCorrect) || 1) - 1));
+      for (let i = 0; i < jftChartImages.length; i++) {
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), {
+          book: jftBook,
+          lesson: Number(jftLesson),
+          section: jftSection,
+          question: jftChartQuestion || `ছবি/চার্ট #${i + 1} দেখে সঠিক উত্তর নির্বাচন করুন।`,
+          options: options.length ? options : ['অপশন ১', 'অপশন ২', 'অপশন ৩'],
+          correctIndex,
+          explanation: jftChartExplanation || '',
+          imageUrl: jftChartImages[i],
+          createdAt: new Date().toISOString()
+        });
+      }
+      setJftChartImages([]);
+      setJftChartQuestion('');
+      notify(`${jftChartImages.length}টি ছবির JFT প্রশ্ন তৈরি হয়েছে!`);
+    } catch {
+      notify('ছবির JFT প্রশ্ন তৈরি করতে সমস্যা হয়েছে', 'error');
     }
-    setJftChartImages([]);
-    setJftChartQuestion('');
-    notify(`${jftChartImages.length}টি ছবির JFT প্রশ্ন তৈরি হয়েছে!`);
   };
 
   const saveJftPassword = async () => {
-    await setDoc(
-      doc(db, 'artifacts', appId, 'public', 'data', 'bnl_settings', 'jft_config'),
-      { password: jftPasswordInput.trim(), updatedAt: new Date().toISOString() },
-      { merge: true }
-    );
-    notify(jftPasswordInput.trim() ? 'JFT- Mock Test পাসওয়ার্ড সেট হয়েছে!' : 'JFT পাসওয়ার্ড লক বন্ধ করা হয়েছে।');
+    try {
+      await setDoc(
+        doc(db, 'artifacts', appId, 'public', 'data', 'bnl_settings', 'jft_config'),
+        { password: jftPasswordInput.trim(), updatedAt: new Date().toISOString() },
+        { merge: true }
+      );
+      notify(jftPasswordInput.trim() ? 'JFT- Mock Test পাসওয়ার্ড সেট হয়েছে!' : 'JFT পাসওয়ার্ড লক বন্ধ করা হয়েছে।');
+    } catch {
+      notify('পাসওয়ার্ড সংরক্ষণে সমস্যা হয়েছে', 'error');
+    }
   };
 
   const handleAddInterview = async (e) => {
     e.preventDefault();
     if (!viQuestion.trim()) return notify('ভাইবা প্রশ্ন লিখুন।', 'error');
-    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_interview_questions'), {
-      order: Number(viOrder) || sortedInterview.length + 1,
-      category: viCategory.trim() || 'পরিচয়',
-      question: viQuestion.trim(),
-      bengali: viBengali.trim(),
-      modelAnswer: viModelAnswer.trim(),
-      modelBengali: viModelBengali.trim(),
-      tips: viTips.trim(),
-      createdAt: new Date().toISOString()
-    });
-    setViQuestion('');
-    setViBengali('');
-    setViModelAnswer('');
-    setViModelBengali('');
-    setViTips('');
-    setViOrder((o) => Number(o) + 1);
-    notify('ভাইবা প্রশ্ন চার্টে যুক্ত হয়েছে!');
+    try {
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_interview_questions'), {
+        order: Number(viOrder) || sortedInterview.length + 1,
+        category: viCategory.trim() || 'পরিচয়',
+        question: viQuestion.trim(),
+        bengali: viBengali.trim(),
+        modelAnswer: viModelAnswer.trim(),
+        modelBengali: viModelBengali.trim(),
+        tips: viTips.trim(),
+        createdAt: new Date().toISOString()
+      });
+      setViQuestion('');
+      setViBengali('');
+      setViModelAnswer('');
+      setViModelBengali('');
+      setViTips('');
+      setViOrder((o) => Number(o) + 1);
+      notify('ভাইবা প্রশ্ন চার্টে যুক্ত হয়েছে!');
+    } catch {
+      notify('ভাইবা প্রশ্ন যুক্ত করতে সমস্যা হয়েছে', 'error');
+    }
   };
 
   const handleInterviewBulkImport = async () => {
     const lines = viBulkText.split('\n').map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return notify('কমপক্ষে ১টি লাইন লিখুন।', 'error');
-    let nextOrder = sortedInterview.length + 1;
-    for (const line of lines) {
-      const parts = line.split('|').map((s) => s.trim());
-      const hasOrder = parts.length >= 6 && !Number.isNaN(Number(parts[0]));
-      const orderVal = hasOrder ? Number(parts[0]) : nextOrder++;
-      const catVal = hasOrder ? parts[1] : parts[0] || 'পরিচয়';
-      const qVal = hasOrder ? parts[2] : parts[1] || '';
-      const bnVal = hasOrder ? parts[3] : parts[2] || '';
-      const ansVal = hasOrder ? parts[4] : parts[3] || '';
-      const ansBnVal = hasOrder ? parts[5] : parts[4] || '';
-      const tipVal = hasOrder ? parts[6] || '' : parts[5] || '';
-      if (!qVal) continue;
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_interview_questions'), {
-        order: orderVal,
-        category: catVal,
-        question: qVal,
-        bengali: bnVal,
-        modelAnswer: ansVal,
-        modelBengali: ansBnVal,
-        tips: tipVal,
-        createdAt: new Date().toISOString()
-      });
+    try {
+      let nextOrder = sortedInterview.length + 1;
+      for (const line of lines) {
+        const parts = line.split('|').map((s) => s.trim());
+        const hasOrder = parts.length >= 6 && !Number.isNaN(Number(parts[0]));
+        const orderVal = hasOrder ? Number(parts[0]) : nextOrder++;
+        const catVal = hasOrder ? parts[1] : parts[0] || 'পরিচয়';
+        const qVal = hasOrder ? parts[2] : parts[1] || '';
+        const bnVal = hasOrder ? parts[3] : parts[2] || '';
+        const ansVal = hasOrder ? parts[4] : parts[3] || '';
+        const ansBnVal = hasOrder ? parts[5] : parts[4] || '';
+        const tipVal = hasOrder ? parts[6] || '' : parts[5] || '';
+        if (!qVal) continue;
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_interview_questions'), {
+          order: orderVal,
+          category: catVal,
+          question: qVal,
+          bengali: bnVal,
+          modelAnswer: ansVal,
+          modelBengali: ansBnVal,
+          tips: tipVal,
+          createdAt: new Date().toISOString()
+        });
+      }
+      setViBulkText('');
+      notify(`${lines.length}টি ভাইবা প্রশ্ন বাল্ক ইমপোর্ট হয়েছে!`);
+    } catch {
+      notify('ভাইবা বাল্ক ইমপোর্টে সমস্যা হয়েছে', 'error');
     }
-    setViBulkText('');
-    notify(`${lines.length}টি ভাইবা প্রশ্ন বাল্ক ইমপোর্ট হয়েছে!`);
   };
 
   return (
@@ -2464,8 +2636,13 @@ function AdminPanel({ usersList, cards, conversations, jftQuestions, interviewQu
                 className="hidden"
                 onChange={async (e) => {
                   const files = Array.from(e.target.files || []);
-                  const compressed = await Promise.all(files.map((f) => compressImageFile(f, 820, 0.7)));
-                  setJftChartImages((prev) => [...prev, ...compressed]);
+                  if (!files.length) return;
+                  try {
+                    const compressed = await Promise.all(files.map((f) => compressImageFile(f, 820, 0.7)));
+                    setJftChartImages((prev) => [...prev, ...compressed]);
+                  } catch {
+                    notify('ছবি প্রসেস করতে সমস্যা হয়েছে', 'error');
+                  }
                 }}
               />
             </label>
