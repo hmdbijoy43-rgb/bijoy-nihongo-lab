@@ -300,126 +300,25 @@ export default function App() {
           notify={notify}
         />
       )}
-    </div>
-  );
-}
 
-function NavTab({ icon, label, active, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-        active ? 'bg-white text-[#0b1f3f] shadow' : 'text-blue-100 hover:text-white'
-      }`}
-    >
-      {icon}
-      <span>{label}</span>
-    </button>
-  );
-}
-
-function DashboardView({ user, cards, isAdmin, onStartLesson, onSeed }) {
-  const learnedCount = (user?.learnedCardIds || []).length;
-  return (
-    <div className="space-y-6">
-      <div className="rounded-3xl bg-gradient-to-r from-[#0b1f3f] via-[#153a73] to-[#1d4ed8] text-white p-6 md:p-8 flex flex-wrap items-center justify-between gap-4 shadow-lg">
-        <div className="flex items-center gap-4">
-          {user?.photoUrl ? (
-            <img src={user.photoUrl} alt={user.name} className="w-16 h-16 rounded-2xl object-cover border-2 border-white/30" />
-          ) : (
-            <div className="w-16 h-16 rounded-2xl bg-white/15 flex items-center justify-center text-2xl font-extrabold">
-              {(user?.name || 'U')[0]}
+      {showChangesPreview && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h3 className="font-extrabold text-lg text-slate-900">কী কী আপডেট যুক্ত হয়েছে</h3>
+              <button type="button" onClick={() => setShowChangesPreview(false)} className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"><X className="w-5 h-5" /></button>
             </div>
-          )}
-          <div>
-            <div className="text-xs font-bold text-amber-200">Irodori ৭২ লেসন প্রোগ্রাম</div>
-            <h1 className="text-2xl md:text-3xl font-extrabold">স্বাগতম, {user?.name || 'শিক্ষার্থী'}!</h1>
-            <p className="text-xs text-blue-100 mt-0.5">মোট কার্ড: {cards.length} • শেখা কার্ড: {learnedCount}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => onStartLesson('starter', 1)} className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm cursor-pointer">
-            লেসন ১ শুরু করুন →
-          </button>
-          {isAdmin && (
-            <button type="button" onClick={onSeed} className="px-4 py-3 rounded-2xl bg-amber-400 text-slate-950 font-extrabold text-sm cursor-pointer">
-              নমুনা ডেটা যোগ
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={<Flame className="w-5 h-5 text-orange-500" />} label="আজকের অনুশীলন" value={`${user?.todayPractice || 0} টি`} />
-        <StatCard icon={<Target className="w-5 h-5 text-purple-600" />} label="মোট চেষ্টা" value={`${user?.totalAttempts || 0} বার`} />
-        <StatCard icon={<Trophy className="w-5 h-5 text-emerald-600" />} label="গড় স্কোর" value={`${user?.avgScore || 0}%`} />
-        <StatCard icon={<BookOpen className="w-5 h-5 text-blue-600" />} label="শেখা কার্ড" value={`${learnedCount}`} />
-      </div>
-    </div>
-  );
-}
-
-function StatCard({ icon, label, value }) {
-  return (
-    <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-1">
-      <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-        <span>{label}</span>
-        {icon}
-      </div>
-      <div className="text-3xl font-extrabold text-slate-900">{value}</div>
-    </div>
-  );
-}
-
-function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
-  const [idx, setIdx] = useState(0);
-  const filtered = useMemo(
-    () => cards.filter((c) => (c.level || 'starter') === level && Number(c.lesson) === Number(lesson)),
-    [cards, level, lesson]
-  );
-  const current = filtered[idx] || null;
-
-  const markLearned = async () => {
-    if (!current) return;
-    const prev = user?.learnedCardIds || [];
-    if (!prev.includes(current.id)) {
-      await updateUserDoc({
-        learnedCardIds: [...prev, current.id],
-        todayPractice: (Number(user?.todayPractice) || 0) + 1
-      });
-    }
-    notify('শিখেছি হিসেবে মার্ক করা হয়েছে!');
-    setIdx((i) => (i + 1 < filtered.length ? i + 1 : 0));
-  };
-
-  return (
-    <div className="space-y-5">
-      <div className="bg-white rounded-3xl p-4 border flex flex-wrap gap-2 text-xs font-bold">
-        <select value={level} onChange={(e) => { setLevel(e.target.value); setIdx(0); }} className="px-3.5 py-2 rounded-xl border bg-white">
-          {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-        </select>
-        <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setIdx(0); }} className="px-3.5 py-2 rounded-xl border bg-white">
-          {LESSONS.map((n) => <option key={n} value={n}>অধ্যায় {n}</option>)}
-        </select>
-      </div>
-
-      {!current ? (
-        <div className="bg-white rounded-3xl p-10 border text-center text-sm text-slate-500">
-          এই লেভেল ও অধ্যায়ে কোনো কার্ড নেই। এডমিন প্যানেল থেকে কার্ড যুক্ত করুন।
-        </div>
-      ) : (
-        <div className="max-w-2xl mx-auto bg-white rounded-3xl p-8 border text-center space-y-4 shadow-sm">
-          <div className="text-xs font-bold text-slate-400">কার্ড {idx + 1} / {filtered.length}</div>
-          <div className="text-5xl font-extrabold text-slate-900">{current.japanese}</div>
-          {current.kanji && <div className="text-lg font-bold text-indigo-700">কাঞ্জি: {current.kanji}</div>}
-          <div className="text-xl font-bold text-emerald-700">{current.bengali}</div>
-          {current.exampleSentence && <div className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl">{current.exampleSentence}</div>}
-          <div className="flex flex-wrap justify-center gap-2 pt-2">
-            <button type="button" onClick={() => setIdx((i) => Math.max(0, i - 1))} className="px-4 py-2.5 rounded-xl bg-slate-200 text-xs font-bold cursor-pointer">আগেরটি</button>
-            <button type="button" onClick={() => playAudio(current.japanese, current.audioUrl)} className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"><Volume2 className="w-4 h-4" /> শুনুন</button>
-            <button type="button" onClick={markLearned} className="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">শিখেছি</button>
-            <button type="button" onClick={() => setIdx((i) => (i + 1 < filtered.length ? i + 1 : 0))} className="px-4 py-2.5 rounded-xl bg-slate-200 text-xs font-bold cursor-pointer">পরেরটি</button>
+            <ul className="space-y-2 text-xs font-bold text-slate-700 list-disc pl-5">
+              <li>হিরাগানা/কাতাকানা বাল্ক ইমপোর্ট বাদ দেওয়া হয়েছে</li>
+              <li>সবার প্রোফাইল ছবি আপলোড ও ডিসপ্লে যুক্ত হয়েছে</li>
+              <li>একাধিক ছবি ও চার্টে বই, অধ্যায় ও সেকশন ড্রপডাউন যুক্ত হয়েছে</li>
+              <li>ডেমো JFT প্রশ্ন বাদ ও JFT প্রশ্ন ইডিট করার অপশন যুক্ত হয়েছে</li>
+              <li>ভাইবা প্রশ্ন সিরিয়াল অনুযায়ী সাজানো ও ইডিট অপশন যুক্ত হয়েছে</li>
+              <li>JFT- Mock Test পাসওয়ার্ড লক ও এডমিন থেকে আপডেট সুবিধা</li>
+              <li>শিক্ষার্থীদের দৈনন্দিন পড়া ও পরীক্ষার ইতিহাস দেখার মোডাল</li>
+              <li>২৫০-স্কেল অফিসিয়াল সার্টিফিকেট (145/175/200 বেঞ্চমার্ক)</li>
+            </ul>
+            <button type="button" onClick={() => setShowChangesPreview(false)} className="w-full py-2.5 rounded-xl bg-[#0b1f3f] text-white text-xs font-extrabold cursor-pointer">ঠিক আছে</button>
           </div>
         </div>
       )}
@@ -1121,9 +1020,13 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
     if (pool.length === 0) return notify('এই বই/অধ্যায়/সেকশনে কোনো প্রশ্ন নেই! এডমিন প্যানেল থেকে প্রশ্ন আপলোড করুন।', 'error');
     const shuffled = [...pool].sort(() => Math.random() - 0.5).map((q) => {
       const opts = Array.isArray(q.options) ? q.options.slice(0, 3) : [];
-      const correctText = opts[Number(q.correctIndex) || 0] || opts[0] || '';
-      const reshuffled = [...opts].sort(() => Math.random() - 0.5);
-      return { ...q, options: reshuffled, correctIndex: Math.max(0, reshuffled.indexOf(correctText)) };
+      const rawIdx = Number(q.correctIndex);
+      const safeIdx = Number.isFinite(rawIdx) && rawIdx >= 0 && rawIdx < opts.length ? rawIdx : 0;
+      const correctText = opts[safeIdx] || opts[0] || '';
+      const indexed = opts.map((text, idx) => ({ text, isCorrect: text === correctText && idx === safeIdx }));
+      const reshuffled = [...indexed].sort(() => Math.random() - 0.5);
+      const newCorrectIndex = Math.max(0, reshuffled.findIndex((item) => item.isCorrect));
+      return { ...q, options: reshuffled.map((item) => item.text), correctIndex: newCorrectIndex };
     });
     setQuestions(shuffled);
     setAnswersMap({});
