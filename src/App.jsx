@@ -655,154 +655,154 @@ export default function App() {
               setSelectedLesson(lsn);
               setActiveTab('learn');
             }}
-          />
-        )}
-        {activeTab === 'learn' && (
-          <LearnView
-            level={selectedLevel}
-            lesson={selectedLesson}
-            setLevel={setSelectedLevel}
-            setLesson={setSelectedLesson}
-            cards={cards}
-            user={currentUserRecord}
-            updateUserDoc={updateUserDoc}
-            notify={notify}
-          />
-        )}
-        {activeTab === 'conversation' && (
-          <ConversationView
-            level={selectedLevel}
-            lesson={selectedLesson}
-            setLevel={setSelectedLevel}
-            setLesson={setSelectedLesson}
-            conversations={conversations}
-            user={currentUserRecord}
-            updateUserDoc={updateUserDoc}
-            notify={notify}
-          />
-        )}
-        {activeTab === 'quiz' && (
-          <QuizView
-            level={selectedLevel}
-            lesson={selectedLesson}
-            setLevel={setSelectedLevel}
-            setLesson={setSelectedLesson}
-            cards={cards}
-            user={currentUserRecord}
-            updateUserDoc={updateUserDoc}
-            notify={notify}
-          />
-        )}
-        {activeTab === 'jft' && (
-          <JftMockTestView
-            jftQuestions={jftQuestions}
-            user={currentUserRecord}
-            updateUserDoc={updateUserDoc}
-            notify={notify}
-          />
-        )}
-        {activeTab === 'interview' && (
-          <VoiceInterviewView interviewQuestions={interviewQuestions} notify={notify} />
-        )}
-        {activeTab === 'kana' && <KanaQuizView />}
-        {activeTab === 'admin' && isAdmin && (
-          <AdminPanel
-            usersList={usersList}
-            cards={cards}
-            conversations={conversations}
-            jftQuestions={jftQuestions}
-            interviewQuestions={interviewQuestions}
-            notify={notify}
-          />
-        )}
-      </main>
+function ConversationView({ conversations, user, updateUserDoc, notify }) {
+  const [idx, setIdx] = useState(0);
+  const [listening, setListening] = useState(false);
+  const [spoken, setSpoken] = useState('');
+  const [score, setScore] = useState(null);
+  const [missed, setMissed] = useState([]);
+  const [audioUrl, setAudioUrl] = useState('');
+  const [recording, setRecording] = useState(false);
+  const mrRef = useRef(null);
+  const chunksRef = useRef([]);
 
-      {showSettingsModal && (
-        <SettingsModal
-          user={currentUserRecord}
-          onClose={() => setShowSettingsModal(false)}
-          updateUserDoc={updateUserDoc}
-          onLogout={handleLogout}
-          notify={notify}
-        />
-      )}
-    </div>
-  );
-}
+  const list = conversations || [];
+  const cur = list[idx] || null;
 
-function NavTab({ icon, label, active, onClick }) {
+  const startVoice = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return notify('ব্রাউজারে ভয়েস সাপোর্ট নেই।', 'error');
+    const rec = new SR();
+    rec.lang = 'ja-JP';
+    rec.onstart = () => setListening(true);
+    rec.onend = () => setListening(false);
+    rec.onresult = async (e) => {
+      const text = e.results?.[0]?.[0]?.transcript || '';
+      setSpoken(text);
+      const target = cur?.japanese || '';
+      const sim = calculateSimilarity(target, text);
+      setScore(sim);
+      setMissed(getMissedTokens(target, text));
+      await updateUserDoc({
+        todayPractice: (Number(user?.todayPractice) || 0) + 1,
+        totalAttempts: (Number(user?.totalAttempts) || 0) + 1
+      });
+    };
+    rec.start();
+  };
+
+  const toggleRecord = async () => {
+    if (recording && mrRef.current) {
+      mrRef.current.stop();
+      setRecording(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      chunksRef.current = [];
+      mr.ondataavailable = (ev) => chunksRef.current.push(ev.data);
+      mr.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+        setAudioUrl(URL.createObjectURL(blob));
+        stream.getTracks().forEach((t) => t.stop());
+      };
+      mr.start();
+      mrRef.current = mr;
+      setRecording(true);
+    } catch {
+      notify('মাইক্রোফোন অনুমতি দিন।', 'error');
+    }
+  };
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-        active ? 'bg-white text-[#0b1f3f] shadow' : 'text-blue-100 hover:bg-white/10'
-      }`}
-    >
-      {icon}
-      <span>{label}</span>
-    </button>
-  );
-}
-
-function DashboardView({ user, cards, onOpenBook }) {
-  const completedCount = (user?.completedLessons || []).length;
-  return (
-    <div className="space-y-6">
-      <div className="rounded-3xl bg-gradient-to-r from-[#0f2c59] via-[#174182] to-[#1e56a0] text-white p-6 md:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-200 text-xs font-bold">
-            <Flame className="w-3.5 h-3.5" /> Irodori ৭২ লেসন প্রোগ্রাম
-          </span>
-          <h1 className="text-2xl md:text-3xl font-extrabold">স্বাগতম, {user?.name || 'শিক্ষার্থী'}!</h1>
-          <p className="text-blue-100 text-xs">মোট কার্ড: {cards.length} টি</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onOpenBook('starter', 1)}
-          className="px-5 py-3 rounded-2xl bg-blue-500 hover:bg-blue-400 text-white font-bold text-sm flex items-center gap-2 cursor-pointer"
-        >
-          <Play className="w-4 h-4" />
-          <span>শুরু করুন: লেসন ১</span>
-        </button>
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center"><Flame className="w-5 h-5" /></div>
-          <div><div className="text-xs text-slate-500 font-semibold">আজকের অনুশীলন</div><div className="text-2xl font-extrabold">{user?.todayPractice || 0} টি</div></div>
-        </div>
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center"><Target className="w-5 h-5" /></div>
-          <div><div className="text-xs text-slate-500 font-semibold">মোট চেষ্টা</div><div className="text-2xl font-extrabold">{user?.totalAttempts || 0} বার</div></div>
-        </div>
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><Trophy className="w-5 h-5" /></div>
-          <div><div className="text-xs text-slate-500 font-semibold">গড় স্কোর</div><div className="text-2xl font-extrabold">{user?.avgScore || 0}%</div></div>
-        </div>
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center"><CheckCircle2 className="w-5 h-5" /></div>
-          <div><div className="text-xs text-slate-500 font-semibold">সম্পন্ন মডিউল</div><div className="text-2xl font-extrabold">{completedCount} / 72</div></div>
-        </div>
-      </div>
-
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {BOOK_PARTS.map((book) => (
-          <div
-            key={book.id}
-            onClick={() => onOpenBook(book.id, 1)}
-            className="bg-white rounded-2xl p-5 border border-slate-200 hover:border-blue-400 shadow-sm cursor-pointer transition space-y-2"
+    <div className="grid lg:grid-cols-12 gap-5">
+      <div className="lg:col-span-4 bg-white rounded-3xl p-4 border space-y-2 max-h-[540px] overflow-y-auto">
+        <div className="text-xs font-extrabold text-slate-700 pb-2 border-b">বিষয় ও বাক্যসমূহ ({list.length})</div>
+        {list.map((item, i) => (
+          <button
+            key={item.id || i}
+            type="button"
+            onClick={() => {
+              setIdx(i);
+              setSpoken('');
+              setScore(null);
+              setMissed([]);
+            }}
+            className={`w-full text-left p-3 rounded-2xl text-xs transition cursor-pointer ${
+              i === idx ? 'bg-blue-600 text-white font-bold' : 'bg-slate-50 hover:bg-slate-100 text-slate-700'
+            }`}
           >
-            <div className={`w-9 h-9 rounded-xl ${book.color} text-white font-extrabold flex items-center justify-center text-sm`}>
-              {book.badge}
-            </div>
-            <div className="font-extrabold text-slate-900">{book.name}</div>
-            <div className="text-xs text-slate-500">{book.desc}</div>
-            <div className="text-xs font-bold text-blue-600 pt-1 flex items-center gap-1">
-              <span>লেসন খুলুন</span> <ChevronRight className="w-3.5 h-3.5" />
-            </div>
-          </div>
+            <div className="font-bold">{item.topic || item.chapter || `বাক্য ${i + 1}`}</div>
+            <div className="truncate opacity-90 mt-0.5">{item.bengali}</div>
+          </button>
         ))}
+      </div>
+
+      <div className="lg:col-span-5 bg-white rounded-3xl p-6 border space-y-5">
+        {!cur ? (
+          <div className="text-center text-slate-500 py-12">কোনো কনভারসেশন নেই।</div>
+        ) : (
+          <>
+            <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-emerald-800">আদর্শ উত্তর</span>
+                <button
+                  type="button"
+                  onClick={() => playAudio(cur.japanese, cur.audioUrl)}
+                  className="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold cursor-pointer flex items-center gap-1"
+                >
+                  <Volume2 className="w-3.5 h-3.5" /> শুনুন
+                </button>
+              </div>
+              <div className="text-2xl font-extrabold text-slate-900">{cur.japanese}</div>
+              <div className="text-sm font-bold text-slate-700">{cur.bengali}</div>
+            </div>
+
+            <div className="p-6 rounded-2xl border-2 border-dashed border-slate-200 text-center space-y-3">
+              <button
+                type="button"
+                onClick={listening ? () => setListening(false) : startVoice}
+                className={`w-16 h-16 rounded-full mx-auto flex items-center justify-center text-white shadow-lg cursor-pointer ${
+                  listening ? 'bg-slate-800 animate-pulse' : 'bg-rose-500 hover:bg-rose-600'
+                }`}
+              >
+                {listening ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
+              </button>
+              <div className="text-xs font-bold text-slate-700">কথা বলতে এখানে চাপ দিন</div>
+              <div className="flex justify-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={toggleRecord}
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                >
+                  {recording ? 'রেকর্ড বন্ধ করুন' : 'ভয়েস রেকর্ড'}
+                </button>
+                {audioUrl && <audio src={audioUrl} controls className="h-8" />}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className="lg:col-span-3 bg-white rounded-3xl p-5 border space-y-3">
+        <div className="text-xs font-extrabold text-slate-800">আপনার কথার মূল্যায়ন</div>
+        {score === null ? (
+          <div className="text-xs text-slate-400 text-center py-10">মাইক্রোফোনে কথা বললে এখানে স্কোর দেখাবে।</div>
+        ) : (
+          <div className="space-y-2 text-xs">
+            <div className="p-4 rounded-2xl bg-blue-50 text-center">
+              <div className="text-3xl font-extrabold text-blue-700">{score}%</div>
+              <div className="text-blue-600 font-bold mt-0.5">উচ্চারণ মিল</div>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 border"><strong>বলেছেন:</strong> {spoken}</div>
+            {missed.length > 0 && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold">
+                বাদ পড়া অংশ: {missed.join(' , ')}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
