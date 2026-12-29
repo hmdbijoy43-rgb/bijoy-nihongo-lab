@@ -698,12 +698,14 @@ export default function App() {
           />
         )}
         {activeTab === 'jft' && (
-          <JftMockTestView
-            jftQuestions={jftQuestions}
-            user={currentUserRecord}
-            updateUserDoc={updateUserDoc}
-            notify={notify}
-          />
+          <ViewErrorBoundary fallbackTitle="JFT- Mock Test লোড হতে সমস্যা হয়েছে">
+            <JftMockTestView
+              jftQuestions={jftQuestions}
+              user={currentUserRecord}
+              updateUserDoc={updateUserDoc}
+              notify={notify}
+            />
+          </ViewErrorBoundary>
         )}
         {activeTab === 'interview' && (
           <VoiceInterviewView
@@ -1597,6 +1599,38 @@ function DashboardView({ user, cards, onOpenBook }) {
 // ==========================================
 // JFT- MOCK TEST (পাসওয়ার্ড লক + ফলাফল সারসংক্ষেপ + ভুল বিশ্লেষণ + সার্টিফিকেট)
 // ==========================================
+class ViewErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(err) {
+    console.error('View crash caught:', err);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="bg-white rounded-3xl p-8 border text-center space-y-3 my-6">
+          <div className="text-lg font-extrabold text-rose-700">
+            {this.props.fallbackTitle || 'এই অংশে সমস্যা হয়েছে'}
+          </div>
+          <button
+            type="button"
+            onClick={() => this.setState({ hasError: false })}
+            className="px-5 py-2.5 rounded-xl bg-[#0b1f3f] text-white text-xs font-extrabold cursor-pointer"
+          >
+            আবার লোড করুন
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
   const [studentName, setStudentName] = useState(user?.name || '');
   const [selectedBook, setSelectedBook] = useState('starter');
@@ -1613,6 +1647,7 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
   const [resultFilter, setResultFilter] = useState('all'); // 'all' | 'correct' | 'wrong'
   const [examSignature, setExamSignature] = useState('');
   const hasInitializedRef = useRef(false);
+  const lockedQuestionsRef = useRef([]);
   const certificateRef = useRef(null);
 
   useEffect(() => {
@@ -1641,7 +1676,7 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
   const chaptersKey = useMemo(() => [...selectedChapters].sort((a, b) => a - b).join(','), [selectedChapters]);
 
   const filteredPool = useMemo(() => {
-    const chapSet = new Set(selectedChapters.map(Number));
+    const chapSet = new Set(chaptersKey ? chaptersKey.split(',').map(Number) : []);
     return (Array.isArray(jftQuestions) ? jftQuestions : []).filter((q) => {
       if (!q) return false;
       const bookOk = (q.book || 'starter') === selectedBook;
@@ -1649,31 +1684,28 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
       const secOk = section === 'all' || (q.section || 'vocab_script') === section;
       return bookOk && chapOk && secOk;
     });
-  }, [jftQuestions, selectedBook, chaptersKey, selectedChapters, section]);
+  }, [jftQuestions, selectedBook, chaptersKey, section]);
 
-  // লাইভ Firestore আপডেটে পরীক্ষা রিসেট হবে না; শুধু ফিল্টার বদলালে বা প্রথম লোডে প্রশ্ন সেট হবে
   const filterSignature = `${selectedBook}|${chaptersKey}|${section}`;
 
+  // ফিল্টার বদলালে নতুন প্রশ্ন লক করা হবে; লাইভ Firestore আপডেটে পরীক্ষা রিসেট হবে না
   useEffect(() => {
-    if (!hasInitializedRef.current && jftQuestions.length === 0) return;
-    if (filterSignature === examSignature && hasInitializedRef.current) return;
+    if (filterSignature === examSignature && hasInitializedRef.current) {
+      if (lockedQuestionsRef.current.length > 0 && examQuestions.length === 0) {
+        setExamQuestions(lockedQuestionsRef.current);
+      }
+      return;
+    }
+    if (filteredPool.length === 0 && !hasInitializedRef.current) return;
 
     hasInitializedRef.current = true;
+    lockedQuestionsRef.current = filteredPool;
     setExamSignature(filterSignature);
     setExamQuestions(filteredPool);
     setAnswers({});
     setSubmitted(false);
     setResultFilter('all');
-  }, [filterSignature, examSignature, jftQuestions.length, filteredPool]);
-
-  // একবার প্রশ্ন লোড হওয়ার পর পরে কোনো আপডেটে examQuestions খালি হয়ে গেলে ধরে রাখা
-  useEffect(() => {
-    if (!hasInitializedRef.current && filteredPool.length > 0) {
-      hasInitializedRef.current = true;
-      setExamSignature(filterSignature);
-      setExamQuestions(filteredPool);
-    }
-  }, [filteredPool, filterSignature]);
+  }, [filterSignature, examSignature, filteredPool, examQuestions.length]);
 
   if (jftPassword && !unlocked) {
     return (
@@ -1977,7 +2009,9 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
             <button
               type="button"
               onClick={() => {
-                setExamQuestions(filteredPool);
+                const fallbackList = filteredPool.length > 0 ? filteredPool : jftQuestions;
+                lockedQuestionsRef.current = fallbackList;
+                setExamQuestions(fallbackList);
                 setAnswers({});
                 setSubmitted(false);
               }}
@@ -1991,7 +2025,8 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
         <div className="space-y-4">
           {displayedQuestions.map(({ q, i }) => {
             const qKey = q?.id ?? i;
-            const opts = Array.isArray(q?.options) && q.options.length ? q.options : [q?.opt1 || 'A', q?.opt2 || 'B', q?.opt3 || 'C'];
+            const rawOpts = Array.isArray(q?.options) ? q.options.filter(Boolean) : [];
+            const opts = rawOpts.length ? rawOpts : [q?.opt1 || 'A', q?.opt2 || 'B', q?.opt3 || 'C'];
             return (
               <div key={qKey} className="bg-white rounded-3xl p-6 border space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
