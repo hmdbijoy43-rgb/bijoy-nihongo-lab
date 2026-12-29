@@ -654,7 +654,9 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mr = new MediaRecorder(stream);
       chunksRef.current = [];
-      mr.ondataavailable = (ev) => { if (ev.data.size > 0) chunksRef.current.push(ev.data); };
+      mr.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunksRef.current.push(ev.data);
+      };
       mr.onstop = () => {
         setAudioUrl(URL.createObjectURL(new Blob(chunksRef.current, { type: 'audio/webm' })));
         stream.getTracks().forEach((t) => t.stop());
@@ -674,8 +676,14 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
           <button
             key={c.id}
             type="button"
-            onClick={() => { setIdx(i); setSpoken(''); setScore(null); }}
-            className={`w-full text-left p-3 rounded-2xl border text-xs font-bold cursor-pointer ${i === idx ? 'bg-blue-600 text-white' : 'bg-slate-50'}`}
+            onClick={() => {
+              setIdx(i);
+              setSpoken('');
+              setScore(null);
+            }}
+            className={`w-full text-left p-3 rounded-2xl border text-xs font-bold cursor-pointer ${
+              i === idx ? 'bg-blue-600 text-white' : 'bg-slate-50'
+            }`}
           >
             <div>{c.japanese}</div>
             <div className="opacity-80">{c.bengali}</div>
@@ -690,16 +698,34 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
             <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-bold text-emerald-800">আদর্শ বাক্য</span>
-                <button type="button" onClick={() => playAudio(cur.japanese, cur.audioUrl)} className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">শুনুন</button>
+                <button
+                  type="button"
+                  onClick={() => playAudio(cur.japanese, cur.audioUrl)}
+                  className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                >
+                  শুনুন
+                </button>
               </div>
               <div className="text-2xl font-extrabold">{cur.japanese}</div>
               <div className="text-sm font-bold text-slate-700">{cur.bengali}</div>
             </div>
             <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={startVoice} className={`px-5 py-3 rounded-2xl text-white text-xs font-extrabold cursor-pointer ${listening ? 'bg-rose-600 animate-pulse' : 'bg-blue-600'}`}>
+              <button
+                type="button"
+                onClick={startVoice}
+                className={`px-5 py-3 rounded-2xl text-white text-xs font-extrabold cursor-pointer ${
+                  listening ? 'bg-rose-600 animate-pulse' : 'bg-blue-600'
+                }`}
+              >
                 {listening ? 'শুনছি...' : 'কথা বলুন'}
               </button>
-              <button type="button" onClick={toggleRecord} className={`px-4 py-3 rounded-2xl text-white text-xs font-extrabold cursor-pointer ${recording ? 'bg-amber-600' : 'bg-slate-800'}`}>
+              <button
+                type="button"
+                onClick={toggleRecord}
+                className={`px-4 py-3 rounded-2xl text-white text-xs font-extrabold cursor-pointer ${
+                  recording ? 'bg-amber-600' : 'bg-slate-800'
+                }`}
+              >
                 {recording ? 'রেকর্ড বন্ধ' : 'ভয়েস রেকর্ড'}
               </button>
             </div>
@@ -710,7 +736,9 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
                   <span>আপনি বলেছেন: {spoken}</span>
                   {score !== null && <span className="text-emerald-700">মিল: {score}%</span>}
                 </div>
-                {missed.length > 0 && <div className="text-rose-700">ভালো করে বলতে হবে: {missed.join(' , ')}</div>}
+                {missed.length > 0 && (
+                  <div className="text-rose-700">ভালো করে বলতে হবে: {missed.join(' , ')}</div>
+                )}
               </div>
             )}
           </>
