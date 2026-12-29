@@ -1260,25 +1260,6 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
     }
   }, [filterSignature, examSignature, filteredPool, submitted, answers]);
 
-  if (!configLoaded) {
-    return (
-      <div className="bg-white rounded-3xl p-10 border text-center text-slate-600 font-bold my-6">
-        JFT- Mock Test কনফিগারেশন লোড হচ্ছে...
-      </div>
-    );
-  }
-
-  if (jftPassword && !unlocked) {
-    return (
-      <div className="max-w-md mx-auto bg-white rounded-3xl p-8 border shadow-lg text-center space-y-4 my-8">
-        <Lock className="w-10 h-10 text-blue-600 mx-auto" />
-        <h2 className="text-xl font-extrabold">JFT- Mock Test লক করা আছে</h2>
-        <input type="password" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} placeholder="পাসওয়ার্ড লিখুন" className="w-full px-4 py-3 rounded-2xl border text-center font-bold text-sm" />
-        <button type="button" onClick={() => { if (passwordInput.trim() === jftPassword.trim()) { setUnlocked(true); notify('আনলক হয়েছে!'); } else notify('ভুল পাসওয়ার্ড!', 'error'); }} className="w-full py-3 rounded-2xl bg-[#0b1f3f] text-white font-extrabold text-sm cursor-pointer">প্রবেশ করুন</button>
-      </div>
-    );
-  }
-
   const toggleChapter = (ch) => setSelectedChapters((prev) => (prev.includes(ch) ? prev.filter((x) => x !== ch) : [...prev, ch]));
 
   const stats = useMemo(() => {
@@ -1305,6 +1286,33 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
     return { correct, wrong, unanswered, total, pct, wrongItems };
   }, [examQuestions, answers]);
 
+  const displayedQuestions = useMemo(() => {
+    if (!submitted || resultFilter === 'all') return examQuestions.map((q, i) => ({ q, i }));
+    return examQuestions.map((q, i) => ({ q, i })).filter(({ q, i }) => {
+      const isCorrect = answers[q.id ?? i] === Number(q.correctIndex ?? 0);
+      return resultFilter === 'correct' ? isCorrect : !isCorrect;
+    });
+  }, [examQuestions, answers, submitted, resultFilter]);
+
+  if (!configLoaded) {
+    return (
+      <div className="bg-white rounded-3xl p-10 border text-center text-slate-600 font-bold my-6">
+        JFT- Mock Test কনফিগারেশন লোড হচ্ছে...
+      </div>
+    );
+  }
+
+  if (jftPassword && !unlocked) {
+    return (
+      <div className="max-w-md mx-auto bg-white rounded-3xl p-8 border shadow-lg text-center space-y-4 my-8">
+        <Lock className="w-10 h-10 text-blue-600 mx-auto" />
+        <h2 className="text-xl font-extrabold">JFT- Mock Test লক করা আছে</h2>
+        <input type="password" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} placeholder="পাসওয়ার্ড লিখুন" className="w-full px-4 py-3 rounded-2xl border text-center font-bold text-sm" />
+        <button type="button" onClick={() => { if (passwordInput.trim() === jftPassword.trim()) { setUnlocked(true); notify('আনলক হয়েছে!'); } else notify('ভুল পাসওয়ার্ড!', 'error'); }} className="w-full py-3 rounded-2xl bg-[#0b1f3f] text-white font-extrabold text-sm cursor-pointer">প্রবেশ করুন</button>
+      </div>
+    );
+  }
+
   const handleSubmit = async () => {
     setSubmitted(true);
     setResultFilter('all');
@@ -1314,14 +1322,6 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
   };
 
   const bookLabel = BOOK_PARTS.find((b) => b.id === selectedBook)?.name || selectedBook;
-
-  const displayedQuestions = useMemo(() => {
-    if (!submitted || resultFilter === 'all') return examQuestions.map((q, i) => ({ q, i }));
-    return examQuestions.map((q, i) => ({ q, i })).filter(({ q, i }) => {
-      const isCorrect = answers[q.id ?? i] === Number(q.correctIndex ?? 0);
-      return resultFilter === 'correct' ? isCorrect : !isCorrect;
-    });
-  }, [examQuestions, answers, submitted, resultFilter]);
 
   return (
     <div className="space-y-5">
