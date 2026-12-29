@@ -344,6 +344,14 @@ export default function App() {
     }
   }).current;
 
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    const emailClean = formEmail.trim().toLowerCase();
+    const passClean = formPassword.trim();
+    if (!emailClean || !passClean) {
+      return setAuthError('ইমেইল এবং পাসওয়ার্ড লিখুন।');
+    }
     try {
       const existing = usersList.find((u) => (u.email || '').toLowerCase() === emailClean);
       if (authMode === 'register') {
