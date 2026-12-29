@@ -678,6 +678,57 @@ export default function App() {
           />
         )}
         {activeTab === 'quiz' && (
+          <QuizView
+            level={selectedLevel}
+            lesson={selectedLesson}
+            setLevel={setSelectedLevel}
+            setLesson={setSelectedLesson}
+            cards={cards}
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
+            notify={notify}
+          />
+        )}
+        {activeTab === 'jft' && (
+          <JftMockTestView
+            jftQuestions={jftQuestions}
+            user={currentUserRecord}
+            updateUserDoc={updateUserDoc}
+            notify={notify}
+          />
+        )}
+        {activeTab === 'interview' && (
+          <VoiceInterviewView
+            interviewQuestions={interviewQuestions}
+            notify={notify}
+          />
+        )}
+        {activeTab === 'kana' && <KanaQuizView />}
+        {activeTab === 'admin' && isAdmin && (
+          <AdminPanel
+            usersList={usersList}
+            cards={cards}
+            conversations={conversations}
+            jftQuestions={jftQuestions}
+            interviewQuestions={interviewQuestions}
+            notify={notify}
+          />
+        )}
+      </main>
+
+      {showSettingsModal && (
+        <SettingsModal
+          user={currentUserRecord}
+          onClose={() => setShowSettingsModal(false)}
+          updateUserDoc={updateUserDoc}
+          onLogout={handleLogout}
+          notify={notify}
+        />
+      )}
+    </div>
+  );
+}
+
 function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
   const [cardType, setCardType] = useState('vocab'); // 'vocab' | 'kanji' | 'weak'
   const [direction, setDirection] = useState('ja2bn'); // 'ja2bn' | 'bn2ja'
