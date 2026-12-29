@@ -1194,6 +1194,7 @@ const FALLBACK_JFT_QUESTIONS = [
 
 function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], user, updateUserDoc, notify }) {
   const [studentName, setStudentName] = useState(user?.name || '');
+  const [selectedBook, setSelectedBook] = useState('starter');
   const [selectedChapters, setSelectedChapters] = useState([1, 2, 3, 4, 5]);
   const [section, setSection] = useState('all');
 
@@ -1210,19 +1211,21 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
     if (user?.name && !studentName) setStudentName(user.name);
   }, [user?.name]);
 
-  const buildShuffledPool = (chaptersArr, secFilter) => {
+  const buildShuffledPool = (bookId, chaptersArr, secFilter) => {
     const activeChapters = chaptersArr.length > 0 ? chaptersArr : LESSONS;
     const customPool = (jftQuestions || []).filter((q) => {
+      const qBook = q.book || 'starter';
       const lsn = Number(q.lesson) || 1;
+      const matchesBook = bookId === 'all' || qBook === bookId;
       const inCh = activeChapters.includes(lsn);
       const matchesSec = secFilter === 'all' || q.section === secFilter;
-      return inCh && matchesSec;
+      return matchesBook && inCh && matchesSec;
     });
 
     const derivedPool = [];
     if (secFilter === 'all' || secFilter === 'vocab_script') {
       cards
-        .filter((c) => activeChapters.includes(Number(c.lesson) || 1) && c.japanese && c.bengali)
+        .filter((c) => (bookId === 'all' || (c.level || 'starter') === bookId) && activeChapters.includes(Number(c.lesson) || 1) && c.japanese && c.bengali)
         .slice(0, 12)
         .forEach((c, i) => {
           const distractors = cards
@@ -1234,6 +1237,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
             const opts = [c.bengali, ...distractors].sort(() => Math.random() - 0.5);
             derivedPool.push({
               id: `drv-v-${c.id || i}`,
+              book: c.level || bookId,
               lesson: Number(c.lesson) || 1,
               section: 'vocab_script',
               question: `「${c.kanji || c.japanese}」(${c.reading || c.japanese}) এর সঠিক বাংলা অর্থ কোনটি?`,
@@ -1249,7 +1253,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
 
     if (secFilter === 'all' || secFilter === 'listening') {
       conversations
-        .filter((conv) => activeChapters.includes(Number(conv.lesson) || 1) && conv.japanese && conv.bengali)
+        .filter((conv) => (bookId === 'all' || (conv.level || 'starter') === bookId) && activeChapters.includes(Number(conv.lesson) || 1) && conv.japanese && conv.bengali)
         .slice(0, 8)
         .forEach((conv, i) => {
           const distractors = conversations
@@ -1261,6 +1265,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
             const opts = [conv.bengali, ...distractors].sort(() => Math.random() - 0.5);
             derivedPool.push({
               id: `drv-l-${conv.id || i}`,
+              book: conv.level || bookId,
               lesson: Number(conv.lesson) || 1,
               section: 'listening',
               question: 'জাপানিজ অডিও শুনে সঠিক বাংলা অর্থ নির্বাচন করুন।',
@@ -1286,14 +1291,14 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
   };
 
   useEffect(() => {
-    setQuestions(buildShuffledPool(selectedChapters, section));
+    setQuestions(buildShuffledPool(selectedBook, selectedChapters, section));
     setAnswersMap({});
     setSubmitted(false);
     setShowCertificate(false);
   }, [jftQuestions.length, cards.length, conversations.length]);
 
   const handleShuffleExam = () => {
-    setQuestions(buildShuffledPool(selectedChapters, section));
+    setQuestions(buildShuffledPool(selectedBook, selectedChapters, section));
     setAnswersMap({});
     setSubmitted(false);
     setShowCertificate(false);
@@ -1301,12 +1306,13 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
   };
 
   const handleResetExam = () => {
+    setSelectedBook('starter');
     setSelectedChapters([1, 2, 3, 4, 5]);
     setSection('all');
     setAnswersMap({});
     setSubmitted(false);
     setShowCertificate(false);
-    setQuestions(buildShuffledPool([1, 2, 3, 4, 5], 'all'));
+    setQuestions(buildShuffledPool('starter', [1, 2, 3, 4, 5], 'all'));
   };
 
   const answeredCount = Object.keys(answersMap).length;
@@ -1352,6 +1358,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
   const handleSubmitExam = async () => {
     setSubmitted(true);
     setShowCertificate(false);
+    const bookLabel = BOOK_PARTS.find((b) => b.id === selectedBook)?.name || 'সব বই';
     const prevScores = Array.isArray(user?.quizScores) ? user.quizScores : [];
     const nextScores = [...prevScores, evalSummary.accuracyPct];
     await updateUserDoc({
@@ -1359,7 +1366,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
       todayPractice: (user?.todayPractice || 0) + totalCount,
       quizScores: nextScores,
       avgScore: Math.round(nextScores.reduce((a, b) => a + b, 0) / nextScores.length),
-      recentPractice: [...(Array.isArray(user?.recentPractice) ? user.recentPractice : []), { title: `JFT-Basic (${studentName || 'শিক্ষার্থী'})`, score: `${evalSummary.accuracyPct}%`, date: new Date().toLocaleTimeString('bn-BD') }]
+      recentPractice: [...(Array.isArray(user?.recentPractice) ? user.recentPractice : []), { title: `JFT-Basic (${bookLabel} • ${studentName || 'শিক্ষার্থী'})`, score: `${evalSummary.accuracyPct}%`, date: new Date().toLocaleTimeString('bn-BD') }]
     });
     notify(`মকটেস্ট জমা হয়েছে! সঠিক: ${evalSummary.correctCount}/${totalCount}`);
   };
@@ -1385,31 +1392,36 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
     return `${toBn(d.getDate())}/${toBn(d.getMonth() + 1)}/${String(d.getFullYear()).split('').map((c) => bnDigits[Number(c)] || c).join('')}`;
   }, []);
 
+  const currentBookLabel = BOOK_PARTS.find((b) => b.id === selectedBook)?.name || 'সব বই';
+
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-3xl p-6 md:p-7 border border-slate-200 shadow-sm space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">JFT-Basic মকটেস্ট (ইরোদরি ১–১৮ অধ্যায়)</h2>
-            <p className="text-xs text-slate-500 mt-0.5">নাম লিখুন, অধ্যায় ও সেকশন বেছে নিন — প্রশ্নগুলো এলোমেলোভাবে আসবে</p>
+            <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">JFT-Basic মকটেস্ট ({currentBookLabel} • ১–১৮ অধ্যায়)</h2>
+            <p className="text-xs text-slate-500 mt-0.5">নাম লিখুন, বই, অধ্যায় ও সেকশন বেছে নিন — প্রশ্নগুলো এলোমেলোভাবে আসবে</p>
           </div>
           <span className="px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold border">উত্তর: {answeredCount} / {totalCount}</span>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-3">
+        <div className="grid md:grid-cols-3 gap-3">
           <input type="text" value={studentName} onChange={(e) => setStudentName(e.target.value)} placeholder="ছাত্র/ছাত্রীর নাম লিখুন (সার্টিফিকেটে আসবে)" className="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-semibold" />
-          <select value={section} onChange={(e) => { const nextSec = e.target.value; setSection(nextSec); setQuestions(buildShuffledPool(selectedChapters, nextSec)); setAnswersMap({}); setSubmitted(false); }} className="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold">
+          <select value={selectedBook} onChange={(e) => { const nextBook = e.target.value; setSelectedBook(nextBook); setQuestions(buildShuffledPool(nextBook, selectedChapters, section)); setAnswersMap({}); setSubmitted(false); }} className="w-full px-4 py-3 rounded-2xl border border-blue-300 bg-blue-50/50 text-sm font-extrabold text-slate-900">
+            {BOOK_PARTS.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+          <select value={section} onChange={(e) => { const nextSec = e.target.value; setSection(nextSec); setQuestions(buildShuffledPool(selectedBook, selectedChapters, nextSec)); setAnswersMap({}); setSubmitted(false); }} className="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold">
             {JFT_SECTIONS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-extrabold text-slate-800">অধ্যায় সিলেক্ট করুন (অধ্যায় ১ থেকে ১৮):</span>
+            <span className="text-xs font-extrabold text-slate-800">{currentBookLabel} — অধ্যায় সিলেক্ট করুন (অধ্যায় ১ থেকে ১৮):</span>
             <div className="flex flex-wrap gap-1.5 text-xs font-bold">
-              <button type="button" onClick={() => { setSelectedChapters([1, 2, 3, 4, 5]); setQuestions(buildShuffledPool([1, 2, 3, 4, 5], section)); setAnswersMap({}); setSubmitted(false); }} className="px-3 py-1 rounded-lg bg-[#0b1f3f] text-white cursor-pointer">১–৫ অধ্যায়</button>
-              <button type="button" onClick={() => { setSelectedChapters([6, 7, 8, 9, 10]); setQuestions(buildShuffledPool([6, 7, 8, 9, 10], section)); setAnswersMap({}); setSubmitted(false); }} className="px-3 py-1 rounded-lg bg-white border text-slate-700 cursor-pointer">৬–১০ অধ্যায়</button>
-              <button type="button" onClick={() => { setSelectedChapters(LESSONS); setQuestions(buildShuffledPool(LESSONS, section)); setAnswersMap({}); setSubmitted(false); }} className="px-3 py-1 rounded-lg bg-white border text-slate-700 cursor-pointer">সব অধ্যায়</button>
+              <button type="button" onClick={() => { setSelectedChapters([1, 2, 3, 4, 5]); setQuestions(buildShuffledPool(selectedBook, [1, 2, 3, 4, 5], section)); setAnswersMap({}); setSubmitted(false); }} className="px-3 py-1 rounded-lg bg-[#0b1f3f] text-white cursor-pointer">১–৫ অধ্যায়</button>
+              <button type="button" onClick={() => { setSelectedChapters([6, 7, 8, 9, 10]); setQuestions(buildShuffledPool(selectedBook, [6, 7, 8, 9, 10], section)); setAnswersMap({}); setSubmitted(false); }} className="px-3 py-1 rounded-lg bg-white border text-slate-700 cursor-pointer">৬–১০ অধ্যায়</button>
+              <button type="button" onClick={() => { setSelectedChapters(LESSONS); setQuestions(buildShuffledPool(selectedBook, LESSONS, section)); setAnswersMap({}); setSubmitted(false); }} className="px-3 py-1 rounded-lg bg-white border text-slate-700 cursor-pointer">সব অধ্যায়</button>
               <button type="button" onClick={() => { setSelectedChapters([]); setAnswersMap({}); setSubmitted(false); }} className="px-3 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 cursor-pointer">ক্লিয়ার</button>
             </div>
           </div>
@@ -1418,7 +1430,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
             {LESSONS.map((ch) => {
               const active = selectedChapters.includes(ch);
               return (
-                <button key={ch} type="button" onClick={() => { const next = active ? selectedChapters.filter((x) => x !== ch) : [...selectedChapters, ch].sort((a, b) => a - b); setSelectedChapters(next); setQuestions(buildShuffledPool(next, section)); setAnswersMap({}); setSubmitted(false); }} className={`py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${active ? 'bg-[#0b1f3f] text-white border-[#0b1f3f]' : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50'}`}>
+                <button key={ch} type="button" onClick={() => { const next = active ? selectedChapters.filter((x) => x !== ch) : [...selectedChapters, ch].sort((a, b) => a - b); setSelectedChapters(next); setQuestions(buildShuffledPool(selectedBook, next, section)); setAnswersMap({}); setSubmitted(false); }} className={`py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${active ? 'bg-[#0b1f3f] text-white border-[#0b1f3f]' : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50'}`}>
                   {ch}
                 </button>
               );
@@ -1427,7 +1439,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs font-bold text-indigo-700">নির্বাচিত অধ্যায়: {selectedChapters.length > 0 ? selectedChapters.join(', ') : 'কোনোটি নয়'}</div>
+          <div className="text-xs font-bold text-indigo-700">বই: {currentBookLabel} • নির্বাচিত অধ্যায়: {selectedChapters.length > 0 ? selectedChapters.join(', ') : 'কোনোটি নয়'}</div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={handleShuffleExam} className="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"><RotateCcw className="w-3.5 h-3.5" /> এলোমেলো করুন</button>
             <button type="button" onClick={handleResetExam} className="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold cursor-pointer">রিসেট</button>
@@ -1440,11 +1452,13 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
           {questions.map((q, idx) => {
             const picked = answersMap[q.id];
             const secLabel = JFT_SECTIONS.find((s) => s.id === q.section)?.label || 'JFT';
+            const qBookLabel = BOOK_PARTS.find((b) => b.id === (q.book || selectedBook))?.name || currentBookLabel;
             return (
               <div key={q.id} className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                     <span className="px-2.5 py-1 rounded-full bg-[#0b1f3f] text-white">#{idx + 1}</span>
+                    <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">{qBookLabel}</span>
                     <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700">অধ্যায় {q.lesson}</span>
                     <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700">{secLabel}</span>
                   </div>
@@ -1463,7 +1477,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
                   </div>
                 )}
 
-                <h3 className="text-lg font-extrabold text-slate-900">{q.question}</h3>
+                <h3 className="text-lg font-extrabold text-slate-900 whitespace-pre-line">{q.question}</h3>
 
                 <div className="space-y-2.5">
                   {(q.options || []).map((opt, optIdx) => {
@@ -1501,7 +1515,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
 
           <div className="bg-white rounded-3xl p-6 border border-blue-200 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base md:text-lg font-extrabold text-slate-900">আজকের ভুল, দুর্বলতা ও চর্চার পরিকল্পনা ({studentName || 'ছাত্র/ছাত্রী'})</h3>
+              <h3 className="text-base md:text-lg font-extrabold text-slate-900">আজকের ভুল, দুর্বলতা ও চর্চার পরিকল্পনা ({studentName || 'ছাত্র/ছাত্রী'} • {currentBookLabel})</h3>
               <span className="px-3.5 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold">আজ কয়টা ভুল হলো: {evalSummary.todayMistakesTotal}টি | আজকের পরীক্ষা: ১টি</span>
             </div>
 
@@ -1515,7 +1529,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
             <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-950 font-medium">
               <strong>আজ কী কী পড়তে হবে:</strong>{' '}
               {evalSummary.weakLessons.length > 0 || evalSummary.weakSections.length > 0
-                ? `ইরোদরি বইয়ের ${evalSummary.weakLessons.map((l) => `অধ্যায় ${l.lesson}`).join(', ') || 'নির্বাচিত অধ্যায়'} আবার ভালোভাবে পড়ুন এবং ${evalSummary.weakSections.map((s) => s.label).join(', ') || 'সব সেকশন'} মন দিয়ে চর্চা করুন।`
+                ? `${currentBookLabel} বইয়ের ${evalSummary.weakLessons.map((l) => `অধ্যায় ${l.lesson}`).join(', ') || 'নির্বাচিত অধ্যায়'} আবার ভালোভাবে পড়ুন এবং ${evalSummary.weakSections.map((s) => s.label).join(', ') || 'সব সেকশন'} মন দিয়ে চর্চা করুন।`
                 : 'পরবর্তী ইরোদরি অধ্যায়ের নতুন শব্দভাণ্ডার ও লিসেনিং চর্চা চালিয়ে যান।'}
             </div>
           </div>
@@ -1543,7 +1557,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
                   <div className="text-sm text-slate-600 font-semibold">এই মর্মে প্রত্যয়ন করা যাচ্ছে যে,</div>
                   <div className="text-3xl font-extrabold text-slate-900 underline decoration-amber-400 underline-offset-8">{studentName?.trim() || 'সম্মানিত শিক্ষার্থী'}</div>
                   <p className="text-sm text-slate-700 max-w-2xl mx-auto leading-relaxed">
-                    সফলভাবে <strong>ইরোদরি (Irodori) অধ্যায় {selectedChapters.join(', ') || '১–১৮'}</strong> ভিত্তিক JFT-Basic মকটেস্টে অংশগ্রহণ করেছেন এবং প্রশংসনীয় ফলাফল অর্জন করেছেন।
+                    সফলভাবে <strong>{currentBookLabel} — অধ্যায় {selectedChapters.join(', ') || '১–১৮'}</strong> ভিত্তিক JFT-Basic মকটেস্টে অংশগ্রহণ করেছেন এবং প্রশংসনীয় ফলাফল অর্জন করেছেন।
                   </p>
                   <div className="grid grid-cols-3 gap-3 max-w-xl mx-auto pt-2">
                     <div className="rounded-2xl border border-slate-200 bg-white p-3"><div className="text-[11px] font-bold text-slate-500">অর্জিত নম্বর</div><div className="text-lg font-extrabold text-slate-900">{evalSummary.earnedMarks.toFixed(2)} / {maxMarks.toFixed(2)}</div></div>
@@ -1580,6 +1594,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                       <span className="px-2.5 py-1 rounded-full bg-[#0b1f3f] text-white">#{idx + 1}</span>
+                      <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">{BOOK_PARTS.find((b) => b.id === (q.book || selectedBook))?.name || currentBookLabel}</span>
                       <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700">অধ্যায় {q.lesson}</span>
                       <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700">{secLabel}</span>
                     </div>
@@ -1587,7 +1602,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
                       {isCorrect ? 'সঠিক (5.21 নম্বর)' : isAnswered ? 'ভুল (0 নম্বর)' : 'উত্তর দেওয়া হয়নি (0 নম্বর)'}
                     </span>
                   </div>
-                  <h4 className="text-lg font-extrabold text-slate-900">{q.question}</h4>
+                  <h4 className="text-lg font-extrabold text-slate-900 whitespace-pre-line">{q.question}</h4>
                   <div className="space-y-2">
                     {(q.options || []).map((opt, optIdx) => {
                       const isRightOpt = optIdx === q.correctIndex;
@@ -1635,8 +1650,9 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
   const [scriptBulkText, setScriptBulkText] = useState('');
 
   const [jftAdminMode, setJftAdminMode] = useState('bulk');
+  const [jftBook, setJftBook] = useState('starter');
   const [jftLesson, setJftLesson] = useState(1);
-  const [jftSection, setJftSection] = useState('reading');
+  const [jftSection, setJftSection] = useState('conv_grammar');
   const [jftBulkText, setJftBulkText] = useState('');
   const [jftListeningLine, setJftListeningLine] = useState('');
   const [jftImageItems, setJftImageItems] = useState([]);
@@ -1746,7 +1762,7 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
     for (const line of lines) {
       const parsed = parseJftLine(line);
       if (!parsed) continue;
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), { lesson: Number(jftLesson), section: jftSection, question: parsed.question, listeningText: jftSection === 'listening' ? jftListeningLine.trim() : '', imageUrl: '', options: parsed.options, correctIndex: parsed.correctIndex, explanation: parsed.explanation, createdAt: new Date().toISOString() });
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), { book: jftBook, lesson: Number(jftLesson), section: jftSection, question: parsed.question, listeningText: jftSection === 'listening' ? jftListeningLine.trim() : '', imageUrl: '', options: parsed.options, correctIndex: parsed.correctIndex, explanation: parsed.explanation, createdAt: new Date().toISOString() });
       count++;
     }
     setJftBulkText('');
@@ -1772,7 +1788,7 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
     for (const item of jftImageItems) {
       const parsed = parseJftLine(item.ruleLine || '');
       if (!parsed) continue;
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), { lesson: Number(jftLesson), section: 'reading', question: parsed.question, listeningText: '', imageUrl: item.dataUrl, options: parsed.options, correctIndex: parsed.correctIndex, explanation: parsed.explanation, createdAt: new Date().toISOString() });
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), { book: jftBook, lesson: Number(jftLesson), section: 'reading', question: parsed.question, listeningText: '', imageUrl: item.dataUrl, options: parsed.options, correctIndex: parsed.correctIndex, explanation: parsed.explanation, createdAt: new Date().toISOString() });
       count++;
     }
     if (count === 0) return notify('নিয়ম অনুযায়ী প্রশ্ন | অপশন১, অপশন২, অপশন৩ | সঠিক নম্বর (1-3) | ব্যাখ্যা লিখুন', 'error');
@@ -1957,14 +1973,15 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
                 <p className="text-xs text-slate-500 mt-0.5">প্রতিটি লাইনে লিখুন: <span className="font-mono font-bold text-slate-800 bg-slate-200/70 px-1.5 py-0.5 rounded">প্রশ্ন | অপশন১, অপশন২, অপশন৩ | সঠিক নম্বর (1-3) | ব্যাখ্যা</span></p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
+                <select value={jftBook} onChange={(e) => setJftBook(e.target.value)} className="px-4 py-2.5 rounded-xl border border-blue-300 text-sm font-bold bg-white">{BOOK_PARTS.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
                 <select value={jftLesson} onChange={(e) => setJftLesson(Number(e.target.value))} className="px-4 py-2.5 rounded-xl border text-sm font-bold bg-white">{LESSONS.map((n) => <option key={n} value={n}>অধ্যায় {n}</option>)}</select>
                 <select value={jftSection} onChange={(e) => setJftSection(e.target.value)} className="px-4 py-2.5 rounded-xl border text-sm font-bold bg-white">{JFT_SECTIONS.filter((s) => s.id !== 'all').map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
-                <button type="button" onClick={() => setJftBulkText('スーパーセール: りんご 100円、パン 150円。アップルの値段は？ | 100円, 150円, 200円 | 1 | りんごは100円です。')} className="px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-extrabold cursor-pointer">✦ উদাহরণ বসান</button>
+                <button type="button" onClick={() => setJftBulkText('A: すみません、トイレはどこですか。 B: （ ） です。 | あそこ, だれ, なん | 1 | দূরের কোনো জায়গা বোঝাতে あそこ ব্যবহার হয়।')} className="px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-extrabold cursor-pointer">✦ উদাহরণ বসান</button>
               </div>
               {jftSection === 'listening' && (
                 <input type="text" value={jftListeningLine} onChange={(e) => setJftListeningLine(e.target.value)} placeholder="লিসেনিং-এর জাপানিজ লাইন লিখুন (ja-JP TTS পড়ে শোনাবে)" className="w-full px-4 py-2.5 rounded-xl border border-emerald-300 bg-white text-sm font-semibold" />
               )}
-              <textarea rows={6} value={jftBulkText} onChange={(e) => setJftBulkText(e.target.value)} placeholder={'スーパーセール: りんご 100円、パン 150円。 আপেলের দাম কত? | 100円, 150円, 200円 | 1 | অনুচ্ছেদে りんご 100円 দেওয়া আছে।'} className="w-full p-4 rounded-2xl border border-slate-300 bg-white text-sm font-mono" />
+              <textarea rows={6} value={jftBulkText} onChange={(e) => setJftBulkText(e.target.value)} placeholder={'A: すみません、トイレはどこですか。 B: （ ） です。 | あそこ, だれ, なん | 1 | দূরের কোনো জায়গা বোঝাতে あそこ ব্যবহার হয়।'} className="w-full p-4 rounded-2xl border border-slate-300 bg-white text-sm font-mono" />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">✓ শনাক্তকৃত সঠিক লাইন: {jftBulkText.split('\n').map((l) => l.trim()).filter((l) => parseJftLine(l)).length} টি</span>
                 <button type="button" onClick={handleJftBulkSubmit} className="px-6 py-3 rounded-2xl bg-[#0b1f3f] hover:bg-slate-900 text-white font-extrabold text-sm inline-flex items-center gap-2 cursor-pointer"><Upload className="w-4 h-4" /> সব প্রশ্ন সেভ করুন</button>
@@ -2021,7 +2038,7 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
                 for (const line of lines) {
                   const parsed = parseJftLine(line);
                   if (!parsed) continue;
-                  await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), { lesson: Number(jftLesson), section: 'reading', question: parsed.question, listeningText: '', imageUrl: jftChartImage, options: parsed.options, correctIndex: parsed.correctIndex, explanation: parsed.explanation, createdAt: new Date().toISOString() });
+                  await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), { book: jftBook, lesson: Number(jftLesson), section: 'reading', question: parsed.question, listeningText: '', imageUrl: jftChartImage, options: parsed.options, correctIndex: parsed.correctIndex, explanation: parsed.explanation, createdAt: new Date().toISOString() });
                   count++;
                 }
                 if (count === 0) return notify('সঠিক নিয়মে প্রশ্ন লিখুন', 'error');
@@ -2036,7 +2053,7 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
             {jftQuestions.map((q, idx) => (
               <div key={q.id} className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border text-xs">
                 <div>
-                  <div className="font-extrabold text-slate-900">#{idx + 1} [অধ্যায় {q.lesson}] {q.question}</div>
+                  <div className="font-extrabold text-slate-900">#{idx + 1} [{BOOK_PARTS.find((b) => b.id === (q.book || 'starter'))?.name || 'Starter (A1)'} • অধ্যায় {q.lesson}] {q.question}</div>
                   <div className="text-slate-500">{JFT_SECTIONS.find((s) => s.id === q.section)?.label || q.section} • সঠিক: {(q.options || [])[Number(q.correctIndex) || 0] || ''}</div>
                 </div>
                 <button type="button" onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions', q.id))} className="text-rose-600 p-1.5 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
