@@ -809,17 +809,41 @@ function DashboardView({ user, cards, onOpenBook }) {
 
 function ConversationView({ conversations, user, updateUserDoc, notify }) {
   const [idx, setIdx] = useState(0);
+  const [mode, setMode] = useState('learn'); // 'learn' | 'oral_exam'
   const [listening, setListening] = useState(false);
   const [spoken, setSpoken] = useState('');
   const [score, setScore] = useState(null);
   const [missed, setMissed] = useState([]);
+  const [matchedTokens, setMatchedTokens] = useState([]);
   const [audioUrl, setAudioUrl] = useState('');
   const [recording, setRecording] = useState(false);
+  const [examAttempts, setExamAttempts] = useState(0);
+  const [examSubmitted, setExamSubmitted] = useState(false);
   const mrRef = useRef(null);
   const chunksRef = useRef([]);
 
   const list = conversations || [];
   const cur = list[idx] || null;
+
+  // আদর্শ জাপানি বাক্য থেকে শব্দ/খণ্ড বের করে বলা ও বাদ পড়া অংশ আলাদা করা
+  const analyzeWords = (targetText, spokenText) => {
+    const tokens = String(targetText || '')
+      .split(/[、。！？\s・]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const cleanSpoken = String(spokenText || '').replace(/[\s。、！？.,!?]/g, '').toLowerCase();
+    const matched = [];
+    const missing = [];
+    for (const tok of tokens) {
+      const cleanTok = tok.replace(/[\s。、！？.,!?]/g, '').toLowerCase();
+      if (cleanTok && cleanSpoken.includes(cleanTok)) {
+        if (!matched.includes(tok)) matched.push(tok);
+      } else if (cleanTok && !missing.includes(tok)) {
+        missing.push(tok);
+      }
+    }
+    return { matched, missing };
+  };
 
   const startVoice = () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -833,8 +857,14 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
       setSpoken(text);
       const target = cur?.japanese || '';
       const sim = calculateSimilarity(target, text);
+      const breakdown = analyzeWords(target, text);
       setScore(sim);
-      setMissed(getMissedTokens(target, text));
+      setMatchedTokens(breakdown.matched);
+      setMissed(breakdown.missing.length ? breakdown.missing : getMissedTokens(target, text));
+      if (mode === 'oral_exam') {
+        setExamAttempts((a) => a + 1);
+        setExamSubmitted(true);
+      }
       await updateUserDoc({
         todayPractice: (Number(user?.todayPractice) || 0) + 1,
         totalAttempts: (Number(user?.totalAttempts) || 0) + 1
@@ -867,94 +897,268 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
     }
   };
 
+  const resetCurrent = () => {
+    setSpoken('');
+    setScore(null);
+    setMatchedTokens([]);
+    setMissed([]);
+    setAudioUrl('');
+    setExamSubmitted(false);
+  };
+
   return (
-    <div className="grid lg:grid-cols-12 gap-5">
-      <div className="lg:col-span-4 bg-white rounded-3xl p-4 border space-y-2 max-h-[540px] overflow-y-auto">
-        <div className="text-xs font-extrabold text-slate-700 pb-2 border-b">বিষয় ও বাক্যসমূহ ({list.length})</div>
-        {list.map((item, i) => (
+    <div className="space-y-4">
+      <div className="bg-white rounded-3xl p-3 border flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-2">
           <button
-            key={item.id || i}
             type="button"
             onClick={() => {
-              setIdx(i);
-              setSpoken('');
-              setScore(null);
-              setMissed([]);
+              setMode('learn');
+              setExamSubmitted(false);
             }}
-            className={`w-full text-left p-3 rounded-2xl text-xs transition cursor-pointer ${
-              i === idx ? 'bg-blue-600 text-white font-bold' : 'bg-slate-50 hover:bg-slate-100 text-slate-700'
+            className={`px-4 py-2 rounded-2xl text-xs font-extrabold cursor-pointer ${
+              mode === 'learn' ? 'bg-[#0b1f3f] text-white' : 'bg-slate-100 text-slate-700'
             }`}
           >
-            <div className="font-bold">{item.topic || item.chapter || `বাক্য ${i + 1}`}</div>
-            <div className="truncate opacity-90 mt-0.5">{item.bengali}</div>
+            শিখি • শুনুন এবং বলুন
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={() => {
+              setMode('oral_exam');
+              setExamSubmitted(false);
+            }}
+            className={`px-4 py-2 rounded-2xl text-xs font-extrabold cursor-pointer ${
+              mode === 'oral_exam' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            অনুশীলন করি • মৌখিক পরীক্ষা
+          </button>
+        </div>
+        <span className="text-xs font-bold text-slate-500 px-2">
+          মডিউল {Math.floor(idx / 5) + 1} • পাঠ {list.length ? `${idx + 1} / ${list.length}` : '0 / 0'}
+        </span>
       </div>
 
-      <div className="lg:col-span-5 bg-white rounded-3xl p-6 border space-y-5">
-        {!cur ? (
-          <div className="text-center text-slate-500 py-12">কোনো কনভারসেশন নেই।</div>
-        ) : (
-          <>
-            <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-emerald-800">আদর্শ উত্তর</span>
-                <button
-                  type="button"
-                  onClick={() => playAudio(cur.japanese, cur.audioUrl)}
-                  className="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold cursor-pointer flex items-center gap-1"
-                >
-                  <Volume2 className="w-3.5 h-3.5" /> শুনুন
-                </button>
-              </div>
-              <div className="text-2xl font-extrabold text-slate-900">{cur.japanese}</div>
-              <div className="text-sm font-bold text-slate-700">{cur.bengali}</div>
-            </div>
-
-            <div className="p-6 rounded-2xl border-2 border-dashed border-slate-200 text-center space-y-3">
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
+        {/* বাম কলাম: চ্যাপ্টার ও পাঠসমূহ */}
+        <div className="lg:col-span-3 bg-white rounded-3xl p-4 border space-y-2 max-h-[620px] overflow-y-auto">
+          <div className="flex items-center justify-between pb-2 border-b">
+            <span className="text-xs font-extrabold text-slate-800">চ্যাপ্টার ও পাঠসমূহ</span>
+            <span className="text-[11px] font-bold text-blue-600">{list.length}টি</span>
+          </div>
+          {list.length === 0 ? (
+            <div className="text-xs text-slate-400 py-8 text-center">কোনো কনভারসেশন নেই।</div>
+          ) : (
+            list.map((item, i) => (
               <button
+                key={item.id || i}
                 type="button"
-                onClick={listening ? () => setListening(false) : startVoice}
-                className={`w-16 h-16 rounded-full mx-auto flex items-center justify-center text-white shadow-lg cursor-pointer ${
-                  listening ? 'bg-slate-800 animate-pulse' : 'bg-rose-500 hover:bg-rose-600'
+                onClick={() => {
+                  setIdx(i);
+                  resetCurrent();
+                }}
+                className={`w-full text-left p-3 rounded-2xl border text-xs transition cursor-pointer ${
+                  i === idx
+                    ? 'bg-blue-50 border-blue-500 text-slate-900 shadow-sm'
+                    : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
                 }`}
               >
-                {listening ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
+                <div className="font-extrabold text-blue-700">
+                  {i + 1}। {item.topic || item.chapter || 'কনভারসেশন'}
+                </div>
+                <div className="truncate text-slate-600 mt-0.5">{item.bengali}</div>
               </button>
-              <div className="text-xs font-bold text-slate-700">কথা বলতে এখানে চাপ দিন</div>
-              <div className="flex justify-center gap-2 flex-wrap">
+            ))
+          )}
+        </div>
+
+        {/* মাঝের কলাম: শিখি / মৌখিক পরীক্ষা */}
+        <div className="lg:col-span-6 bg-white rounded-3xl p-6 border space-y-5">
+          {!cur ? (
+            <div className="text-center text-slate-500 py-14">এডমিন প্যানেল থেকে কনভারসেশন যোগ করুন।</div>
+          ) : (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-xs font-extrabold text-blue-600">
+                    {mode === 'learn' ? 'শিখি • শুনুন এবং বলুন' : 'অনুশীলন করি • শুনে উত্তর দিন'}
+                  </div>
+                  <h2 className="text-2xl font-extrabold text-slate-900 mt-0.5">
+                    {cur.topic || 'প্রাথমিক পরিচয় দেওয়া'}
+                  </h2>
+                  <div className="text-xs text-slate-500 mt-0.5">পাঠ {idx + 1} / {list.length}</div>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold">
+                  মডিউল {Math.floor(idx / 5) + 1}
+                </span>
+              </div>
+
+              {mode === 'learn' ? (
+                <div className="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-emerald-800">আদর্শ উত্তর (কান দিয়ে শুনে শিখুন)</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => playAudio(cur.japanese, cur.audioUrl, 1.0)}
+                        className="px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-bold cursor-pointer flex items-center gap-1"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" /> উত্তর শুনুন
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => playAudio(cur.japanese, cur.audioUrl, 0.8)}
+                        className="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer"
+                      >
+                        ধীরে (০.৮x)
+                      </button>
+                    </div>
+                  </div>
+                  <div className="text-2xl font-extrabold text-slate-900">{cur.japanese}</div>
+                  <div className="text-sm font-bold text-slate-700">{cur.bengali}</div>
+                  <div className="text-[11px] text-slate-500">
+                    অডিওটি বারবার শুনে হুবহু আসল জাপানি সুর ও উচ্চারণ নকল করে বলুন।
+                  </div>
+                </div>
+              ) : (
+                <div className="p-5 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+                  <div className="text-xs font-extrabold text-blue-700">মৌখিক পরীক্ষা (অডিও শুনে উত্তর দিন)</div>
+                  <div className="text-lg font-extrabold text-slate-900">
+                    নিচের বাটনে চাপ দিয়ে প্রশ্নটি শুনুন, তারপর নিজে জাপানিতে উত্তর দিন।
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    পরীক্ষার নিরপেক্ষতা বজায় রাখতে এখন কোনো জাপানি লেখা দেখানো হচ্ছে না। উত্তর দেওয়ার পর মূল্যায়ন কার্ডে মিল ও বাদ পড়া শব্দ দেখতে পারবেন।
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => playAudio(cur.japanese, cur.audioUrl, 1.0)}
+                      className="px-4 py-2.5 rounded-2xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer flex items-center gap-1.5"
+                    >
+                      <Volume2 className="w-4 h-4" /> প্রশ্ন শুনুন
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => playAudio(cur.japanese, cur.audioUrl, 0.8)}
+                      className="px-4 py-2.5 rounded-2xl bg-white border border-blue-200 text-blue-700 text-xs font-extrabold cursor-pointer"
+                    >
+                      ধীরে শুনুন (০.৮x)
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="p-6 rounded-2xl border-2 border-dashed border-slate-200 text-center space-y-3">
+                {mode === 'oral_exam' && (
+                  <span className="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
+                    দৈনিক পরীক্ষা • আজকের চেষ্টা: {examAttempts} / ৩ বার
+                  </span>
+                )}
+                <div className="text-sm font-extrabold text-slate-800">
+                  {mode === 'learn' ? 'এবার জাপানি কথাটি বলুন।' : 'পরীক্ষার জন্য জাপানিতে উত্তর দিন।'}
+                </div>
                 <button
                   type="button"
-                  onClick={toggleRecord}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                  onClick={listening ? () => setListening(false) : startVoice}
+                  className={`w-16 h-16 rounded-full mx-auto flex items-center justify-center text-white shadow-lg cursor-pointer ${
+                    listening ? 'bg-slate-800 animate-pulse' : 'bg-rose-500 hover:bg-rose-600'
+                  }`}
                 >
-                  {recording ? 'রেকর্ড বন্ধ করুন' : 'ভয়েস রেকর্ড'}
+                  {listening ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
                 </button>
-                {audioUrl && <audio src={audioUrl} controls className="h-8" />}
+                <div className="text-xs font-bold text-slate-700">
+                  {mode === 'learn' ? 'কথা বলতে এখানে চাপ দিন' : 'পরীক্ষা শুরু করতে এখানে চাপ দিন'}
+                </div>
+                <div className="flex justify-center gap-2 flex-wrap pt-1">
+                  <button
+                    type="button"
+                    onClick={toggleRecord}
+                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                  >
+                    {recording ? 'Stop' : 'Record'}
+                  </button>
+                  {audioUrl && <audio src={audioUrl} controls className="h-8" />}
+                </div>
               </div>
-            </div>
-          </>
-        )}
-      </div>
 
-      <div className="lg:col-span-3 bg-white rounded-3xl p-5 border space-y-3">
-        <div className="text-xs font-extrabold text-slate-800">আপনার কথার মূল্যায়ন</div>
-        {score === null ? (
-          <div className="text-xs text-slate-400 text-center py-10">মাইক্রোফোনে কথা বললে এখানে স্কোর দেখাবে।</div>
-        ) : (
-          <div className="space-y-2 text-xs">
-            <div className="p-4 rounded-2xl bg-blue-50 text-center">
-              <div className="text-3xl font-extrabold text-blue-700">{score}%</div>
-              <div className="text-blue-600 font-bold mt-0.5">উচ্চারণ মিল</div>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-50 border"><strong>বলেছেন:</strong> {spoken}</div>
-            {missed.length > 0 && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold">
-                বাদ পড়া অংশ: {missed.join(' , ')}
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={resetCurrent}
+                  className="py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-extrabold cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <RotateCcw className="w-4 h-4" /> আবার চেষ্টা করি
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIdx((i) => (i + 1 < list.length ? i + 1 : 0));
+                    resetCurrent();
+                  }}
+                  className="py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <span>{mode === 'learn' ? 'পরের কথা' : 'পরের প্রশ্ন'}</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
-            )}
+            </>
+          )}
+        </div>
+
+        {/* ডান কলাম: আপনার কথার মূল্যায়ন + কোন শব্দ বলেছেন/বলেননি */}
+        <div className="lg:col-span-3 bg-white rounded-3xl p-5 border space-y-3">
+          <div className="text-xs font-extrabold text-slate-800">
+            {mode === 'learn' ? 'আপনার কথার মূল্যায়ন' : 'পরীক্ষা জমার অবস্থা'}
           </div>
-        )}
+          {score === null ? (
+            <div className="text-xs text-slate-500 bg-slate-50 rounded-2xl p-4 leading-relaxed">
+              {mode === 'learn'
+                ? 'মাইক্রোফোনে কথা বললে এখানে স্কোর, কোন শব্দ বলেছেন এবং কোন শব্দ বাদ পড়েছে তা দেখাবে।'
+                : '১. প্রথমে জাপানি অডিওটি মনোযোগ দিয়ে শুনুন। ২. লাল মাইক্রোফোনে জাপানিতে উত্তর দিন। ৩. উত্তর শেষে কোন শব্দ বলেছেন ও কোনটা বাদ পড়েছে তা এখানে দেখাবে।'}
+            </div>
+          ) : (
+            <div className="space-y-2.5 text-xs">
+              <div className="p-4 rounded-2xl bg-blue-50 text-center">
+                <div className="text-3xl font-extrabold text-blue-700">{score}%</div>
+                <div className="text-blue-600 font-bold mt-0.5">
+                  {examSubmitted ? 'পরীক্ষা মূল্যায়ন সম্পন্ন' : 'উচ্চারণ মিল'}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border">
+                <strong>আপনি বলেছেন:</strong> {spoken || '-'}
+              </div>
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+                <div className="font-extrabold text-emerald-800">যে শব্দগুলো বলেছেন:</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {matchedTokens.length ? (
+                    matchedTokens.map((t, i) => (
+                      <span key={i} className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-bold">
+                        {t}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-emerald-700">মিলে যাওয়া শব্দ পাওয়া যায়নি</span>
+                  )}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-1.5">
+                <div className="font-extrabold text-rose-800">যে শব্দগুলো বলেননি / বাদ পড়েছে:</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {missed.length ? (
+                    missed.map((t, i) => (
+                      <span key={i} className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-bold">
+                        {t}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-emerald-700 font-bold">সব শব্দই বলেছেন!</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
