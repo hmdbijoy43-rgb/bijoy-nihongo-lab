@@ -1612,6 +1612,7 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
   const [submitted, setSubmitted] = useState(false);
   const [resultFilter, setResultFilter] = useState('all'); // 'all' | 'correct' | 'wrong'
   const [examSignature, setExamSignature] = useState('');
+  const hasInitializedRef = useRef(false);
   const certificateRef = useRef(null);
 
   useEffect(() => {
@@ -1641,7 +1642,8 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
 
   const filteredPool = useMemo(() => {
     const chapSet = new Set(selectedChapters.map(Number));
-    return jftQuestions.filter((q) => {
+    return (Array.isArray(jftQuestions) ? jftQuestions : []).filter((q) => {
+      if (!q) return false;
       const bookOk = (q.book || 'starter') === selectedBook;
       const chapOk = chapSet.size === 0 || chapSet.has(Number(q.lesson || 1));
       const secOk = section === 'all' || (q.section || 'vocab_script') === section;
@@ -1649,19 +1651,29 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
     });
   }, [jftQuestions, selectedBook, chaptersKey, selectedChapters, section]);
 
-  const poolKey = useMemo(() => {
-    const nextSig = `${selectedBook}|${chaptersKey}|${section}|${filteredPool.length}`;
-    return nextSig;
-  }, [selectedBook, chaptersKey, section, filteredPool.length]);
+  // লাইভ Firestore আপডেটে পরীক্ষা রিসেট হবে না; শুধু ফিল্টার বদলালে বা প্রথম লোডে প্রশ্ন সেট হবে
+  const filterSignature = `${selectedBook}|${chaptersKey}|${section}`;
 
   useEffect(() => {
-    if (poolKey === examSignature && examQuestions.length > 0) return;
-    setExamSignature(poolKey);
+    if (!hasInitializedRef.current && jftQuestions.length === 0) return;
+    if (filterSignature === examSignature && hasInitializedRef.current) return;
+
+    hasInitializedRef.current = true;
+    setExamSignature(filterSignature);
     setExamQuestions(filteredPool);
     setAnswers({});
     setSubmitted(false);
     setResultFilter('all');
-  }, [poolKey, examSignature, examQuestions.length, filteredPool]);
+  }, [filterSignature, examSignature, jftQuestions.length, filteredPool]);
+
+  // একবার প্রশ্ন লোড হওয়ার পর পরে কোনো আপডেটে examQuestions খালি হয়ে গেলে ধরে রাখা
+  useEffect(() => {
+    if (!hasInitializedRef.current && filteredPool.length > 0) {
+      hasInitializedRef.current = true;
+      setExamSignature(filterSignature);
+      setExamQuestions(filteredPool);
+    }
+  }, [filteredPool, filterSignature]);
 
   if (jftPassword && !unlocked) {
     return (
@@ -1959,14 +1971,27 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
       )}
 
       {examQuestions.length === 0 ? (
-        <div className="bg-white rounded-3xl p-10 border text-center text-slate-500 text-sm">
-          এই বই/অধ্যায়/সেকশনে কোনো JFT প্রশ্ন পাওয়া যায়নি। এডমিন প্যানেল থেকে প্রশ্ন যোগ করুন।
+        <div className="bg-white rounded-3xl p-10 border text-center space-y-3 text-slate-500 text-sm">
+          <div>এই বই/অধ্যায়/সেকশনে কোনো JFT প্রশ্ন পাওয়া যায়নি। এডমিন প্যানেল থেকে প্রশ্ন যোগ করুন।</div>
+          {jftQuestions.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setExamQuestions(filteredPool);
+                setAnswers({});
+                setSubmitted(false);
+              }}
+              className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer"
+            >
+              প্রশ্ন পুনরায় লোড করুন
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-4">
           {displayedQuestions.map(({ q, i }) => {
-            const qKey = q.id ?? i;
-            const opts = Array.isArray(q.options) && q.options.length ? q.options : [q.opt1 || 'A', q.opt2 || 'B', q.opt3 || 'C'];
+            const qKey = q?.id ?? i;
+            const opts = Array.isArray(q?.options) && q.options.length ? q.options : [q?.opt1 || 'A', q?.opt2 || 'B', q?.opt3 || 'C'];
             return (
               <div key={qKey} className="bg-white rounded-3xl p-6 border space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
