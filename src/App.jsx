@@ -324,34 +324,26 @@ export default function App() {
     return usersList.find((u) => (u.email || '').toLowerCase() === sessionEmail.toLowerCase()) || null;
   }, [usersList, sessionEmail, isLoggedIn]);
 
-  const currentUserId = currentUserRecord?.id || '';
-  const currentUserRef = useRef(currentUserRecord);
-  useEffect(() => {
-    currentUserRef.current = currentUserRecord;
-  }, [currentUserRecord]);
-
   const isAdmin =
     currentUserRecord?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ||
     sessionEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
-  const updateUserDoc = useRef(async (updates) => {
-    const docId = currentUserRef.current?.id;
-    if (!docId) return;
+  const updateUserDoc = async (updates) => {
+    if (!currentUserRecord?.id) return;
     try {
-      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', docId), updates);
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', currentUserRecord.id), updates);
     } catch (e) {
       console.error('Update user failed:', e);
     }
-  }).current;
+  };
 
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthError('');
     const emailClean = formEmail.trim().toLowerCase();
     const passClean = formPassword.trim();
-    if (!emailClean || !passClean) {
-      return setAuthError('ইমেইল এবং পাসওয়ার্ড লিখুন।');
-    }
+    if (!emailClean || !passClean) return setAuthError('ইমেইল এবং পাসওয়ার্ড দিন।');
+
     try {
       const existing = usersList.find((u) => (u.email || '').toLowerCase() === emailClean);
       if (authMode === 'register') {
@@ -1611,14 +1603,11 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [resultFilter, setResultFilter] = useState('all'); // 'all' | 'correct' | 'wrong'
-  const [examSignature, setExamSignature] = useState('');
   const certificateRef = useRef(null);
 
   useEffect(() => {
-    if (user?.name) {
-      setStudentName((prev) => prev || user.name);
-    }
-  }, [user?.name]);
+    if (user?.name && !studentName) setStudentName(user.name);
+  }, [user?.name, studentName]);
 
   useEffect(() => {
     const unsub = onSnapshot(
@@ -1626,7 +1615,7 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
       (snap) => {
         if (snap.exists()) {
           const pw = String(snap.data()?.password || '');
-          setJftPassword((prev) => (prev === pw ? prev : pw));
+          setJftPassword(pw);
           if (!pw) setUnlocked(true);
         } else {
           setUnlocked(true);
@@ -1637,31 +1626,21 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
     return () => unsub();
   }, []);
 
-  const chaptersKey = useMemo(() => [...selectedChapters].sort((a, b) => a - b).join(','), [selectedChapters]);
-
   const filteredPool = useMemo(() => {
-    const chapSet = new Set(selectedChapters.map(Number));
     return jftQuestions.filter((q) => {
       const bookOk = (q.book || 'starter') === selectedBook;
-      const chapOk = chapSet.size === 0 || chapSet.has(Number(q.lesson || 1));
+      const chapOk = selectedChapters.length === 0 || selectedChapters.includes(Number(q.lesson || 1));
       const secOk = section === 'all' || (q.section || 'vocab_script') === section;
       return bookOk && chapOk && secOk;
     });
-  }, [jftQuestions, selectedBook, chaptersKey, selectedChapters, section]);
-
-  const poolKey = useMemo(() => {
-    const nextSig = `${selectedBook}|${chaptersKey}|${section}|${filteredPool.length}`;
-    return nextSig;
-  }, [selectedBook, chaptersKey, section, filteredPool.length]);
+  }, [jftQuestions, selectedBook, selectedChapters, section]);
 
   useEffect(() => {
-    if (poolKey === examSignature && examQuestions.length > 0) return;
-    setExamSignature(poolKey);
     setExamQuestions(filteredPool);
     setAnswers({});
     setSubmitted(false);
     setResultFilter('all');
-  }, [poolKey, examSignature, examQuestions.length, filteredPool]);
+  }, [filteredPool]);
 
   if (jftPassword && !unlocked) {
     return (
