@@ -1178,6 +1178,7 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
   const [jftPassword, setJftPassword] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [unlocked, setUnlocked] = useState(false);
+  const [configLoaded, setConfigLoaded] = useState(false);
 
   const [examQuestions, setExamQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
@@ -1201,10 +1202,16 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
           setJftPassword((prev) => (prev === pw ? prev : pw));
           if (!pw) setUnlocked(true);
         } else {
+          setJftPassword('');
           setUnlocked(true);
         }
+        setConfigLoaded(true);
       },
-      () => setUnlocked(true)
+      (err) => {
+        console.error('JFT config load error:', err);
+        setUnlocked(true);
+        setConfigLoaded(true);
+      }
     );
     return () => unsub();
   }, []);
@@ -1225,14 +1232,8 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
   const filterSignature = `${selectedBook}|${chaptersKey}|${section}`;
 
   useEffect(() => {
-    if (filterSignature === examSignature && hasInitializedRef.current) {
-      if (lockedQuestionsRef.current.length > 0 && examQuestions.length === 0) {
-        setExamQuestions(lockedQuestionsRef.current);
-      }
-      return;
-    }
     if (filteredPool.length === 0) {
-      if (hasInitializedRef.current) {
+      if (filterSignature !== examSignature) {
         setExamSignature(filterSignature);
         setExamQuestions([]);
         setAnswers({});
@@ -1241,14 +1242,31 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
       }
       return;
     }
-    hasInitializedRef.current = true;
-    lockedQuestionsRef.current = filteredPool;
-    setExamSignature(filterSignature);
-    setExamQuestions(filteredPool);
-    setAnswers({});
-    setSubmitted(false);
-    setResultFilter('all');
-  }, [filterSignature, examSignature, filteredPool, examQuestions.length]);
+
+    if (filterSignature !== examSignature || !hasInitializedRef.current) {
+      hasInitializedRef.current = true;
+      lockedQuestionsRef.current = filteredPool;
+      setExamSignature(filterSignature);
+      setExamQuestions(filteredPool);
+      setAnswers({});
+      setSubmitted(false);
+      setResultFilter('all');
+      return;
+    }
+
+    if (lockedQuestionsRef.current.length !== filteredPool.length && !submitted && Object.keys(answers).length === 0) {
+      lockedQuestionsRef.current = filteredPool;
+      setExamQuestions(filteredPool);
+    }
+  }, [filterSignature, examSignature, filteredPool, submitted, answers]);
+
+  if (!configLoaded) {
+    return (
+      <div className="bg-white rounded-3xl p-10 border text-center text-slate-600 font-bold my-6">
+        JFT- Mock Test কনফিগারেশন লোড হচ্ছে...
+      </div>
+    );
+  }
 
   if (jftPassword && !unlocked) {
     return (
