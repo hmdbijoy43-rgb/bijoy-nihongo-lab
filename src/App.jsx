@@ -1688,7 +1688,7 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
 
   const filterSignature = `${selectedBook}|${chaptersKey}|${section}`;
 
-  // ফিল্টার বদলালে নতুন প্রশ্ন লক করা হবে; লাইভ Firestore আপডেটে পরীক্ষা রিসেট হবে না
+  // ফিল্টার বদলালে বা প্রথমবার Firestore থেকে প্রশ্ন এলে নিরাপদে প্রশ্ন লোড ও লক করা হবে
   useEffect(() => {
     if (filterSignature === examSignature && hasInitializedRef.current) {
       if (lockedQuestionsRef.current.length > 0 && examQuestions.length === 0) {
@@ -1696,7 +1696,17 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
       }
       return;
     }
-    if (filteredPool.length === 0 && !hasInitializedRef.current) return;
+
+    if (filteredPool.length === 0) {
+      if (hasInitializedRef.current) {
+        setExamSignature(filterSignature);
+        setExamQuestions([]);
+        setAnswers({});
+        setSubmitted(false);
+        setResultFilter('all');
+      }
+      return;
+    }
 
     hasInitializedRef.current = true;
     lockedQuestionsRef.current = filteredPool;
@@ -1705,7 +1715,7 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
     setAnswers({});
     setSubmitted(false);
     setResultFilter('all');
-  }, [filterSignature, examSignature, filteredPool]);
+  }, [filterSignature, examSignature, filteredPool, examQuestions.length]);
 
   if (jftPassword && !unlocked) {
     return (
