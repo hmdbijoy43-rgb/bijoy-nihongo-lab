@@ -291,10 +291,10 @@ export default function App() {
         )}
       </main>
 
-      {showSettingsModal && (
+      {showSettings && (
         <SettingsModal
-          user={currentUserRecord}
-          onClose={() => setShowSettingsModal(false)}
+          user={userDoc}
+          onClose={() => setShowSettings(false)}
           updateUserDoc={updateUserDoc}
           onLogout={handleLogout}
           notify={notify}
