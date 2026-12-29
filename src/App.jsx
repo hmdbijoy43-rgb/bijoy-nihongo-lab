@@ -1444,6 +1444,97 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
   );
 }
 
+function NavTab({ icon, label, active, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
+        active ? 'bg-white text-[#0b1f3f] shadow-sm' : 'text-blue-100 hover:text-white'
+      }`}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+}
+
+function DashboardView({ user, cards, onOpenBook }) {
+  const learnedCount = (user?.learnedCardIds || []).length;
+  const totalCards = cards.length || 72;
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-3xl bg-gradient-to-r from-[#0b1f3f] via-[#153a73] to-[#1d4ed8] text-white p-6 md:p-8 flex flex-wrap items-center justify-between gap-4 shadow-lg">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-amber-200 text-xs font-extrabold">
+            <Flame className="w-3.5 h-3.5" /> Irodori ৭২ লেসন প্রোগ্রাম
+          </div>
+          <h1 className="text-2xl md:text-3xl font-extrabold">
+            স্বাগতম, {user?.name || 'শিক্ষার্থী'}!
+          </h1>
+          <p className="text-xs text-blue-100">
+            Starter (A1) থেকে Pre-Intermediate পর্যন্ত ভোকাবুলারি, কাঞ্জি, কনভারসেশন ও JFT- Mock Test।
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpenBook('starter', 1)}
+          className="px-5 py-3 rounded-2xl bg-blue-500 hover:bg-blue-400 text-white font-extrabold text-sm shadow cursor-pointer flex items-center gap-2"
+        >
+          <Play className="w-4 h-4" /> শুরু করুন: লেসন ১
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white rounded-2xl p-5 border shadow-sm">
+          <div className="flex items-center gap-2 text-xs font-bold text-orange-600">
+            <Flame className="w-4 h-4" /> আজকের অনুশীলন
+          </div>
+          <div className="text-3xl font-extrabold text-slate-900 mt-1.5">{user?.todayPractice || 0} টি</div>
+        </div>
+        <div className="bg-white rounded-2xl p-5 border shadow-sm">
+          <div className="flex items-center gap-2 text-xs font-bold text-purple-600">
+            <Target className="w-4 h-4" /> মোট চেষ্টা
+          </div>
+          <div className="text-3xl font-extrabold text-slate-900 mt-1.5">{user?.totalAttempts || 0} বার</div>
+        </div>
+        <div className="bg-white rounded-2xl p-5 border shadow-sm">
+          <div className="flex items-center gap-2 text-xs font-bold text-emerald-600">
+            <Trophy className="w-4 h-4" /> গড় স্কোর
+          </div>
+          <div className="text-3xl font-extrabold text-slate-900 mt-1.5">{user?.avgScore || 0}%</div>
+        </div>
+        <div className="bg-white rounded-2xl p-5 border shadow-sm">
+          <div className="flex items-center gap-2 text-xs font-bold text-blue-600">
+            <CheckCircle2 className="w-4 h-4" /> সম্পন্ন মডিউল
+          </div>
+          <div className="text-3xl font-extrabold text-slate-900 mt-1.5">
+            {learnedCount} / {totalCards}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {BOOK_PARTS.map((book) => (
+          <div
+            key={book.id}
+            onClick={() => onOpenBook(book.id, 1)}
+            className="bg-white rounded-3xl p-6 border hover:border-blue-400 shadow-sm space-y-3 cursor-pointer transition"
+          >
+            <div className={`w-10 h-10 rounded-xl ${book.color} text-white flex items-center justify-center font-extrabold`}>
+              {book.badge}
+            </div>
+            <div className="font-extrabold text-slate-900 text-base">{book.name}</div>
+            <div className="text-xs text-slate-500">{book.desc}</div>
+            <div className="text-xs font-extrabold text-blue-600 pt-1">লেসন খুলুন →</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ==========================================
 // JFT- MOCK TEST (পাসওয়ার্ড লক + ফলাফল সারসংক্ষেপ + ভুল বিশ্লেষণ + সার্টিফিকেট)
 // ==========================================
