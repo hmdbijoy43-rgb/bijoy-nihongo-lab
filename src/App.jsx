@@ -27,7 +27,6 @@ import {
   Play,
   RotateCcw,
   ChevronRight,
-  ChevronDown,
   CheckCircle2,
   AlertCircle,
   Trash2,
@@ -57,6 +56,7 @@ const firebaseConfig = {
   appId: "1:723130984522:web:395ad35224a947bd14deb3",
   measurementId: "G-QMCZNXH9PB"
 };
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -140,7 +140,10 @@ const getMissedTokens = (target, spoken) => {
     .split(/[、。！？\s]+/)
     .map((s) => s.trim())
     .filter(Boolean);
-  const targetUnits = segments.length > 1 ? segments : target.replace(/[。、！？]/g, '').split('').filter((ch) => ch.trim());
+  const targetUnits =
+    segments.length > 1
+      ? segments
+      : target.replace(/[。、！？]/g, '').split('').filter((ch) => ch.trim());
   const missed = [];
   for (const unit of targetUnits) {
     const cleanUnit = unit.replace(/[\s。、！？.,!?]/g, '').toLowerCase();
@@ -478,8 +481,8 @@ export default function App() {
                 <h2 className="text-lg font-bold text-amber-300">ビジョイ日本語ラボ (Bijoy Nihongo Lab)-এ স্বাগতম!</h2>
                 <ul className="space-y-3 text-sm leading-relaxed text-white/95">
                   <li className="flex items-start gap-2.5"><CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" /><span><strong>Irodori ভিত্তিক ৪টি লেভেল:</strong> Starter (A1) থেকে Pre-Intermediate পর্যন্ত ৭২টি লেসন।</span></li>
-                  <li className="flex items-start gap-2.5"><CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" /><span><strong>JFT-Basic Mock Test:</strong> ১–১৮ অধ্যায়, শাফেল, `ja-JP` লিসেনিং ও সার্টিফিকেট।</span></li>
-                  <li className="flex items-start gap-2.5"><CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" /><span><strong>স্মার্ট কুইজ ও ভুলের তালিকা:</strong> কুইজে না পারা প্রশ্নগুলো আলাদাভাবে রিভিউ করার সুবিধা।</span></li>
+                  <li className="flex items-start gap-2.5"><CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" /><span><strong>JFT- Mock Test:</strong> ১–১৮ অধ্যায়, শাফেল, ja-JP লিসেনিং ও সার্টিফিকেট।</span></li>
+                  <li className="flex items-start gap-2.5"><CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" /><span><strong>ভাইবা ও কনভারসেশন:</strong> ভয়েস প্রশ্ন চার্ট, রেকর্ড প্লেব্যাক ও উচ্চারণ ফিডব্যাক।</span></li>
                 </ul>
               </div>
             </div>
@@ -993,12 +996,7 @@ function ConversationView({ level, lesson, setLevel, setLesson, conversations, u
                     <div className="text-xs font-extrabold text-amber-300">যে শব্দ/অংশগুলো ভালো করে বলতে হবে:</div>
                     <div className="flex flex-wrap gap-1.5">
                       {missedWords.map((w, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => playAudio(w, '', 0.85)}
-                          className="px-2.5 py-1 rounded-lg bg-rose-500/25 border border-rose-400/50 text-rose-200 text-xs font-extrabold cursor-pointer"
-                        >
+                        <button key={i} type="button" onClick={() => playAudio(w, '', 0.85)} className="px-2.5 py-1 rounded-lg bg-rose-500/25 border border-rose-400/50 text-rose-200 text-xs font-extrabold cursor-pointer">
                           🔊 {w}
                         </button>
                       ))}
@@ -1053,7 +1051,6 @@ function VoiceInterviewView({ interviewQuestions = [], user, updateUserDoc, noti
   const [missedTokens, setMissedTokens] = useState([]);
   const [matchScore, setMatchScore] = useState(null);
 
-  const [isRecordingAudio, setIsRecordingAudio] = useState(false);
   const [recordedUrl, setRecordedUrl] = useState('');
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
@@ -1094,7 +1091,6 @@ function VoiceInterviewView({ interviewQuestions = [], user, updateUserDoc, noti
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         mediaRecorderRef.current.stop();
       }
-      setIsRecordingAudio(false);
       return;
     }
 
@@ -1113,7 +1109,6 @@ function VoiceInterviewView({ interviewQuestions = [], user, updateUserDoc, noti
           stream.getTracks().forEach((t) => t.stop());
         };
         recorder.start();
-        setIsRecordingAudio(true);
       } catch (err) {
         console.warn('Audio record fallback:', err);
       }
@@ -1140,13 +1135,10 @@ function VoiceInterviewView({ interviewQuestions = [], user, updateUserDoc, noti
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         mediaRecorderRef.current.stop();
       }
-      setIsRecordingAudio(false);
-
       await updateUserDoc({
         totalAttempts: (user?.totalAttempts || 0) + 1,
         todayPractice: (user?.todayPractice || 0) + 1
       });
-
       if (autoNext && currentIdx + 1 < questionList.length) {
         setTimeout(() => handleNextQuestion(), 1800);
       }
@@ -1154,13 +1146,9 @@ function VoiceInterviewView({ interviewQuestions = [], user, updateUserDoc, noti
 
     rec.onerror = () => {
       setIsListening(false);
-      setIsRecordingAudio(false);
       notify('কথা শোনা যায়নি, আবার চেষ্টা করুন', 'error');
     };
-    rec.onend = () => {
-      setIsListening(false);
-      setIsRecordingAudio(false);
-    };
+    rec.onend = () => setIsListening(false);
     rec.start();
   };
 
@@ -1188,9 +1176,7 @@ function VoiceInterviewView({ interviewQuestions = [], user, updateUserDoc, noti
                 type="button"
                 onClick={() => handleSelectQuestion(idx)}
                 className={`w-full text-left p-3.5 rounded-2xl border transition cursor-pointer ${
-                  active
-                    ? 'bg-[#0b1f3f] text-white border-[#0b1f3f] shadow-md'
-                    : 'bg-slate-50 hover:bg-blue-50 text-slate-800 border-slate-200'
+                  active ? 'bg-[#0b1f3f] text-white border-[#0b1f3f] shadow-md' : 'bg-slate-50 hover:bg-blue-50 text-slate-800 border-slate-200'
                 }`}
               >
                 <div className="flex items-center justify-between text-[11px] font-bold opacity-80">
@@ -1212,28 +1198,14 @@ function VoiceInterviewView({ interviewQuestions = [], user, updateUserDoc, noti
                   প্রশ্ন #{currentIdx + 1} / {questionList.length} • {currentQ.category || 'ভাইবা'}
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => playAudio(currentQ.question, '', 0.95)}
-                    className="px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
+                  <button type="button" onClick={() => playAudio(currentQ.question, '', 0.95)} className="px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer">
                     <Volume2 className="w-4 h-4" /> প্রশ্ন শুনুন (ja-JP)
                   </button>
-                  <button
-                    type="button"
-                    onClick={startVoiceAnswer}
-                    className={`px-5 py-2 rounded-2xl text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
-                      isListening ? 'bg-rose-700 animate-pulse' : 'bg-rose-600 hover:bg-rose-700'
-                    }`}
-                  >
+                  <button type="button" onClick={startVoiceAnswer} className={`px-5 py-2 rounded-2xl text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${isListening ? 'bg-rose-700 animate-pulse' : 'bg-rose-600 hover:bg-rose-700'}`}>
                     {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
                     {isListening ? 'রেকর্ডিং চলছে... থামুন' : 'উত্তর দিন / কথা বলুন'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleNextQuestion}
-                    className="px-4 py-2 rounded-2xl bg-[#0b1f3f] hover:bg-slate-900 text-white text-xs font-extrabold cursor-pointer"
-                  >
+                  <button type="button" onClick={handleNextQuestion} className="px-4 py-2 rounded-2xl bg-[#0b1f3f] hover:bg-slate-900 text-white text-xs font-extrabold cursor-pointer">
                     পরের প্রশ্ন →
                   </button>
                 </div>
@@ -1757,7 +1729,7 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
       <div className="bg-white rounded-3xl p-6 md:p-7 border border-slate-200 shadow-sm space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">JFT-Basic মকটেস্ট ({currentBookLabel} • ১–১৮ অধ্যায়)</h2>
+            <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">JFT- Mock Test ({currentBookLabel} • ১–১৮ অধ্যায়)</h2>
             <p className="text-xs text-slate-500 mt-0.5">নাম লিখুন, বই, অধ্যায় ও সেকশন বেছে নিন — প্রশ্নগুলো এলোমেলোভাবে আসবে</p>
           </div>
           <span className="px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold border">উত্তর: {answeredCount} / {totalCount}</span>
@@ -1883,13 +1855,6 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
               {evalSummary.weakSections.length > 0 && <div className="text-rose-900 font-semibold">• দুর্বল সেকশন: <strong>{evalSummary.weakSections.map((s) => s.label).join(', ')}</strong></div>}
               {evalSummary.weakLessons.length === 0 && evalSummary.weakSections.length === 0 && <div className="text-emerald-700 font-bold">• আজ কোনো দুর্বলতা ধরা পড়েনি!</div>}
             </div>
-
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-950 font-medium">
-              <strong>আজ কী কী পড়তে হবে:</strong>{' '}
-              {evalSummary.weakLessons.length > 0 || evalSummary.weakSections.length > 0
-                ? `${currentBookLabel} বইয়ের ${evalSummary.weakLessons.map((l) => `অধ্যায় ${l.lesson}`).join(', ') || 'নির্বাচিত অধ্যায়'} আবার ভালোভাবে পড়ুন এবং ${evalSummary.weakSections.map((s) => s.label).join(', ') || 'সব সেকশন'} মন দিয়ে চর্চা করুন।`
-                : 'পরবর্তী ইরোদরি অধ্যায়ের নতুন শব্দভাণ্ডার ও লিসেনিং চর্চা চালিয়ে যান।'}
-            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -1903,29 +1868,18 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
                 <div><h4 className="text-lg font-extrabold text-slate-900">সার্টিফিকেট — ビジョイ日本語ラボ</h4><p className="text-xs text-slate-500">প্রিন্ট করুন বা PDF হিসেবে সংরক্ষণ করুন</p></div>
                 <button type="button" onClick={() => window.print()} className="px-5 py-2.5 rounded-2xl bg-[#0b1f3f] text-white text-xs font-extrabold cursor-pointer">প্রিন্ট / PDF সংরক্ষণ করুন</button>
               </div>
-
               <div className="rounded-3xl bg-[#0b1f3f] p-4 sm:p-6">
                 <div className="bg-[#fffdf7] rounded-2xl border-4 border-amber-500 p-6 sm:p-10 text-center space-y-5">
                   <div className="text-xs font-extrabold tracking-widest text-amber-700">修了証 • CERTIFICATE OF COMPLETION</div>
-                  <div>
-                    <div className="text-3xl sm:text-4xl font-extrabold text-[#0b1f3f]">ビジョイ日本語ラボ</div>
-                    <div className="text-xs font-bold text-emerald-700 mt-1">Bijoy Nihongo Lab — JFT-Basic & Irodori Preparation</div>
-                  </div>
-                  <div className="w-24 h-1 bg-amber-400 mx-auto rounded-full" />
-                  <div className="text-sm text-slate-600 font-semibold">এই মর্মে প্রত্যয়ন করা যাচ্ছে যে,</div>
+                  <div className="text-3xl sm:text-4xl font-extrabold text-[#0b1f3f]">ビジョイ日本語ラボ</div>
                   <div className="text-3xl font-extrabold text-slate-900 underline decoration-amber-400 underline-offset-8">{studentName?.trim() || 'সম্মানিত শিক্ষার্থী'}</div>
-                  <p className="text-sm text-slate-700 max-w-2xl mx-auto leading-relaxed">
-                    সফলভাবে <strong>{currentBookLabel} — অধ্যায় {selectedChapters.join(', ') || '১–১৮'}</strong> ভিত্তিক JFT-Basic মকটেস্টে অংশগ্রহণ করেছেন এবং প্রশংসনীয় ফলাফল অর্জন করেছেন।
+                  <p className="text-sm text-slate-700 max-w-2xl mx-auto">
+                    সফলভাবে <strong>{currentBookLabel} — অধ্যায় {selectedChapters.join(', ') || '১–১৮'}</strong> ভিত্তিক JFT-Basic মকটেস্টে অংশগ্রহণ করেছেন।
                   </p>
-                  <div className="grid grid-cols-3 gap-3 max-w-xl mx-auto pt-2">
-                    <div className="rounded-2xl border border-slate-200 bg-white p-3"><div className="text-[11px] font-bold text-slate-500">অর্জিত নম্বর</div><div className="text-lg font-extrabold text-slate-900">{evalSummary.earnedMarks.toFixed(2)} / {maxMarks.toFixed(2)}</div></div>
-                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3"><div className="text-[11px] font-bold text-emerald-700">সঠিকতার হার</div><div className="text-lg font-extrabold text-emerald-700">{evalSummary.accuracyPct}%</div></div>
-                    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3"><div className="text-[11px] font-bold text-amber-800">তারিখ</div><div className="text-lg font-extrabold text-amber-900">{todayDateBn}</div></div>
-                  </div>
-                  <div className="pt-6 border-t border-slate-200 flex items-end justify-between text-left text-xs">
-                    <div><div className="text-slate-500">প্রদানকারী প্রতিষ্ঠান</div><div className="font-extrabold text-slate-900 text-sm">ビジョイ日本語ラボ</div></div>
-                    <div className="w-16 h-16 rounded-full border-2 border-rose-500 text-rose-600 flex items-center justify-center font-extrabold text-xs text-center leading-tight">ビジョイ印</div>
-                    <div className="text-right"><div className="font-extrabold text-slate-900 text-sm">বিজয় (ビジョイ)</div><div className="text-slate-500">পরিচালক ও প্রশিক্ষক</div></div>
+                  <div className="grid grid-cols-3 gap-3 max-w-xl mx-auto">
+                    <div className="rounded-2xl border bg-white p-3"><div className="text-[11px] font-bold text-slate-500">অর্জিত নম্বর</div><div className="text-lg font-extrabold">{evalSummary.earnedMarks.toFixed(2)} / {maxMarks.toFixed(2)}</div></div>
+                    <div className="rounded-2xl border bg-emerald-50 p-3"><div className="text-[11px] font-bold text-emerald-700">সঠিকতার হার</div><div className="text-lg font-extrabold text-emerald-700">{evalSummary.accuracyPct}%</div></div>
+                    <div className="rounded-2xl border bg-amber-50 p-3"><div className="text-[11px] font-bold text-amber-800">তারিখ</div><div className="text-lg font-extrabold text-amber-900">{todayDateBn}</div></div>
                   </div>
                 </div>
               </div>
@@ -1952,7 +1906,6 @@ function JftMockTestView({ jftQuestions = [], cards = [], conversations = [], us
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                       <span className="px-2.5 py-1 rounded-full bg-[#0b1f3f] text-white">#{idx + 1}</span>
-                      <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">{BOOK_PARTS.find((b) => b.id === (q.book || selectedBook))?.name || currentBookLabel}</span>
                       <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700">অধ্যায় {q.lesson}</span>
                       <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700">{secLabel}</span>
                     </div>
@@ -2085,22 +2038,6 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
     notify(`${count} টি কনভারসেশন বাক্য আপলোড হয়েছে!`);
   };
 
-  const handleRevisionBulkImport = async () => {
-    const lines = revisionBulkText.split('\n').map((l) => l.trim()).filter(Boolean);
-    if (lines.length === 0) return notify('রিভিশন বাল্ক টেক্সট দিন', 'error');
-    let count = 0;
-    for (const line of lines) {
-      const parts = line.includes('\t') ? line.split('\t') : line.includes('|') ? line.split('|') : line.split(',');
-      const japanese = (parts[0] || '').trim();
-      const bengali = (parts[1] || '').trim();
-      if (!japanese || !bengali) continue;
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_cards'), { level: 'revision', lesson: Number(revisionLesson), type: 'vocab', japanese, reading: japanese, kanji: '', bengali, exampleSentence: '', audioUrl: '', createdAt: new Date().toISOString() });
-      count++;
-    }
-    setRevisionBulkText('');
-    notify(`${count} টি রিভিশন কার্ড আপলোড হয়েছে!`);
-  };
-
   const handleScriptBulkImport = async () => {
     const lines = scriptBulkText.split('\n').map((l) => l.trim()).filter(Boolean);
     if (lines.length === 0) return notify('হিরাগানা বা কাতাকানা বর্ণ লিখুন', 'error');
@@ -2111,6 +2048,77 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
       const rm = (parts[1] || '').trim();
       const bn = (parts[2] || '').trim();
       if (!ch || !rm) continue;
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_scripts'), { scriptType, ch, rm, bn, createdAt: new Date().toISOString() });
+      count++;
+    }
+    setScriptBulkText('');
+    notify(`${count} টি বর্ণ যুক্ত হয়েছে!`);
+  };
+
+  const handleJftBulkSubmit = async () => {
+    const lines = jftBulkText.split('\n').map((l) => l.trim()).filter(Boolean);
+    let count = 0;
+    for (const line of lines) {
+      const parsed = parseJftLine(line);
+      if (!parsed) continue;
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), {
+        book: jftBook,
+        lesson: Number(jftLesson),
+        section: jftSection,
+        question: parsed.question,
+        listeningText: jftSection === 'listening' ? (jftListeningLine.trim() || parsed.question) : '',
+        imageUrl: '',
+        options: parsed.options,
+        correctIndex: parsed.correctIndex,
+        explanation: parsed.explanation,
+        createdAt: new Date().toISOString()
+      });
+      count++;
+    }
+    if (count === 0) return notify('সঠিক নিয়মে প্রশ্ন লিখুন', 'error');
+    setJftBulkText('');
+    setJftListeningLine('');
+    notify(`${count} টি JFT প্রশ্ন সেভ হয়েছে!`);
+  };
+
+  const handleMultiImageSelect = (e) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach((file, idx) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setJftImageItems((prev) => [...prev, { id: `${Date.now()}-${idx}-${Math.random()}`, name: file.name, dataUrl: String(reader.result || ''), ruleLine: '' }]);
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  };
+
+  const handleSaveMultiImageQuestions = async () => {
+    let count = 0;
+    for (const item of jftImageItems) {
+      const parsed = parseJftLine(item.ruleLine || '');
+      const question = parsed?.question || item.name;
+      const options = parsed?.options || ['অপশন ১', 'অপশন ২', 'অপশন ৩'];
+      const correctIndex = parsed?.correctIndex ?? 0;
+      const explanation = parsed?.explanation || '';
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), {
+        book: jftBook,
+        lesson: Number(jftLesson),
+        section: jftSection === 'all' ? 'reading' : jftSection,
+        question,
+        listeningText: '',
+        imageUrl: item.dataUrl,
+        options,
+        correctIndex,
+        explanation,
+        createdAt: new Date().toISOString()
+      });
+      count++;
+    }
+    setJftImageItems([]);
+    notify(`${count} টি ছবির প্রশ্ন সেভ হয়েছে!`);
+  };
+
   const handleAddSingleInterview = async (e) => {
     e.preventDefault();
     if (!viQuestion.trim()) return notify('ভাইবা প্রশ্ন লিখুন', 'error');
@@ -2196,7 +2204,7 @@ function AdminPanel({ usersList = [], cards = [], conversations = [], scriptItem
       <div className="bg-[#0b1f3f] text-white rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-extrabold flex items-center gap-2"><Shield className="w-6 h-6 text-amber-300" /> এডমিন কন্ট্রোল প্যানেল</h2>
-          <p className="text-xs text-blue-200 mt-1">অধ্যায়ভিত্তিক কার্ড ফিল্টার, বাল্ক ইমপোর্ট, JFT-Basic প্রশ্ন/ছবি আপলোড ও শিক্ষার্থী অনুমোদন</p>
+          <p className="text-xs text-blue-200 mt-1">অধ্যায়ভিত্তিক কার্ড ফিল্টার, বাল্ক ইমপোর্ট, JFT প্রশ্ন/ছবি, ভাইবা চার্ট ও শিক্ষার্থী অনুমোদন</p>
         </div>
         <button type="button" onClick={onSeed} className="px-4 py-2 rounded-xl bg-amber-400 text-slate-900 font-bold text-xs cursor-pointer">নমুনা ডেটা লোড করুন</button>
       </div>
