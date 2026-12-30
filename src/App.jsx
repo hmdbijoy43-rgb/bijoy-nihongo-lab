@@ -1423,15 +1423,21 @@ function JftMockTestView({ user, updateUserDoc, notify }) {
               <div key={qKey} className="bg-white rounded-3xl p-6 border space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
                   <span>প্রশ্ন {i + 1} • অধ্যায় {q.lesson || 1} • {q.section || 'vocab_script'}</span>
-                  {q.section === 'listening' && (
-                    <button type="button" onClick={() => speakTTS(q.question)} className="px-3 py-1 rounded-full bg-emerald-600 text-white cursor-pointer">🔊 শুনুন</button>
+                  {(q.section === 'listening' || q.audioUrl) && (
+                    <button
+                      type="button"
+                      onClick={() => playAudio(q.question, q.audioUrl || '')}
+                      className="px-3 py-1 rounded-full bg-emerald-600 text-white cursor-pointer"
+                    >
+                      🔊 শুনুন
+                    </button>
                   )}
                 </div>
                 {q.imageUrl && (
                   <img src={q.imageUrl} alt="Chart" className="max-h-72 rounded-2xl border mx-auto object-contain" />
                 )}
                 <div className="text-base sm:text-lg font-extrabold text-slate-900">{q.question}</div>
-                <div className="grid sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {opts.map((opt, optIdx) => {
                     const isPicked = picked === optIdx;
                     const isRight = optIdx === correctIdx;
@@ -1624,6 +1630,7 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
   const [jftBulkText, setJftBulkText] = useState('');
   const [jftChartImages, setJftChartImages] = useState([]);
   const [jftChartQuestion, setJftChartQuestion] = useState('');
+  const [jftAudioUrl, setJftAudioUrl] = useState('');
   const [jftPasswordInput, setJftPasswordInput] = useState('');
   const [jftQuestions, setJftQuestions] = useState([]);
   const [viQuestion, setViQuestion] = useState('');
@@ -1681,13 +1688,22 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
     const lines = jftBulkText.split('\n').map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return notify('প্রশ্ন লিখুন।', 'error');
     for (const line of lines) {
-      const [qText, optsRaw, correctRaw, exp] = line.split('|').map((s) => (s || '').trim());
+      const [qText, optsRaw, correctRaw, exp, audioUrl] = line.split('|').map((s) => (s || '').trim());
       const options = (optsRaw || 'A, B, C').split(',').map((s) => s.trim()).filter(Boolean);
       await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), {
-        book: jftBook, lesson: Number(jftLesson), section: jftSection, question: qText, options, correctIndex: Math.max(0, (Number(correctRaw) || 1) - 1), explanation: exp || '', imageUrl: ''
+        book: jftBook,
+        lesson: Number(jftLesson),
+        section: jftSection,
+        question: qText,
+        options,
+        correctIndex: Math.max(0, (Number(correctRaw) || 1) - 1),
+        explanation: exp || '',
+        audioUrl: audioUrl || jftAudioUrl.trim() || '',
+        imageUrl: ''
       });
     }
     setJftBulkText('');
+    setJftAudioUrl('');
     notify(`${lines.length}টি JFT প্রশ্ন যোগ হয়েছে!`);
   };
 
@@ -1722,7 +1738,9 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
         question: editingJft.question || '',
         options: opts.length ? opts : ['A', 'B', 'C'],
         correctIndex: Math.max(0, Number(editingJft.correctIndex || 0)),
-        explanation: editingJft.explanation || ''
+        explanation: editingJft.explanation || '',
+        audioUrl: editingJft.audioUrl || '',
+        imageUrl: editingJft.imageUrl || ''
       });
       setEditingJft(null);
       notify('JFT প্রশ্ন আপডেট হয়েছে!');
@@ -1830,7 +1848,14 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
           </div>
 
           <div className="bg-white rounded-3xl p-6 border space-y-3">
-            <textarea rows={4} value={jftBulkText} onChange={(e) => setJftBulkText(e.target.value)} placeholder="প্রশ্ন | অপ১, অপ২, অপ৩ | 1 | ব্যাখ্যা" className="w-full p-3 rounded-2xl border text-xs font-mono" />
+            <h3 className="font-extrabold text-sm">লিসেনিং ও JFT বাল্ক ইমপোর্ট</h3>
+            <input
+              value={jftAudioUrl}
+              onChange={(e) => setJftAudioUrl(e.target.value)}
+              placeholder="অডিও লিংক (MP3 / Google Drive লিংক — লিসেনিং হলে এখানে দিন)"
+              className="w-full px-3 py-2 rounded-xl border text-xs"
+            />
+            <textarea rows={4} value={jftBulkText} onChange={(e) => setJftBulkText(e.target.value)} placeholder="প্রশ্ন | অপ১, অপ২, অপ৩ | 1 | ব্যাখ্যা | অডিও_লিংক(ঐচ্ছিক)" className="w-full p-3 rounded-2xl border text-xs font-mono" />
             <button type="button" onClick={handleJftBulkImport} className="px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">JFT বাল্ক ইমপোর্ট</button>
           </div>
 
@@ -1927,12 +1952,33 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
 
       {editingJft && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-3">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b pb-2"><h3 className="font-extrabold">JFT প্রশ্ন ইডিট করুন</h3><button type="button" onClick={() => setEditingJft(null)} className="cursor-pointer"><X className="w-5 h-5" /></button></div>
             <div className="grid grid-cols-2 gap-2">
               <select value={editingJft.book} onChange={(e) => setEditingJft({ ...editingJft, book: e.target.value })} className="px-3 py-2 rounded-xl border text-xs font-bold">{BOOK_PARTS.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
               <select value={editingJft.lesson} onChange={(e) => setEditingJft({ ...editingJft, lesson: Number(e.target.value) })} className="px-3 py-2 rounded-xl border text-xs font-bold">{LESSONS.map((n) => <option key={n} value={n}>অধ্যায় {n}</option>)}</select>
             </div>
+            {editingJft.imageUrl && (
+              <div className="space-y-2">
+                <img src={editingJft.imageUrl} alt="Preview" className="max-h-40 rounded-2xl border mx-auto object-contain" />
+                <button type="button" onClick={() => setEditingJft({ ...editingJft, imageUrl: '' })} className="text-[11px] font-bold text-rose-600 cursor-pointer block mx-auto">ছবি মুছে ফেলুন</button>
+              </div>
+            )}
+            <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold cursor-pointer">
+              <Upload className="w-3.5 h-3.5" /> {editingJft.imageUrl ? 'ছবি পরিবর্তন করুন' : 'নতুন ছবি যোগ করুন'}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const compressed = await compressImageFile(file, 820, 0.7);
+                    setEditingJft({ ...editingJft, imageUrl: compressed });
+                  }
+                }}
+              />
+            </label>
             <textarea rows={2} value={editingJft.question || ''} onChange={(e) => setEditingJft({ ...editingJft, question: e.target.value })} placeholder="প্রশ্ন" className="w-full px-3 py-2 rounded-xl border text-xs" />
             <input value={editingJft.optionsText || ''} onChange={(e) => setEditingJft({ ...editingJft, optionsText: e.target.value })} placeholder="অপশনগুলো কমা দিয়ে লিখুন (অপ১, অপ২, অপ৩)" className="w-full px-3 py-2 rounded-xl border text-xs" />
             <div className="flex items-center gap-2 text-xs font-bold">
@@ -1940,6 +1986,7 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
               <input type="number" min={0} max={3} value={editingJft.correctIndex ?? 0} onChange={(e) => setEditingJft({ ...editingJft, correctIndex: Number(e.target.value) })} className="w-16 px-2 py-1 rounded-lg border" />
             </div>
             <input value={editingJft.explanation || ''} onChange={(e) => setEditingJft({ ...editingJft, explanation: e.target.value })} placeholder="ব্যাখ্যা" className="w-full px-3 py-2 rounded-xl border text-xs" />
+            <input value={editingJft.audioUrl || ''} onChange={(e) => setEditingJft({ ...editingJft, audioUrl: e.target.value })} placeholder="অডিও লিংক (URL — লিসেনিং প্রশ্নের জন্য)" className="w-full px-3 py-2 rounded-xl border text-xs" />
             <button type="button" onClick={handleSaveJftEdit} className="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs cursor-pointer">আপডেট সেভ করুন</button>
           </div>
         </div>
