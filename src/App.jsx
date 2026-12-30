@@ -14,7 +14,9 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
-  onSnapshot
+  onSnapshot,
+  query,
+  where
 } from 'firebase/firestore';
 import {
   LayoutDashboard,
@@ -45,7 +47,8 @@ import {
   Eye,
   KeyRound,
   Image as ImageIcon,
-  AlertTriangle
+  AlertTriangle,
+  Pencil
 } from 'lucide-react';
 
 // ==========================================
@@ -365,13 +368,11 @@ export default function App() {
     const u1 = onSnapshot(collection(db, ...base, 'bnl_users'), (s) => setUsersList(s.docs.map((d) => ({ id: d.id, ...d.data() }))), onErr('bnl_users'));
     const u2 = onSnapshot(collection(db, ...base, 'bnl_cards'), (s) => setCards(s.docs.map((d) => ({ id: d.id, ...d.data() }))), onErr('bnl_cards'));
     const u3 = onSnapshot(collection(db, ...base, 'bnl_conversations'), (s) => setConversations(s.docs.map((d) => ({ id: d.id, ...d.data() }))), onErr('bnl_conversations'));
-    const u4 = onSnapshot(collection(db, ...base, 'bnl_jft_questions'), (s) => setJftQuestions(s.docs.map((d) => ({ id: d.id, ...d.data() }))), onErr('bnl_jft_questions'));
     const u5 = onSnapshot(collection(db, ...base, 'bnl_interview_questions'), (s) => setInterviewQuestions(s.docs.map((d) => ({ id: d.id, ...d.data() }))), onErr('bnl_interview_questions'));
     return () => {
       u1();
       u2();
       u3();
-      u4();
       u5();
     };
   }, [firebaseUser]);
@@ -665,7 +666,6 @@ export default function App() {
           )}
           {activeTab === 'jft' && (
             <JftMockTestView
-              jftQuestions={jftQuestions}
               user={currentUserRecord}
               updateUserDoc={updateUserDoc}
               notify={notify}
@@ -678,7 +678,6 @@ export default function App() {
               usersList={usersList}
               cards={cards}
               conversations={conversations}
-              jftQuestions={jftQuestions}
               interviewQuestions={interviewQuestions}
               notify={notify}
             />
@@ -1166,14 +1165,14 @@ function DashboardView({ user, cards, onOpenBook }) {
         ))}
       </div>
     </div>
-  );
-}
-
-function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
+function JftMockTestView({ user, updateUserDoc, notify }) {
   const [studentName, setStudentName] = useState(user?.name || '');
   const [selectedBook, setSelectedBook] = useState('starter');
   const [selectedChapters, setSelectedChapters] = useState([1, 2, 3, 4, 5]);
   const [section, setSection] = useState('all');
+
+  const [jftQuestions, setJftQuestions] = useState([]);
+  const [questionsLoading, setQuestionsLoading] = useState(false);
 
   const [jftPassword, setJftPassword] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
@@ -1218,16 +1217,34 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
 
   const chaptersKey = useMemo(() => [...selectedChapters].sort((a, b) => a - b).join(','), [selectedChapters]);
 
+  // শুধু সিলেক্ট করা বই ও অধ্যায়ের প্রশ্ন Firestore থেকে লোড করা (২,০০০+ প্রশ্নেও সুপার ফাস্ট থাকবে)
+  useEffect(() => {
+    setQuestionsLoading(true);
+    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions');
+    const q = query(colRef, where('book', '==', selectedBook));
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setJftQuestions(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        setQuestionsLoading(false);
+      },
+      (err) => {
+        console.error('JFT query error:', err);
+        setQuestionsLoading(false);
+      }
+    );
+    return () => unsub();
+  }, [selectedBook]);
+
   const filteredPool = useMemo(() => {
     const chapSet = new Set(chaptersKey ? chaptersKey.split(',').map(Number) : []);
     return (Array.isArray(jftQuestions) ? jftQuestions : []).filter((q) => {
       if (!q) return false;
-      const bookOk = (q.book || 'starter') === selectedBook;
       const chapOk = chapSet.size === 0 || chapSet.has(Number(q.lesson || 1));
       const secOk = section === 'all' || (q.section || 'vocab_script') === section;
-      return bookOk && chapOk && secOk;
+      return chapOk && secOk;
     });
-  }, [jftQuestions, selectedBook, chaptersKey, section]);
+  }, [jftQuestions, chaptersKey, section]);
 
   const filterSignature = `${selectedBook}|${chaptersKey}|${section}`;
 
@@ -1392,91 +1409,99 @@ function JftMockTestView({ jftQuestions = [], user, updateUserDoc, notify }) {
               <button type="button" onClick={() => setResultFilter('wrong')} className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${resultFilter === 'wrong' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700'}`}>ভুল</button>
             </div>
             <button type="button" onClick={() => certificateRef.current?.scrollIntoView({ behavior: 'smooth' })} className="px-5 py-2.5 rounded-xl bg-amber-700 text-white text-xs font-extrabold cursor-pointer flex items-center gap-2"><Printer className="w-4 h-4" /> সার্টিফিকেট প্রিন্ট করুন</button>
-          </div>
+      {questionsLoading ? (
+        <div className="bg-white rounded-3xl p-10 border text-center text-slate-600 text-sm font-bold">
+          প্রশ্ন লোড হচ্ছে...
         </div>
-      )}
-
-      {examQuestions.length === 0 ? (
+      ) : examQuestions.length === 0 ? (
         <div className="bg-white rounded-3xl p-10 border text-center text-slate-500 text-sm">এই বই/অধ্যায়/সেকশনে কোনো JFT প্রশ্ন পাওয়া যায়নি।</div>
       ) : (
         <div className="space-y-4">
-          {displayedQuestions.map(({ q, i }) => {
-            const qKey = q?.id ?? i;
-            const opts = Array.isArray(q?.options) && q.options.length ? q.options : ['A', 'B', 'C'];
-            return (
-              <div key={qKey} className="bg-white rounded-3xl p-6 border space-y-4">
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="px-2.5 py-1 rounded-full bg-[#0b1f3f] text-white">#{i + 1} • অধ্যায় {q.lesson || 1}</span>
-                  {(q.section === 'listening' || q.audioText) && (
-                    <button type="button" onClick={() => speakTTS(q.audioText || q.question)} className="px-3.5 py-1.5 rounded-xl bg-[#0b1f3f] text-white cursor-pointer flex items-center gap-1.5"><Volume2 className="w-3.5 h-3.5" /> লিসেনিং অডিও শুনুন</button>
-                  )}
-                </div>
-                {q.imageUrl && <img src={q.imageUrl} alt="JFT Chart" className="max-h-72 rounded-2xl border object-contain bg-slate-50" />}
-                <div className="text-lg font-extrabold text-slate-900">{q.question}</div>
-                <div className="space-y-2">
-                  {opts.map((opt, oi) => {
-                    const picked = answers[qKey] === oi;
-                    const isCorrect = Number(q.correctIndex ?? 0) === oi;
-                    let cls = 'border-slate-200 bg-white hover:border-blue-400';
-                    if (picked) cls = 'border-blue-600 bg-blue-50';
-                    if (submitted) {
-                      if (isCorrect) cls = 'border-emerald-500 bg-emerald-50 text-emerald-900';
-                      else if (picked) cls = 'border-rose-500 bg-rose-50 text-rose-900';
-                    }
-                    return (
-                      <button key={oi} type="button" onClick={() => !submitted && setAnswers((prev) => ({ ...prev, [qKey]: oi }))} className={`w-full text-left p-3.5 rounded-2xl border-2 text-sm font-bold flex items-center gap-3 cursor-pointer ${cls}`}>
-                        <span className="w-6 h-6 rounded-full border flex items-center justify-center text-xs">{oi + 1}</span>
-                        <span>{opt}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {submitted && q.explanation && <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"><strong>ব্যাখ্যা:</strong> {q.explanation}</div>}
-              </div>
-            );
-          })}
+function AdminPanel({ usersList, cards, conversations, interviewQuestions, notify }) {
+  const [tab, setTab] = useState('cards');
+  const [bulkLevel, setBulkLevel] = useState('starter');
+  const [bulkLesson, setBulkLesson] = useState(1);
+  const [bulkType, setBulkType] = useState('vocab');
+  const [bulkText, setBulkText] = useState('');
+  const [convLevel, setConvLevel] = useState('starter');
+  const [convLesson, setConvLesson] = useState(1);
+  const [convTopic, setConvTopic] = useState('');
+  const [convText, setConvText] = useState('');
+  const [jftBook, setJftBook] = useState('starter');
+  const [jftLesson, setJftLesson] = useState(1);
+  const [jftSection, setJftSection] = useState('reading');
+  const [jftBulkText, setJftBulkText] = useState('');
+  const [jftChartImages, setJftChartImages] = useState([]);
+  const [jftChartQuestion, setJftChartQuestion] = useState('');
+  const [jftPasswordInput, setJftPasswordInput] = useState('');
+  const [jftQuestions, setJftQuestions] = useState([]);
+  const [viQuestion, setViQuestion] = useState('');
+  const [viBengali, setViBengali] = useState('');
+  const [viModelAnswer, setViModelAnswer] = useState('');
+  const [selectedStudent, setSelectedStudent] = useState(null);
 
-          {!submitted ? (
-            <div className="text-center">
-              <button type="button" onClick={handleSubmit} className="px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg cursor-pointer">পরীক্ষা জমা দিন</button>
-            </div>
-          ) : (
-            <div ref={certificateRef} className="rounded-3xl bg-[#0b1f3f] p-4 sm:p-6 shadow-2xl">
-              <div className="bg-[#fbf7ee] border-4 border-amber-500 rounded-2xl p-6 sm:p-10 text-center space-y-5">
-                <div className="text-xs font-extrabold tracking-[0.22em] text-amber-700 uppercase">CERTIFICATE OF COMPLETION</div>
-                <div className="text-3xl sm:text-4xl font-extrabold text-[#0b1f3f]">ビジョイ日本語ラボ</div>
-                <div className="text-2xl sm:text-4xl font-extrabold text-[#0b1f3f] border-b-2 border-amber-500 inline-block px-6 pb-1">{(studentName || user?.name || '').trim() || 'সম্মানিত শিক্ষার্থী'}</div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
-                  <div className="bg-white rounded-2xl border border-amber-200 p-4"><div className="text-xs text-slate-500 font-bold">অর্জিত নম্বর</div><div className="text-2xl font-extrabold text-[#0b1f3f] mt-1">{stats.correct} / {stats.total}</div></div>
-                  <div className="bg-emerald-50 rounded-2xl border border-emerald-200 p-4"><div className="text-xs text-emerald-700 font-bold">সঠিকতার হার</div><div className="text-2xl font-extrabold text-emerald-700 mt-1">{stats.pct}%</div></div>
-                  <div className="bg-white rounded-2xl border border-amber-200 p-4"><div className="text-xs text-slate-500 font-bold">তারিখ</div><div className="text-xl font-extrabold text-[#0b1f3f] mt-1">{new Date().toLocaleDateString('bn-BD')}</div></div>
-                </div>
-                <button type="button" onClick={() => window.print()} className="px-5 py-2.5 rounded-xl bg-[#0b1f3f] text-white text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5"><Printer className="w-4 h-4" /> প্রিন্ট / PDF সংরক্ষণ করুন</button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
+  // ইডিট মডালের স্টেট (কার্ড ও JFT প্রশ্ন)
+  const [editingCard, setEditingCard] = useState(null);
+  const [editingJft, setEditingJft] = useState(null);
 
-function VoiceInterviewView({ interviewQuestions = [], notify }) {
-  const sorted = useMemo(() => [...interviewQuestions].sort((a, b) => Number(a.order || 999) - Number(b.order || 999)), [interviewQuestions]);
-  const [idx, setIdx] = useState(0);
-  const [listening, setListening] = useState(false);
-  const [spoken, setSpoken] = useState('');
-  const cur = sorted[idx] || null;
+  useEffect(() => {
+    const unsub = onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_settings', 'jft_config'), (snap) => {
+      if (snap.exists()) setJftPasswordInput(String(snap.data()?.password || ''));
+    });
+    return () => unsub();
+  }, []);
 
-  const startVoice = () => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return notify('ব্রাউজারে ভয়েস সাপোর্ট নেই।', 'error');
-    const rec = new SR();
-    rec.lang = 'ja-JP';
-    rec.onstart = () => setListening(true);
-    rec.onend = () => setListening(false);
-    rec.onresult = (e) => setSpoken(e.results?.[0]?.[0]?.transcript || '');
-    rec.start();
+  // এডমিন প্যানেলে সিলেক্ট করা বই অনুযায়ী JFT প্রশ্ন লোড করা
+  useEffect(() => {
+    if (tab !== 'jft_admin') return;
+    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions');
+    const q = query(colRef, where('book', '==', jftBook));
+    const unsub = onSnapshot(q, (snap) => {
+      setJftQuestions(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    });
+    return () => unsub();
+  }, [tab, jftBook]);
+
+  const handleSaveCardEdit = async () => {
+    if (!editingCard?.id) return;
+    try {
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_cards', editingCard.id), {
+        level: editingCard.level || 'starter',
+        lesson: Number(editingCard.lesson || 1),
+        type: editingCard.type || 'vocab',
+        japanese: editingCard.japanese || '',
+        reading: editingCard.reading || '',
+        kanji: editingCard.kanji || '',
+        bengali: editingCard.bengali || '',
+        exampleSentence: editingCard.exampleSentence || ''
+      });
+      setEditingCard(null);
+      notify('কার্ড আপডেট হয়েছে!');
+    } catch {
+      notify('কার্ড আপডেট ব্যর্থ হয়েছে!', 'error');
+    }
+  };
+
+  const handleSaveJftEdit = async () => {
+    if (!editingJft?.id) return;
+    try {
+      const opts = Array.isArray(editingJft.options)
+        ? editingJft.options.map((s) => String(s || '').trim()).filter(Boolean)
+        : String(editingJft.optionsText || '').split(',').map((s) => s.trim()).filter(Boolean);
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions', editingJft.id), {
+        book: editingJft.book || 'starter',
+        lesson: Number(editingJft.lesson || 1),
+        section: editingJft.section || 'reading',
+        question: editingJft.question || '',
+        options: opts.length ? opts : ['A', 'B', 'C'],
+        correctIndex: Math.max(0, Number(editingJft.correctIndex || 0)),
+        explanation: editingJft.explanation || ''
+      });
+      setEditingJft(null);
+      notify('JFT প্রশ্ন আপডেট হয়েছে!');
+    } catch {
+      notify('প্রশ্ন আপডেট ব্যর্থ হয়েছে!', 'error');
+    }
   };
 
   return (
@@ -1641,14 +1666,17 @@ function AdminPanel({ usersList, cards, conversations, jftQuestions, interviewQu
       {tab === 'cards' && (
         <div className="bg-white rounded-3xl p-5 border overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 border-b"><tr><th className="p-3">লেভেল/লেসন</th><th className="p-3">জাপানি</th><th className="p-3">বাংলা</th><th className="p-3 text-right">ডিলিট</th></tr></thead>
+            <thead className="bg-slate-50 border-b"><tr><th className="p-3">লেভেল/লেসন</th><th className="p-3">জাপানি</th><th className="p-3">বাংলা</th><th className="p-3 text-right">ইডিট / ডিলিট</th></tr></thead>
             <tbody className="divide-y">
-              {cards.slice(0, 50).map((c) => (
+              {cards.slice(0, 100).map((c) => (
                 <tr key={c.id}>
                   <td className="p-3">{c.level} • L{c.lesson}</td>
                   <td className="p-3 font-extrabold">{c.japanese}</td>
                   <td className="p-3">{c.bengali}</td>
-                  <td className="p-3 text-right"><button type="button" onClick={async () => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_cards', c.id)); notify('ডিলিট হয়েছে'); }} className="p-1.5 rounded-lg bg-rose-50 text-rose-600 cursor-pointer"><Trash2 className="w-3.5 h-3.5 inline" /></button></td>
+                  <td className="p-3 text-right space-x-1.5">
+                    <button type="button" onClick={() => setEditingCard({ ...c })} className="p-1.5 rounded-lg bg-blue-50 text-blue-600 cursor-pointer"><Pencil className="w-3.5 h-3.5 inline" /></button>
+                    <button type="button" onClick={async () => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_cards', c.id)); notify('ডিলিট হয়েছে'); }} className="p-1.5 rounded-lg bg-rose-50 text-rose-600 cursor-pointer"><Trash2 className="w-3.5 h-3.5 inline" /></button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -1722,41 +1750,30 @@ function AdminPanel({ usersList, cards, conversations, jftQuestions, interviewQu
             <textarea rows={4} value={jftBulkText} onChange={(e) => setJftBulkText(e.target.value)} placeholder="প্রশ্ন | অপ১, অপ২, অপ৩ | 1 | ব্যাখ্যা" className="w-full p-3 rounded-2xl border text-xs font-mono" />
             <button type="button" onClick={handleJftBulkImport} className="px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">JFT বাল্ক ইমপোর্ট</button>
           </div>
-        </div>
-      )}
 
-      {tab === 'interview_admin' && (
-        <form onSubmit={async (e) => {
-          e.preventDefault();
-          if (!viQuestion.trim()) return;
-          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_interview_questions'), {
-            order: interviewQuestions.length + 1, category: 'পরিচয়', question: viQuestion, bengali: viBengali, modelAnswer: viModelAnswer
-          });
-          setViQuestion(''); setViBengali(''); setViModelAnswer('');
-          notify('ভাইবা প্রশ্ন যোগ হয়েছে');
-        }} className="bg-white rounded-3xl p-6 border space-y-3">
-          <input value={viQuestion} onChange={(e) => setViQuestion(e.target.value)} placeholder="জাপানি প্রশ্ন" className="w-full px-3 py-2 rounded-xl border text-xs" />
-          <input value={viBengali} onChange={(e) => setViBengali(e.target.value)} placeholder="বাংলা অর্থ" className="w-full px-3 py-2 rounded-xl border text-xs" />
-          <input value={viModelAnswer} onChange={(e) => setViModelAnswer(e.target.value)} placeholder="আদর্শ উত্তর" className="w-full px-3 py-2 rounded-xl border text-xs" />
-          <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#0b1f3f] text-white text-xs font-extrabold cursor-pointer">যোগ করুন</button>
-        </form>
-      )}
-
-      {tab === 'users' && (
-        <div className="bg-white rounded-3xl p-5 border divide-y">
-          {usersList.map((u) => (
-            <div key={u.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div><strong>{u.name}</strong> ({u.email}) • {u.status}</div>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setSelectedStudent(u)} className="px-3 py-1.5 rounded-xl bg-slate-100 font-bold cursor-pointer flex items-center gap-1"><Eye className="w-3.5 h-3.5" /> বিস্তারিত</button>
-                <button type="button" onClick={async () => { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', u.id), { status: 'approved' }); notify('অনুমোদিত'); }} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">অনুমোদন</button>
-                <button type="button" onClick={async () => { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_users', u.id), { status: 'blocked' }); notify('ব্লক'); }} className="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold cursor-pointer">ব্লক</button>
-              </div>
+          <div className="bg-white rounded-3xl p-5 border space-y-3 overflow-x-auto">
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-sm">প্রশ্ন তালিকা ({jftBook} • {jftQuestions.length}টি)</h3>
             </div>
-          ))}
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-50 border-b"><tr><th className="p-3">অধ্যায়</th><th className="p-3">প্রশ্ন</th><th className="p-3">সেকশন</th><th className="p-3 text-right">ইডিট / ডিলিট</th></tr></thead>
+              <tbody className="divide-y">
+                {jftQuestions.slice(0, 100).map((q) => (
+                  <tr key={q.id}>
+                    <td className="p-3 font-bold">L{q.lesson || 1}</td>
+                    <td className="p-3 max-w-xs truncate font-semibold">{q.question}</td>
+                    <td className="p-3">{q.section}</td>
+                    <td className="p-3 text-right space-x-1.5">
+                      <button type="button" onClick={() => setEditingJft({ ...q, optionsText: (q.options || []).join(', ') })} className="p-1.5 rounded-lg bg-blue-50 text-blue-600 cursor-pointer"><Pencil className="w-3.5 h-3.5 inline" /></button>
+                      <button type="button" onClick={async () => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions', q.id)); notify('প্রশ্ন ডিলিট হয়েছে'); }} className="p-1.5 rounded-lg bg-rose-50 text-rose-600 cursor-pointer"><Trash2 className="w-3.5 h-3.5 inline" /></button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
-
       {selectedStudent && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-3">
@@ -1766,6 +1783,44 @@ function AdminPanel({ usersList, cards, conversations, jftQuestions, interviewQu
               <div>মোট চেষ্টা: <strong>{selectedStudent.totalAttempts || 0}</strong></div>
               <div>গড় স্কোর: <strong>{selectedStudent.avgScore || 0}%</strong></div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {editingCard && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-3">
+            <div className="flex justify-between items-center border-b pb-2"><h3 className="font-extrabold">কার্ড ইডিট করুন</h3><button type="button" onClick={() => setEditingCard(null)} className="cursor-pointer"><X className="w-5 h-5" /></button></div>
+            <div className="grid grid-cols-2 gap-2">
+              <select value={editingCard.level} onChange={(e) => setEditingCard({ ...editingCard, level: e.target.value })} className="px-3 py-2 rounded-xl border text-xs font-bold">{BOOK_PARTS.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+              <select value={editingCard.lesson} onChange={(e) => setEditingCard({ ...editingCard, lesson: Number(e.target.value) })} className="px-3 py-2 rounded-xl border text-xs font-bold">{LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}</select>
+            </div>
+            <input value={editingCard.japanese || ''} onChange={(e) => setEditingCard({ ...editingCard, japanese: e.target.value })} placeholder="জাপানি" className="w-full px-3 py-2 rounded-xl border text-xs" />
+            <input value={editingCard.reading || ''} onChange={(e) => setEditingCard({ ...editingCard, reading: e.target.value })} placeholder="রিডিং" className="w-full px-3 py-2 rounded-xl border text-xs" />
+            <input value={editingCard.kanji || ''} onChange={(e) => setEditingCard({ ...editingCard, kanji: e.target.value })} placeholder="কাঞ্জি" className="w-full px-3 py-2 rounded-xl border text-xs" />
+            <input value={editingCard.bengali || ''} onChange={(e) => setEditingCard({ ...editingCard, bengali: e.target.value })} placeholder="বাংলা অর্থ" className="w-full px-3 py-2 rounded-xl border text-xs" />
+            <input value={editingCard.exampleSentence || ''} onChange={(e) => setEditingCard({ ...editingCard, exampleSentence: e.target.value })} placeholder="উদাহরণ বাক্য" className="w-full px-3 py-2 rounded-xl border text-xs" />
+            <button type="button" onClick={handleSaveCardEdit} className="w-full py-2.5 rounded-xl bg-blue-600 text-white font-extrabold text-xs cursor-pointer">আপডেট সেভ করুন</button>
+          </div>
+        </div>
+      )}
+
+      {editingJft && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-3">
+            <div className="flex justify-between items-center border-b pb-2"><h3 className="font-extrabold">JFT প্রশ্ন ইডিট করুন</h3><button type="button" onClick={() => setEditingJft(null)} className="cursor-pointer"><X className="w-5 h-5" /></button></div>
+            <div className="grid grid-cols-2 gap-2">
+              <select value={editingJft.book} onChange={(e) => setEditingJft({ ...editingJft, book: e.target.value })} className="px-3 py-2 rounded-xl border text-xs font-bold">{BOOK_PARTS.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+              <select value={editingJft.lesson} onChange={(e) => setEditingJft({ ...editingJft, lesson: Number(e.target.value) })} className="px-3 py-2 rounded-xl border text-xs font-bold">{LESSONS.map((n) => <option key={n} value={n}>অধ্যায় {n}</option>)}</select>
+            </div>
+            <textarea rows={2} value={editingJft.question || ''} onChange={(e) => setEditingJft({ ...editingJft, question: e.target.value })} placeholder="প্রশ্ন" className="w-full px-3 py-2 rounded-xl border text-xs" />
+            <input value={editingJft.optionsText || ''} onChange={(e) => setEditingJft({ ...editingJft, optionsText: e.target.value })} placeholder="অপশনগুলো কমা দিয়ে লিখুন (অপ১, অপ২, অপ৩)" className="w-full px-3 py-2 rounded-xl border text-xs" />
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <span>সঠিক অপশন ইনডেক্স (0=১ম, 1=২য়, 2=৩য়):</span>
+              <input type="number" min={0} max={3} value={editingJft.correctIndex ?? 0} onChange={(e) => setEditingJft({ ...editingJft, correctIndex: Number(e.target.value) })} className="w-16 px-2 py-1 rounded-lg border" />
+            </div>
+            <input value={editingJft.explanation || ''} onChange={(e) => setEditingJft({ ...editingJft, explanation: e.target.value })} placeholder="ব্যাখ্যা" className="w-full px-3 py-2 rounded-xl border text-xs" />
+            <button type="button" onClick={handleSaveJftEdit} className="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs cursor-pointer">আপডেট সেভ করুন</button>
           </div>
         </div>
       )}
