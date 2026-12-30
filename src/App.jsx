@@ -1437,7 +1437,7 @@ function JftMockTestView({ user, updateUserDoc, notify }) {
                   <img src={q.imageUrl} alt="Chart" className="max-h-72 rounded-2xl border mx-auto object-contain" />
                 )}
                 <div className="text-base sm:text-lg font-extrabold text-slate-900">{q.question}</div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="flex flex-col gap-2.5">
                   {opts.map((opt, optIdx) => {
                     const isPicked = picked === optIdx;
                     const isRight = optIdx === correctIdx;
@@ -1454,7 +1454,7 @@ function JftMockTestView({ user, updateUserDoc, notify }) {
                         type="button"
                         disabled={submitted}
                         onClick={() => setAnswers((prev) => ({ ...prev, [qKey]: optIdx }))}
-                        className={`p-3.5 rounded-2xl border-2 text-left text-sm font-bold cursor-pointer ${cls}`}
+                        className={`w-full p-3.5 rounded-2xl border-2 text-left text-sm font-bold cursor-pointer ${cls}`}
                       >
                         {optIdx + 1}. {opt}
                       </button>
