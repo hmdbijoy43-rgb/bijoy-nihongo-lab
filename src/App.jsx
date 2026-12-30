@@ -161,8 +161,9 @@ const speakTTS = (text, rate = 1.0) => {
 
 const playAudio = (text, audioUrl = '', rate = 1.0) => {
   try {
-    if (audioUrl && audioUrl.trim().startsWith('http')) {
-      const audio = new Audio(audioUrl);
+    const url = String(audioUrl || '').trim();
+    if (url && (url.startsWith('http') || url.startsWith('/'))) {
+      const audio = new Audio(url);
       audio.playbackRate = rate;
       audio.play().catch(() => speakTTS(text, rate));
       return;
@@ -1208,7 +1209,7 @@ function JftMockTestView({ user, updateUserDoc, notify }) {
 
   const chaptersKey = useMemo(() => [...selectedChapters].sort((a, b) => a - b).join(','), [selectedChapters]);
 
-  // শুধু সিলেক্ট করা বইয়ের প্রশ্ন Firestore থেকে লোড করা (সুপার ফাস্ট)
+  // শুধু সিলেক্ট করা বইয়ের প্রশ্ন Firestore থেকে লোড করা (সুপার ফাস্ট)
   useEffect(() => {
     setQuestionsLoading(true);
     const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions');
@@ -1612,7 +1613,7 @@ function KanaQuizView() {
 }
 
 // ==========================================
-// ADMIN PANEL (WITH FULL CARD & JFT EDIT)
+// ADMIN PANEL (WITH FULL FILTERS, CHART PARSING & EDIT)
 // ==========================================
 function AdminPanel({ usersList, cards, conversations, interviewQuestions, notify }) {
   const [tab, setTab] = useState('cards');
@@ -1630,9 +1631,21 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
   const [jftBulkText, setJftBulkText] = useState('');
   const [jftChartImages, setJftChartImages] = useState([]);
   const [jftChartQuestion, setJftChartQuestion] = useState('');
+  const [jftChartOptions, setJftChartOptions] = useState('');
+  const [jftChartCorrect, setJftChartCorrect] = useState(1);
+  const [jftChartExp, setJftChartExp] = useState('');
   const [jftAudioUrl, setJftAudioUrl] = useState('');
   const [jftPasswordInput, setJftPasswordInput] = useState('');
   const [jftQuestions, setJftQuestions] = useState([]);
+
+  // ফিল্টার স্টেটস
+  const [cardFilterLevel, setCardFilterLevel] = useState('all');
+  const [cardFilterLesson, setCardFilterLesson] = useState('all');
+  const [cardSearch, setCardSearch] = useState('');
+  const [jftListLesson, setJftListLesson] = useState('all');
+  const [jftListSection, setJftListSection] = useState('all');
+  const [jftSearch, setJftSearch] = useState('');
+
   const [viQuestion, setViQuestion] = useState('');
   const [viBengali, setViBengali] = useState('');
   const [viModelAnswer, setViModelAnswer] = useState('');
@@ -1657,6 +1670,70 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
     });
     return () => unsub();
   }, [tab, jftBook]);
+
+  const filteredAdminCards = useMemo(() => {
+    const q = cardSearch.trim().toLowerCase();
+    return cards.filter((c) => {
+      const lvlOk = cardFilterLevel === 'all' || (c.level || 'starter') === cardFilterLevel;
+      const lsnOk = cardFilterLesson === 'all' || Number(c.lesson || 1) === Number(cardFilterLesson);
+      const qOk = !q || `${c.japanese || ''} ${c.bengali || ''} ${c.kanji || ''}`.toLowerCase().includes(q);
+      return lvlOk && lsnOk && qOk;
+    });
+  }, [cards, cardFilterLevel, cardFilterLesson, cardSearch]);
+
+  const filteredAdminJft = useMemo(() => {
+    const q = jftSearch.trim().toLowerCase();
+    return jftQuestions.filter((item) => {
+      const lsnOk = jftListLesson === 'all' || Number(item.lesson || 1) === Number(jftListLesson);
+      const secOk = jftListSection === 'all' || (item.section || 'vocab_script') === jftListSection;
+      const qOk = !q || `${item.question || ''} ${(item.options || []).join(' ')} ${item.explanation || ''}`.toLowerCase().includes(q);
+      return lsnOk && secOk && qOk;
+    });
+  }, [jftQuestions, jftListLesson, jftListSection, jftSearch]);
+
+  // ছবিসহ JFT প্রশ্ন যোগ করা (এক লাইনে '|' দিলে স্বয়ংক্রিয়ভাবে ভেঙে নেয়)
+  const handleAddChartJft = async () => {
+    if (!jftChartImages.length) return notify('কমপক্ষে ১টি ছবি সিলেক্ট করুন।', 'error');
+    const raw = jftChartQuestion.trim();
+    let qText = raw || 'ছবি দেখে সঠিক উত্তর দিন।';
+    let opts = jftChartOptions.split(',').map((s) => s.trim()).filter(Boolean);
+    let correctIdx = Math.max(0, (Number(jftChartCorrect) || 1) - 1);
+    let exp = jftChartExp.trim();
+
+    if (raw.includes('|')) {
+      const parts = raw.split('|').map((s) => s.trim());
+      qText = parts[0] || qText;
+      if (parts[1]) {
+        const parsedOpts = parts[1].split(',').map((s) => s.trim()).filter(Boolean);
+        if (parsedOpts.length) opts = parsedOpts;
+      }
+      if (parts[2] && !Number.isNaN(Number(parts[2]))) {
+        correctIdx = Math.max(0, Number(parts[2]) - 1);
+      }
+      if (parts[3]) exp = parts[3];
+    }
+
+    if (!opts.length) opts = ['অপশন ১', 'অপশন ২', 'অপশন ৩'];
+
+    for (const img of jftChartImages) {
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), {
+        book: jftBook,
+        lesson: Number(jftLesson),
+        section: jftSection,
+        question: qText,
+        options: opts,
+        correctIndex: correctIdx,
+        explanation: exp,
+        imageUrl: img
+      });
+    }
+    setJftChartImages([]);
+    setJftChartQuestion('');
+    setJftChartOptions('');
+    setJftChartCorrect(1);
+    setJftChartExp('');
+    notify('ছবিসহ JFT প্রশ্ন ও অপশন সফলভাবে যোগ হয়েছে!');
+  };
 
   const handleVocabBulkImport = async () => {
     const lines = bulkText.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -1765,11 +1842,23 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
       </div>
 
       {tab === 'cards' && (
-        <div className="bg-white rounded-3xl p-5 border overflow-x-auto">
+        <div className="bg-white rounded-3xl p-5 border space-y-3 overflow-x-auto">
+          <div className="flex flex-wrap gap-2 items-center">
+            <select value={cardFilterLevel} onChange={(e) => setCardFilterLevel(e.target.value)} className="px-3 py-2 rounded-xl border text-xs font-bold bg-white">
+              <option value="all">সব বই</option>
+              {BOOK_PARTS.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+            <select value={cardFilterLesson} onChange={(e) => setCardFilterLesson(e.target.value)} className="px-3 py-2 rounded-xl border text-xs font-bold bg-white">
+              <option value="all">সব লেসন</option>
+              {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
+            </select>
+            <input value={cardSearch} onChange={(e) => setCardSearch(e.target.value)} placeholder="কার্ড খুঁজুন..." className="px-3 py-2 rounded-xl border text-xs flex-1 min-w-[160px]" />
+            <span className="text-xs font-bold text-slate-500">মোট: {filteredAdminCards.length}টি</span>
+          </div>
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 border-b"><tr><th className="p-3">লেভেল/লেসন</th><th className="p-3">জাপানি</th><th className="p-3">বাংলা</th><th className="p-3 text-right">ইডিট / ডিলিট</th></tr></thead>
             <tbody className="divide-y">
-              {cards.slice(0, 100).map((c) => (
+              {filteredAdminCards.slice(0, 100).map((c) => (
                 <tr key={c.id}>
                   <td className="p-3">{c.level} • L{c.lesson}</td>
                   <td className="p-3 font-extrabold">{c.japanese}</td>
@@ -1834,17 +1923,36 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
                 setJftChartImages((prev) => [...prev, ...compressed]);
               }} />
             </label>
-            <input value={jftChartQuestion} onChange={(e) => setJftChartQuestion(e.target.value)} placeholder="প্রশ্ন" className="w-full px-3 py-2 rounded-xl border text-xs" />
-            <button type="button" onClick={async () => {
-              for (const img of jftChartImages) {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), {
-                  book: jftBook, lesson: Number(jftLesson), section: jftSection, question: jftChartQuestion || 'ছবি দেখে উত্তর দিন।', options: ['অপশন ১', 'অপশন ২', 'অপশন ৩'], correctIndex: 0, imageUrl: img
-                });
-              }
-              setJftChartImages([]);
-              setJftChartQuestion('');
-              notify('ছবির JFT প্রশ্ন যোগ হয়েছে');
-            }} className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">যোগ করুন</button>
+            <input
+              value={jftChartQuestion}
+              onChange={(e) => setJftChartQuestion(e.target.value)}
+              placeholder="প্রশ্ন লিখুন অথবা এক লাইনে দিন: প্রশ্ন | অপ১, অপ২, অপ৩ | 2 | ব্যাখ্যা"
+              className="w-full px-3 py-2 rounded-xl border text-xs"
+            />
+            <div className="grid sm:grid-cols-3 gap-2">
+              <input
+                value={jftChartOptions}
+                onChange={(e) => setJftChartOptions(e.target.value)}
+                placeholder="অপশনগুলো কমা দিয়ে (অপ১, অপ২, অপ৩)"
+                className="sm:col-span-2 px-3 py-2 rounded-xl border text-xs"
+              />
+              <select
+                value={jftChartCorrect}
+                onChange={(e) => setJftChartCorrect(Number(e.target.value))}
+                className="px-3 py-2 rounded-xl border text-xs font-bold bg-white"
+              >
+                <option value={1}>সঠিক উত্তর: ১ম অপশন</option>
+                <option value={2}>সঠিক উত্তর: ২য় অপশন</option>
+                <option value={3}>সঠিক উত্তর: ৩য় অপশন</option>
+              </select>
+            </div>
+            <input
+              value={jftChartExp}
+              onChange={(e) => setJftChartExp(e.target.value)}
+              placeholder="ব্যাখ্যা (ঐচ্ছিক)"
+              className="w-full px-3 py-2 rounded-xl border text-xs"
+            />
+            <button type="button" onClick={handleAddChartJft} className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">যোগ করুন</button>
           </div>
 
           <div className="bg-white rounded-3xl p-6 border space-y-3">
@@ -1852,19 +1960,37 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
             <input
               value={jftAudioUrl}
               onChange={(e) => setJftAudioUrl(e.target.value)}
-              placeholder="অডিও লিংক (MP3 / Google Drive লিংক — লিসেনিং হলে এখানে দিন)"
+              placeholder="অডিও লিংক (/audio/GWS_X_L03_1.mp3 অথবা MP3 / Google Drive লিংক — লিসেনিং হলে এখানে দিন)"
               className="w-full px-3 py-2 rounded-xl border text-xs"
             />
-            <textarea rows={4} value={jftBulkText} onChange={(e) => setJftBulkText(e.target.value)} placeholder="প্রশ্ন | অপ১, অপ২, অপ৩ | 1 | ব্যাখ্যা | অডিও_লিংক(ঐচ্ছিক)" className="w-full p-3 rounded-2xl border text-xs font-mono" />
+            <textarea
+              rows={4}
+              value={jftBulkText}
+              onChange={(e) => setJftBulkText(e.target.value)}
+              placeholder="প্রশ্ন | অপ১, অপ২, অপ৩ | 1 | ব্যাখ্যা | অডিও_লিংক(ঐচ্ছিক)"
+              className="w-full p-3 rounded-2xl border text-xs font-mono"
+            />
             <button type="button" onClick={handleJftBulkImport} className="px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">JFT বাল্ক ইমপোর্ট</button>
           </div>
 
           <div className="bg-white rounded-3xl p-5 border space-y-3 overflow-x-auto">
-            <h3 className="font-extrabold text-sm">প্রশ্ন তালিকা ({jftBook} • {jftQuestions.length}টি)</h3>
+            <div className="flex flex-wrap gap-2 items-center justify-between">
+              <h3 className="font-extrabold text-sm">প্রশ্ন তালিকা ({jftBook} • {filteredAdminJft.length}টি)</h3>
+              <div className="flex flex-wrap gap-2">
+                <select value={jftListLesson} onChange={(e) => setJftListLesson(e.target.value)} className="px-3 py-1.5 rounded-xl border text-xs font-bold bg-white">
+                  <option value="all">সব অধ্যায়</option>
+                  {LESSONS.map((n) => <option key={n} value={n}>অধ্যায় {n}</option>)}
+                </select>
+                <select value={jftListSection} onChange={(e) => setJftListSection(e.target.value)} className="px-3 py-1.5 rounded-xl border text-xs font-bold bg-white">
+                  {JFT_SECTIONS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                </select>
+                <input value={jftSearch} onChange={(e) => setJftSearch(e.target.value)} placeholder="প্রশ্ন খুঁজুন..." className="px-3 py-1.5 rounded-xl border text-xs min-w-[150px]" />
+              </div>
+            </div>
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-50 border-b"><tr><th className="p-3">অধ্যায়</th><th className="p-3">প্রশ্ন</th><th className="p-3">সেকশন</th><th className="p-3 text-right">ইডিট / ডিলিট</th></tr></thead>
               <tbody className="divide-y">
-                {jftQuestions.slice(0, 100).map((q) => (
+                {filteredAdminJft.slice(0, 100).map((q) => (
                   <tr key={q.id}>
                     <td className="p-3 font-bold">L{q.lesson || 1}</td>
                     <td className="p-3 max-w-xs truncate font-semibold">{q.question}</td>
@@ -1980,13 +2106,13 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
               />
             </label>
             <textarea rows={2} value={editingJft.question || ''} onChange={(e) => setEditingJft({ ...editingJft, question: e.target.value })} placeholder="প্রশ্ন" className="w-full px-3 py-2 rounded-xl border text-xs" />
-            <input value={editingJft.optionsText || ''} onChange={(e) => setEditingJft({ ...editingJft, optionsText: e.target.value })} placeholder="অপশনগুলো কমা দিয়ে লিখুন (অপ১, অপ২, অপ৩)" className="w-full px-3 py-2 rounded-xl border text-xs" />
+            <input value={editingJft.optionsText || ''} onChange={(e) => setEditingJft({ ...editingJft, optionsText: e.target.value })} placeholder="অপশনগুলো কমা দিয়ে লিখুন (অপ১, অপ২, অপ৩)" className="w-full px-3 py-2 rounded-xl border text-xs" />
             <div className="flex items-center gap-2 text-xs font-bold">
-              <span>সঠিক অপশন ইনডেক্স (0=১ম, 1=২য়, 2=৩য়):</span>
+              <span>সঠিক অপশন ইনডেক্স (0=১ম, 1=২য়, 2=৩য়):</span>
               <input type="number" min={0} max={3} value={editingJft.correctIndex ?? 0} onChange={(e) => setEditingJft({ ...editingJft, correctIndex: Number(e.target.value) })} className="w-16 px-2 py-1 rounded-lg border" />
             </div>
             <input value={editingJft.explanation || ''} onChange={(e) => setEditingJft({ ...editingJft, explanation: e.target.value })} placeholder="ব্যাখ্যা" className="w-full px-3 py-2 rounded-xl border text-xs" />
-            <input value={editingJft.audioUrl || ''} onChange={(e) => setEditingJft({ ...editingJft, audioUrl: e.target.value })} placeholder="অডিও লিংক (URL — লিসেনিং প্রশ্নের জন্য)" className="w-full px-3 py-2 rounded-xl border text-xs" />
+            <input value={editingJft.audioUrl || ''} onChange={(e) => setEditingJft({ ...editingJft, audioUrl: e.target.value })} placeholder="অডিও লিংক (/audio/GWS_X_L03_1.mp3 অথবা URL)" className="w-full px-3 py-2 rounded-xl border text-xs" />
             <button type="button" onClick={handleSaveJftEdit} className="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs cursor-pointer">আপডেট সেভ করুন</button>
           </div>
         </div>
