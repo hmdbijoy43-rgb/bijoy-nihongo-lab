@@ -1692,6 +1692,12 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
   const [jftPasswordInput, setJftPasswordInput] = useState('');
   const [jftQuestions, setJftQuestions] = useState([]);
 
+  // ৩টি বইয়ে একসাথে ইমেজ মক টেস্ট আপলোড স্টেট
+  const [threeBookLesson, setThreeBookLesson] = useState(1);
+  const [threeBookImages, setThreeBookImages] = useState({ starter: [], elem1: [], elem2: [] });
+  const [threeBookText, setThreeBookText] = useState({ starter: '', elem1: '', elem2: '' });
+  const [irodoriImageList, setIrodoriImageList] = useState([]);
+
   const [cardFilterLevel, setCardFilterLevel] = useState('all');
   const [cardFilterLesson, setCardFilterLesson] = useState('all');
   const [cardSearch, setCardSearch] = useState('');
@@ -1723,6 +1729,15 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
     });
     return () => unsub();
   }, [tab, jftBook]);
+
+  useEffect(() => {
+    if (tab !== 'irodori_3books') return;
+    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_irodori_image_tests');
+    const unsub = onSnapshot(colRef, (snap) => {
+      setIrodoriImageList(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    });
+    return () => unsub();
+  }, [tab]);
 
   const filteredAdminCards = useMemo(() => {
     const q = cardSearch.trim().toLowerCase();
@@ -1797,6 +1812,57 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
     setJftChartCorrect(1);
     setJftChartExp('');
     notify(`${jftChartImages.length}টি ছবিসহ প্রশ্ন আলাদাভাবে যোগ হয়েছে!`);
+  };
+
+  // ৩টি বইয়ে একসাথে ইমেজ মক টেস্ট আপলোড
+  const handleUploadThreeBooks = async () => {
+    let totalSaved = 0;
+    for (const book of THREE_BOOKS) {
+      const imgs = threeBookImages[book.id] || [];
+      if (!imgs.length) continue;
+      const lines = (threeBookText[book.id] || '')
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      for (let i = 0; i < imgs.length; i++) {
+        const rawLine = lines[i] || lines[0] || '';
+        let qText = rawLine || `${book.name} — ছবি দেখে সঠিক উত্তর দিন।`;
+        let opts = ['অপশন ১', 'অপশন ২', 'অপশন ৩'];
+        let correctIdx = 0;
+        let exp = '';
+
+        if (rawLine.includes('|')) {
+          const parts = rawLine.split('|').map((s) => s.trim());
+          qText = parts[0] || qText;
+          if (parts[1]) {
+            const parsedOpts = parts[1].split(',').map((s) => s.trim()).filter(Boolean);
+            if (parsedOpts.length) opts = parsedOpts;
+          }
+          if (parts[2] && !Number.isNaN(Number(parts[2]))) {
+            correctIdx = Math.max(0, Number(parts[2]) - 1);
+          }
+          if (parts[3]) exp = parts[3];
+        }
+
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_irodori_image_tests'), {
+          book: book.id,
+          lesson: Number(threeBookLesson),
+          question: qText,
+          options: opts,
+          correctIndex: correctIdx,
+          explanation: exp,
+          imageUrl: imgs[i],
+          createdAt: new Date().toISOString()
+        });
+        totalSaved++;
+      }
+    }
+
+    if (!totalSaved) return notify('কমপক্ষে ১টি বইয়ের ছবি সিলেক্ট করুন।', 'error');
+    setThreeBookImages({ starter: [], elem1: [], elem2: [] });
+    setThreeBookText({ starter: '', elem1: '', elem2: '' });
+    notify(`৩টি বইয়ে মোট ${totalSaved}টি ইমেজ প্রশ্ন আপলোড হয়েছে!`);
   };
 
   const handleVocabBulkImport = async () => {
@@ -1898,12 +1964,102 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
           ['vocab_bulk', 'ভোকাবুলারি বাল্ক'],
           ['conv_bulk', `কনভারসেশন বাল্ক (${conversations.length})`],
           ['jft_admin', `JFT- বাল্ক ও লক (${jftQuestions.length})`],
+          ['irodori_3books', `ইরোদরি ৩ বই আপলোড (${irodoriImageList.length})`],
           ['interview_admin', `ভাইবা (${interviewQuestions.length})`],
           ['users', `শিক্ষার্থী (${usersList.length})`]
         ].map(([id, label]) => (
           <button key={id} type="button" onClick={() => setTab(id)} className={`px-4 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer ${tab === id ? 'bg-blue-600 text-white' : 'bg-white border'}`}>{label}</button>
         ))}
       </div>
+
+      {tab === 'irodori_3books' && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-3xl p-6 border space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-extrabold text-base text-slate-900">৩টি বইয়ে একসাথে ইমেজ মক টেস্ট আপলোড</h3>
+                <p className="text-xs text-slate-500">Starter (A1), Elementary 1 (A2 পার্ট ১) ও Elementary 2 (A2) — একসাথে ছবি ও লাইনভিত্তিক প্রশ্ন দিন</p>
+              </div>
+              <select value={threeBookLesson} onChange={(e) => setThreeBookLesson(Number(e.target.value))} className="px-3.5 py-2 rounded-xl border text-xs font-bold bg-white">
+                {LESSONS.map((n) => <option key={n} value={n}>অধ্যায় {n}</option>)}
+              </select>
+            </div>
+
+            <div className="grid lg:grid-cols-3 gap-4">
+              {THREE_BOOKS.map((book) => {
+                const imgs = threeBookImages[book.id] || [];
+                return (
+                  <div key={book.id} className="rounded-2xl border p-4 bg-slate-50/60 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-extrabold text-xs text-slate-900">{book.name}</span>
+                      <span className="text-[11px] font-bold text-indigo-700">{imgs.length} ছবি</span>
+                    </div>
+                    <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold cursor-pointer border border-indigo-200">
+                      <Upload className="w-3.5 h-3.5" /> ছবি সিলেক্ট করুন
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={async (e) => {
+                          const files = Array.from(e.target.files || []);
+                          const compressed = await Promise.all(files.map((f) => compressImageFile(f, 820, 0.7)));
+                          setThreeBookImages((prev) => ({ ...prev, [book.id]: [...(prev[book.id] || []), ...compressed] }));
+                        }}
+                      />
+                    </label>
+                    {imgs.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {imgs.map((img, i) => (
+                          <div key={i} className="relative w-14 h-14 rounded-lg border overflow-hidden bg-white">
+                            <img src={img} alt="preview" className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => setThreeBookImages((prev) => ({ ...prev, [book.id]: prev[book.id].filter((_, idx) => idx !== i) }))}
+                              className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <textarea
+                      rows={4}
+                      value={threeBookText[book.id] || ''}
+                      onChange={(e) => setThreeBookText((prev) => ({ ...prev, [book.id]: e.target.value }))}
+                      placeholder="লাইন ১ = ছবি ১: প্রশ্ন | অপ১, অপ২, অপ৩ | 1 | ব্যাখ্যা"
+                      className="w-full px-3 py-2 rounded-xl border text-xs font-mono bg-white"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            <button type="button" onClick={handleUploadThreeBooks} className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer">
+              ৩টি বইয়ে একসাথে আপলোড করুন
+            </button>
+          </div>
+
+          <div className="bg-white rounded-3xl p-5 border space-y-3 overflow-x-auto">
+            <h3 className="font-extrabold text-sm">আপলোডকৃত ইরোদরি ইমেজ প্রশ্ন ({irodoriImageList.length}টি)</h3>
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-50 border-b"><tr><th className="p-3">বই / অধ্যায়</th><th className="p-3">প্রশ্ন</th><th className="p-3 text-right">ডিলিট</th></tr></thead>
+              <tbody className="divide-y">
+                {irodoriImageList.slice(0, 100).map((it) => (
+                  <tr key={it.id}>
+                    <td className="p-3 font-bold">{it.book} • L{it.lesson || 1}</td>
+                    <td className="p-3 max-w-xs truncate">{it.question}</td>
+                    <td className="p-3 text-right">
+                      <button type="button" onClick={async () => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bnl_irodori_image_tests', it.id)); notify('ডিলিট হয়েছে'); }} className="p-1.5 rounded-lg bg-rose-50 text-rose-600 cursor-pointer"><Trash2 className="w-3.5 h-3.5 inline" /></button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {tab === 'cards' && (
         <div className="bg-white rounded-3xl p-5 border space-y-3 overflow-x-auto">
