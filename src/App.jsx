@@ -1737,90 +1737,83 @@ function KanaQuizView() {
 // ==========================================
 // FURIGANA HELPER & IRODORI IMAGE MOCK TEST
 // ==========================================
-const KANJI_READING_MAP = {
-  '住んでいます': 'すんでいます',
-  '住む': 'すむ',
-  '北町': 'きたまち',
-  '長浜': 'ながはま',
-  '新町': 'しんまち',
-  '新しい': 'あたらしい',
-  '古い': 'ふるい',
-  '広い': 'ひろい',
-  '狭い': 'せまい',
-  '大きい': 'おおきい',
-  '小さい': 'ちいさい',
-  '高い': 'たかい',
-  '安い': 'やすい',
-  '良い': 'いい',
-  '悪い': 'わるい',
-  '忙しい': 'いそがしい',
-  '楽しい': 'たのしい',
-  '難しい': 'むずかしい',
-  '易しい': 'やさしい',
-  '学校': 'がっこう',
-  '玄関': 'げんかん',
-  '食堂': 'しょくどう',
-  '台所': 'だいどころ',
-  '部屋': 'へや',
-  '階段': 'かいだん',
-  '廊下': 'ろうか',
-  '寝室': 'しんしつ',
-  '風呂場': 'ふろば',
-  '日本': 'にほん',
-  '先生': 'せんせい',
-  '学生': 'がくせい',
-  '会社': 'かいしゃ',
-  '銀行': 'ぎんこう',
-  '病院': 'びょういん',
-  '駅': 'えき',
-  '電車': 'でんしゃ',
-  '名前': 'なまえ',
-  '国': 'くに',
-  '語': 'ご',
-  '時間': 'じかん',
-  '今日': 'きょう',
-  '明日': 'あした',
-  '昨日': 'きのう',
-  '水': 'みず',
-  '火': 'ひ',
-  '木': 'き',
-  '金': 'かね',
-  '土': 'つち',
-  '山': 'やま',
-  '川': 'かわ',
-  '人': 'ひと',
-  '男': 'おとこ',
-  '女': 'おんな',
-  '子': 'こ',
-  '本': 'ほん',
-  '食べ物': 'たべもの',
-  '飲み物': 'のみもの',
-  '店': 'みせ',
-  '教える': 'おしえる',
-  '行く': 'いく',
-  '来る': 'くる',
-  '帰る': 'かえる',
-  '食べる': 'たべる',
-  '飲む': 'のむ',
-  '見る': 'みる',
-  '聞く': 'きく',
-  '話す': 'はなす',
-  '読む': 'よむ',
-  '書く': 'かく',
-  '町': 'まち',
-  '北': 'きた',
-  '南': 'みなみ',
-  '東': 'ひがし',
-  '西': 'にし',
-  '新': 'しん',
-  '古': 'ふる',
-  '広': 'ひろ',
-  '住': 'す'
-};
+// Helper: normalize hiragana/katakana for slash-pair matching
+const SLASH_PAIR_RE = /([^\s/／]+)\s*[/／]\s*([\u3040-\u309f\u30a0-\u30ffー]+)/g;
 
-const KANJI_KEYS_SORTED = Object.keys(KANJI_READING_MAP).sort((a, b) => b.length - a.length);
+function splitSlashFurigana(text) {
+  const raw = String(text || '');
+  if (!/[/／]/.test(raw) || !/[\u4e00-\u9faf]/.test(raw)) return null;
+  const match = raw.match(/^(.*?)([^\s/／]+)\s*[/／]\s*([\u3040-\u309f\u30a0-\u30ffー]+)(.*)$/);
+  if (!match) return null;
+  const [, prefix, kanjiPart, kanaPart, suffix] = match;
+  if (!/[\u4e00-\u9faf]/.test(kanjiPart)) return null;
+  return { prefix, kanjiPart, kanaPart, suffix };
+}
 
 function renderFuriganaText(text, enabled = true) {
+  const raw = String(text || '');
+  if (!raw) return raw;
+
+  // 1) Explicit {漢字|かな} markup (always supported, stripped when OFF)
+  if (raw.includes('{') && raw.includes('|')) {
+    const parts = raw.split(/(\{[^}]+\})/g);
+    return parts.map((part, idx) => {
+      const m = part.match(/^\{([^|]+)\|([^}]+)\}$/);
+      if (!m) return <React.Fragment key={idx}>{enabled ? part : m ? m[1] : part}</React.Fragment>;
+      const [, base, reading] = m;
+      if (!enabled) return <React.Fragment key={idx}>{base}</React.Fragment>;
+      return (
+        <ruby key={idx} className="mx-0.5">
+          {base}
+          <rt className="text-[10px] text-blue-700 font-bold">{reading}</rt>
+        </ruby>
+      );
+    });
+  }
+
+  if (!enabled) return raw;
+
+  // 2) Slash-pair format uploaded in Mock Test: "北町/きたまち" or "学校/がっこう"
+  // Show furigana above the kanji and hide the duplicate "/kana" suffix when ON
+  if (/[/／]/.test(raw) && /[\u4e00-\u9faf]/.test(raw)) {
+    const tokens = raw.split(/(\s+)/);
+    let hasSlashPair = false;
+    const mapped = tokens.map((tok, idx) => {
+      const m = tok.match(/^([^\s/／]+)\s*[/／]\s*([\u3040-\u309f\u30a0-\u30ffー]+)$/);
+      if (m && /[\u4e00-\u9faf]/.test(m[1])) {
+        hasSlashPair = true;
+        const [, kanjiPart, kanaPart] = m;
+        return (
+          <ruby key={idx} className="mx-0.5">
+            {kanjiPart}
+            <rt className="text-[10px] text-blue-700 font-bold">{kanaPart}</rt>
+          </ruby>
+        );
+      }
+      return <React.Fragment key={idx}>{tok}</React.Fragment>;
+    });
+    if (hasSlashPair) return mapped;
+  }
+
+  // 3) Parenthesis reading format like "好き(すき)" or "住む(すむ)"
+  if (/[\u4e00-\u9faf]/.test(raw) && /[（(][\u3040-\u309f\u30a0-\u30ffー]+[）)]/.test(raw)) {
+    const parts = raw.split(/([\u4e00-\u9faf]+[（(][\u3040-\u9faf\u30a0-\u30ffー]+[）)])/g);
+    return parts.map((part, idx) => {
+      const m = part.match(/^([\u4e00-\u9faf]+)[（(]([\u3040-\u9faf\u30a0-\u30ffー]+)[）)]$/);
+      if (!m) return <React.Fragment key={idx}>{part}</React.Fragment>;
+      return (
+        <ruby key={idx} className="mx-0.5">
+          {m[1]}
+          <rt className="text-[10px] text-blue-700 font-bold">{m[2]}</rt>
+        </ruby>
+      );
+    });
+  }
+
+  return raw;
+}
+
+
   const raw = String(text || '');
   if (!enabled) {
     return raw.replace(/\{([^|]+)\|([^}]+)\}/g, '$1');
