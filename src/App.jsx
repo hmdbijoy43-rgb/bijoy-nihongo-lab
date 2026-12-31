@@ -748,6 +748,10 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
       const weakList = source.filter((c) => weakIds.has(c.id));
       return weakList.length ? weakList : source.slice(0, 10);
     }
+    if (cardType === 'all_kanji') {
+      const allKanji = source.filter((c) => (c.type || 'vocab') === 'kanji');
+      return allKanji.length ? allKanji : source;
+    }
     const exact = source.filter(
       (c) => (c.level || 'starter') === level && Number(c.lesson || 1) === Number(lesson) && (c.type || 'vocab') === cardType
     );
@@ -802,6 +806,7 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setCardType('vocab')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${cardType === 'vocab' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>ভোকাবুলারি</button>
           <button type="button" onClick={() => setCardType('kanji')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${cardType === 'kanji' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>কাঞ্জি</button>
+          <button type="button" onClick={() => setCardType('all_kanji')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${cardType === 'all_kanji' ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-700'}`}>ইরোদরি অল কাঞ্জি</button>
           <button type="button" onClick={() => setCardType('weak')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${cardType === 'weak' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700'}`}>পারিনি ({weakIds.size})</button>
         </div>
       </div>
@@ -1068,24 +1073,32 @@ function ConversationView({ conversations, user, updateUserDoc, notify }) {
 function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserDoc, notify }) {
   const [mode, setMode] = useState('ja2bn');
   const [cardType, setCardType] = useState('vocab');
+  const [revisionOnly, setRevisionOnly] = useState(false);
   const [qIdx, setQIdx] = useState(0);
   const [selected, setSelected] = useState(null);
   const [score, setScore] = useState(0);
 
+  const wrongIds = useMemo(() => new Set(user?.wrongCardIds || []), [user?.wrongCardIds]);
+
   const pool = useMemo(() => {
     const source = cards.length ? cards : FALLBACK_CARDS;
+    if (revisionOnly) {
+      const wrongCards = source.filter((c) => wrongIds.has(c.id));
+      return wrongCards.length ? wrongCards : [];
+    }
     const matched = source.filter((c) => (c.level || 'starter') === level && Number(c.lesson) === Number(lesson) && (c.type || 'vocab') === cardType);
     return matched.length >= 4 ? matched : source;
-  }, [cards, level, lesson, cardType]);
+  }, [cards, level, lesson, cardType, revisionOnly, wrongIds]);
 
   const questions = useMemo(() => shuffleArray(pool).slice(0, Math.min(25, pool.length)), [pool]);
   const cur = questions[qIdx] || questions[0];
 
   const options = useMemo(() => {
     if (!cur) return [];
-    const distractors = shuffleArray(pool.filter((x) => x.id !== cur.id)).slice(0, 3);
+    const optSource = cards.length ? cards : FALLBACK_CARDS;
+    const distractors = shuffleArray(optSource.filter((x) => x.id !== cur.id)).slice(0, 3);
     return shuffleArray([cur, ...distractors]);
-  }, [cur, pool]);
+  }, [cur, cards]);
 
   const handlePick = async (opt) => {
     if (selected) return;
@@ -1093,38 +1106,58 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
     const ok = opt.id === cur.id;
     const nextScore = ok ? score + 1 : score;
     if (ok) setScore(nextScore);
+
+    const nextWrong = new Set(wrongIds);
+    if (ok) nextWrong.delete(cur.id);
+    else nextWrong.add(cur.id);
+
+    const updates = { wrongCardIds: Array.from(nextWrong) };
     if (qIdx + 1 === questions.length) {
       const pct = Math.round((nextScore / questions.length) * 100);
-      const history = [{ title: `কুইজ (${level} L${lesson})`, score: `${pct}%`, date: new Date().toLocaleDateString('bn-BD') }, ...(user?.recentPractice || [])].slice(0, 15);
-      await updateUserDoc({ todayPractice: (Number(user?.todayPractice) || 0) + 1, totalAttempts: (Number(user?.totalAttempts) || 0) + 1, avgScore: pct, recentPractice: history });
+      const history = [{ title: revisionOnly ? 'ভুল রিভিশন কুইজ' : `কুইজ (${level} L${lesson})`, score: `${pct}%`, date: new Date().toLocaleDateString('bn-BD') }, ...(user?.recentPractice || [])].slice(0, 15);
+      Object.assign(updates, {
+        todayPractice: (Number(user?.todayPractice) || 0) + 1,
+        totalAttempts: (Number(user?.totalAttempts) || 0) + 1,
+        avgScore: pct,
+        recentPractice: history
+      });
       notify(`কুইজ শেষ! স্কোর: ${pct}%`);
     }
+    await updateUserDoc(updates);
   };
 
   return (
     <div className="space-y-5">
       <div className="bg-white rounded-3xl p-4 border flex flex-wrap gap-2 items-center justify-between">
         <div className="flex gap-2 flex-wrap">
-          <button type="button" onClick={() => { setQIdx(0); setSelected(null); setScore(0); }} className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer">স্মার্ট কুইজ</button>
+          <button type="button" onClick={() => { setRevisionOnly(false); setQIdx(0); setSelected(null); setScore(0); }} className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${!revisionOnly ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>স্মার্ট কুইজ</button>
+          <button type="button" onClick={() => { setRevisionOnly(true); setQIdx(0); setSelected(null); setScore(0); }} className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${revisionOnly ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700'}`}>ভুল রিভিশন ({wrongIds.size})</button>
           <button type="button" onClick={() => setMode(mode === 'ja2bn' ? 'bn2ja' : 'ja2bn')} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">{mode === 'ja2bn' ? 'জাপানি → বাংলা' : 'বাংলা → জাপানি'}</button>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <select value={level} onChange={(e) => { setLevel(e.target.value); setQIdx(0); setSelected(null); }} className="px-3 py-2 rounded-xl border text-xs font-bold bg-white">
+          <select value={level} onChange={(e) => { setRevisionOnly(false); setLevel(e.target.value); setQIdx(0); setSelected(null); }} className="px-3 py-2 rounded-xl border text-xs font-bold bg-white">
             {BOOK_PARTS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
-          <select value={cardType} onChange={(e) => { setCardType(e.target.value); setQIdx(0); setSelected(null); }} className="px-3 py-2 rounded-xl border text-xs font-bold bg-white">
+          <select value={cardType} onChange={(e) => { setRevisionOnly(false); setCardType(e.target.value); setQIdx(0); setSelected(null); }} className="px-3 py-2 rounded-xl border text-xs font-bold bg-white">
             <option value="vocab">ভোকাবুলারি</option>
             <option value="kanji">কাঞ্জি</option>
           </select>
-          <select value={lesson} onChange={(e) => { setLesson(Number(e.target.value)); setQIdx(0); setSelected(null); }} className="px-3 py-2 rounded-xl border text-xs font-bold bg-white">
+          <select value={lesson} onChange={(e) => { setRevisionOnly(false); setLesson(Number(e.target.value)); setQIdx(0); setSelected(null); }} className="px-3 py-2 rounded-xl border text-xs font-bold bg-white">
             {LESSONS.map((n) => <option key={n} value={n}>লেসন {n}</option>)}
           </select>
         </div>
       </div>
 
-      {cur && (
+      {revisionOnly && questions.length === 0 ? (
+        <div className="max-w-2xl mx-auto bg-white rounded-3xl p-8 border text-center space-y-3">
+          <div className="text-lg font-extrabold text-emerald-700">কোনো ভুল প্রশ্ন বাকি নেই!</div>
+          <p className="text-xs text-slate-500">আপনি সব ভুল প্রশ্ন সফলভাবে রিভিশন করে ফেলেছেন।</p>
+        </div>
+      ) : cur && (
         <div className="max-w-2xl mx-auto bg-white rounded-3xl p-8 border shadow-sm space-y-5 text-center">
-          <div className="text-xs font-bold text-slate-400">প্রশ্ন {qIdx + 1} / {questions.length} • স্কোর: {score}</div>
+          <div className="text-xs font-bold text-slate-400">
+            {revisionOnly ? 'ভুল রিভিশন • ' : ''}প্রশ্ন {qIdx + 1} / {questions.length} • স্কোর: {score}
+          </div>
           <div className="text-4xl font-extrabold text-slate-900">{mode === 'ja2bn' ? cur.japanese : cur.bengali}</div>
           <button type="button" onClick={() => speakTTS(cur.japanese)} className="px-4 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold cursor-pointer">🔊 উচ্চারণ শুনুন</button>
           <div className="grid sm:grid-cols-2 gap-3 text-left">
