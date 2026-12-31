@@ -861,7 +861,23 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
         </div>
 
         <div onClick={() => setFlipped((f) => !f)} className="bg-white rounded-3xl p-10 border-2 border-slate-200 hover:border-blue-400 shadow-sm min-h-[280px] flex flex-col items-center justify-center text-center space-y-4 cursor-pointer transition">
-          {!flipped ? (
+          {cardType === 'all_kanji' ? (
+            <>
+              <div className="text-5xl sm:text-6xl font-extrabold text-slate-900">
+                {displayCard.kanjiLabel && displayCard.kanjiLabel !== '-' ? displayCard.kanjiLabel : displayCard.mainJa}
+              </div>
+              {cur?.exampleSentence && (
+                <div className="px-4 py-2.5 rounded-2xl bg-slate-50 border text-base font-bold text-slate-800 max-w-lg">
+                  {cur.exampleSentence}
+                </div>
+              )}
+              {flipped ? (
+                <div className="text-2xl sm:text-3xl font-extrabold text-blue-700">{displayCard.bnLabel}</div>
+              ) : (
+                <div className="text-xs text-slate-400 font-semibold">বাংলা অর্থ দেখতে কার্ডে ক্লিক করুন</div>
+              )}
+            </>
+          ) : !flipped ? (
             <>
               <div className="text-5xl sm:text-6xl font-extrabold text-slate-900">{direction === 'ja2bn' ? displayCard.mainJa : displayCard.bnLabel}</div>
               {direction === 'ja2bn' && <span className="px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">রিডিং / কাঞ্জি: {displayCard.kanjiLabel}</span>}
@@ -1508,15 +1524,26 @@ function JftMockTestView({ user, updateUserDoc, notify, furiganaEnabled = true, 
               <div key={qKey} className="bg-white rounded-3xl p-6 border space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
                   <span>প্রশ্ন {i + 1} • অধ্যায় {q.lesson || 1} • {q.section || 'vocab_script'}</span>
-                  {(q.section === 'listening' || q.audioUrl) && (
-                    <button
-                      type="button"
-                      onClick={() => playAudio(q.question, q.audioUrl || '')}
-                      className="px-3 py-1 rounded-full bg-emerald-600 text-white cursor-pointer"
-                    >
-                      🔊 শুনুন
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {(q.section === 'listening' || q.audioUrl) && (
+                      <button
+                        type="button"
+                        onClick={() => playAudio(q.question, q.audioUrl || '')}
+                        className="px-3 py-1 rounded-full bg-emerald-600 text-white cursor-pointer"
+                      >
+                        🔊 শুনুন
+                      </button>
+                    )}
+                    {setFuriganaEnabled && (
+                      <button
+                        type="button"
+                        onClick={() => setFuriganaEnabled((v) => !v)}
+                        className={`px-3 py-1 rounded-full text-[11px] font-extrabold cursor-pointer border ${furiganaEnabled ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300'}`}
+                      >
+                        ফুরিগানা {furiganaEnabled ? 'ON' : 'OFF'}
+                      </button>
+                    )}
+                  </div>
                 </div>
                 {q.imageUrl && (
                   <img src={q.imageUrl} alt="Chart" className="max-h-72 rounded-2xl border mx-auto object-contain" />
@@ -1699,18 +1726,81 @@ function KanaQuizView() {
 // ==========================================
 // FURIGANA HELPER & IRODORI IMAGE MOCK TEST
 // ==========================================
+const KANJI_READING_MAP = {
+  '玄関': 'げんかん',
+  '食堂': 'しょくどう',
+  '台所': 'だいどころ',
+  '部屋': 'へや',
+  '階段': 'かいだん',
+  '廊下': 'ろうか',
+  '寝室': 'しんしつ',
+  '風呂場': 'ふろば',
+  '日本': 'にほん',
+  '先生': 'せんせい',
+  '学生': 'がくせい',
+  '会社': 'かいしゃ',
+  '銀行': 'ぎんこう',
+  '病院': 'びょういん',
+  '駅': 'えき',
+  '電車': 'でんしゃ',
+  '名前': 'なまえ',
+  '国': 'くに',
+  '語': 'ご',
+  '時間': 'じかん',
+  '今日': 'きょう',
+  '明日': 'あした',
+  '昨日': 'きのう',
+  '水': 'みず',
+  '火': 'ひ',
+  '木': 'き',
+  '金': 'かね',
+  '土': 'つち',
+  '山': 'やま',
+  '川': 'かわ',
+  '人': 'ひと',
+  '男': 'おとこ',
+  '女': 'おんな',
+  '子': 'こ',
+  '本': 'ほん',
+  '食べ物': 'たべもの',
+  '飲み物': 'のみもの'
+};
+
+const KANJI_KEYS_SORTED = Object.keys(KANJI_READING_MAP).sort((a, b) => b.length - a.length);
+
 function renderFuriganaText(text, enabled = true) {
   const raw = String(text || '');
-  if (!raw.includes('{') || !raw.includes('|')) return raw;
-  const parts = raw.split(/(\{[^}]+\})/g);
-  return parts.map((part, idx) => {
-    const match = part.match(/^\{([^|]+)\|([^}]+)\}$/);
-    if (!match) return <React.Fragment key={idx}>{part}</React.Fragment>;
-    const [, base, reading] = match;
-    if (!enabled) return <React.Fragment key={idx}>{base}</React.Fragment>;
+  if (!enabled) {
+    return raw.replace(/\{([^|]+)\|([^}]+)\}/g, '$1');
+  }
+
+  // First handle explicit {漢字|かな} markup
+  if (raw.includes('{') && raw.includes('|')) {
+    const parts = raw.split(/(\{[^}]+\})/g);
+    return parts.map((part, idx) => {
+      const match = part.match(/^\{([^|]+)\|([^}]+)\}$/);
+      if (!match) return <React.Fragment key={idx}>{part}</React.Fragment>;
+      const [, base, reading] = match;
+      return (
+        <ruby key={idx} className="mx-0.5">
+          {base}
+          <rt className="text-[10px] text-blue-700 font-bold">{reading}</rt>
+        </ruby>
+      );
+    });
+  }
+
+  // Auto-annotate known kanji words when furigana is ON
+  if (!/[\u4e00-\u9faf]/.test(raw)) return raw;
+  const escapedKeys = KANJI_KEYS_SORTED.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const pattern = new RegExp(`(${escapedKeys.join('|')})`, 'g');
+  const pieces = raw.split(pattern);
+  return pieces.map((piece, idx) => {
+    const reading = KANJI_READING_MAP[piece];
+    if (!reading) return <React.Fragment key={idx}>{piece}</React.Fragment>;
     return (
       <ruby key={idx} className="mx-0.5">
-        {base}
+        {piece}
         <rt className="text-[10px] text-blue-700 font-bold">{reading}</rt>
       </ruby>
     );
