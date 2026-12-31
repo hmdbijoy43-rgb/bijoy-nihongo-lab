@@ -769,6 +769,28 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
 
   const cur = deck[idx] || deck[0];
 
+  // যদি "ইরোদরি অল কাঞ্জি" কার্ডে japanese-এ নাম্বার (যেমন "18. うえ") ও reading-এ আসল কাঞ্জি থাকে তবে ঠিকভাবে সাজিয়ে দেখানো
+  const displayCard = useMemo(() => {
+    if (!cur) return { mainJa: '-', kanjiLabel: '-', readingLabel: '-', bnLabel: '-' };
+    const isNumberedReading = /^\d+\./.test(String(cur.japanese || '').trim());
+    const readingHasKanji = /[\u4e00-\u9faf]/.test(String(cur.reading || ''));
+    const kanjiIsBengali = /[\u0980-\u09ff]/.test(String(cur.kanji || ''));
+    if (isNumberedReading && readingHasKanji && kanjiIsBengali) {
+      return {
+        mainJa: cur.reading,
+        kanjiLabel: cur.japanese.replace(/^\d+\.\s*/, ''),
+        readingLabel: cur.japanese.replace(/^\d+\.\s*/, ''),
+        bnLabel: cur.kanji
+      };
+    }
+    return {
+      mainJa: cur.japanese || '-',
+      kanjiLabel: cur.kanji || '-',
+      readingLabel: cur.reading || cur.japanese || '-',
+      bnLabel: cur.bengali || '-'
+    };
+  }, [cur]);
+
   const markStatus = async (status) => {
     if (!cur?.id) return;
     const nextWeak = new Set(weakIds);
@@ -823,14 +845,14 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
         <div onClick={() => setFlipped((f) => !f)} className="bg-white rounded-3xl p-10 border-2 border-slate-200 hover:border-blue-400 shadow-sm min-h-[280px] flex flex-col items-center justify-center text-center space-y-4 cursor-pointer transition">
           {!flipped ? (
             <>
-              <div className="text-5xl sm:text-6xl font-extrabold text-slate-900">{direction === 'ja2bn' ? cur?.japanese || '-' : cur?.bengali || '-'}</div>
-              {direction === 'ja2bn' && <span className="px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">কাঞ্জি: {cur?.kanji || '-'}</span>}
+              <div className="text-5xl sm:text-6xl font-extrabold text-slate-900">{direction === 'ja2bn' ? displayCard.mainJa : displayCard.bnLabel}</div>
+              {direction === 'ja2bn' && <span className="px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">রিডিং / কাঞ্জি: {displayCard.kanjiLabel}</span>}
               <div className="text-xs text-slate-400 font-semibold">{direction === 'ja2bn' ? 'বাংলা অর্থ দেখতে কার্ডে ক্লিক করুন' : 'জাপানি শব্দ দেখতে কার্ডে ক্লিক করুন'}</div>
             </>
           ) : (
             <>
-              <div className="text-3xl sm:text-4xl font-extrabold text-blue-700">{direction === 'ja2bn' ? cur?.bengali || '-' : cur?.japanese || '-'}</div>
-              <div className="text-sm font-bold text-slate-600">রিডিং: {cur?.reading || cur?.japanese || '-'} • কাঞ্জি: {cur?.kanji || '-'}</div>
+              <div className="text-3xl sm:text-4xl font-extrabold text-blue-700">{direction === 'ja2bn' ? displayCard.bnLabel : displayCard.mainJa}</div>
+              <div className="text-sm font-bold text-slate-600">রিডিং: {displayCard.readingLabel} • কাঞ্জি: {displayCard.mainJa}</div>
               {cur?.exampleSentence && <div className="p-3 rounded-2xl bg-slate-50 border text-xs text-slate-700 max-w-lg">{cur.exampleSentence}</div>}
             </>
           )}
@@ -838,7 +860,7 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
 
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           <button type="button" onClick={() => { setFlipped(false); setIdx((i) => (i - 1 + deck.length) % deck.length); }} className="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs cursor-pointer">আগেরটি</button>
-          <button type="button" onClick={() => speakTTS(cur?.japanese || '')} className="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs cursor-pointer flex items-center justify-center gap-1"><Volume2 className="w-4 h-4" /> শুনুন</button>
+          <button type="button" onClick={() => speakTTS(displayCard.mainJa)} className="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs cursor-pointer flex items-center justify-center gap-1"><Volume2 className="w-4 h-4" /> শুনুন</button>
           <button type="button" onClick={() => markStatus('weak')} className="py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs cursor-pointer">পারিনি</button>
           <button type="button" onClick={() => markStatus('learned')} className="py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs cursor-pointer">শিখেছি</button>
           <button type="button" onClick={() => { setFlipped(false); setIdx((i) => (i + 1 < deck.length ? i + 1 : 0)); }} className="col-span-2 sm:col-span-1 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs cursor-pointer">পরেরটি</button>
