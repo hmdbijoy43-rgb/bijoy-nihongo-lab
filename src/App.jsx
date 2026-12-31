@@ -95,6 +95,12 @@ const BOOK_PARTS = [
 
 const LESSONS = Array.from({ length: 18 }, (_, i) => i + 1);
 
+const THREE_BOOKS = [
+  { id: 'starter', name: 'Starter (A1)' },
+  { id: 'elem1', name: 'Elementary 1 (A2 পার্ট ১)' },
+  { id: 'elem2', name: 'Elementary 2 (A2)' }
+];
+
 const JFT_SECTIONS = [
   { id: 'all', label: 'সকল সেকশন (৪টি সেকশন)' },
   { id: 'vocab_script', label: 'লিপি ও শব্দভাণ্ডার (কান্জি/ভোকাবুলারি)' },
@@ -307,6 +313,7 @@ export default function App() {
   const [selectedLesson, setSelectedLesson] = useState(1);
   const [toast, setToast] = useState(null);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [furiganaEnabled, setFuriganaEnabled] = useState(true);
 
   const [authMode, setAuthMode] = useState('login');
   const [formName, setFormName] = useState('');
@@ -575,6 +582,7 @@ export default function App() {
             <NavTab icon={<Mic className="w-4 h-4" />} label="কনভারসেশন" active={activeTab === 'conversation'} onClick={() => setActiveTab('conversation')} />
             <NavTab icon={<HelpCircle className="w-4 h-4" />} label="পরীক্ষা দাও" active={activeTab === 'quiz'} onClick={() => setActiveTab('quiz')} />
             <NavTab icon={<Trophy className="w-4 h-4" />} label="JFT- Mock Test" active={activeTab === 'jft'} onClick={() => setActiveTab('jft')} />
+            <NavTab icon={<ImageIcon className="w-4 h-4" />} label="ইরোদরি অল ইমেজ মক টেস্ট" active={activeTab === 'irodori_img'} onClick={() => setActiveTab('irodori_img')} />
             <NavTab icon={<Mic className="w-4 h-4" />} label="ভাইবা (Voice Interview)" active={activeTab === 'interview'} onClick={() => setActiveTab('interview')} />
             <NavTab icon={<Sparkles className="w-4 h-4" />} label="হিরাগানা-কাতাকানা" active={activeTab === 'kana'} onClick={() => setActiveTab('kana')} />
             {isAdmin && <NavTab icon={<Shield className="w-4 h-4" />} label="এডমিন প্যানেল" active={activeTab === 'admin'} onClick={() => setActiveTab('admin')} />}
@@ -648,6 +656,17 @@ export default function App() {
               user={currentUserRecord}
               updateUserDoc={updateUserDoc}
               notify={notify}
+              furiganaEnabled={furiganaEnabled}
+              setFuriganaEnabled={setFuriganaEnabled}
+            />
+          )}
+          {activeTab === 'irodori_img' && (
+            <IrodoriImageMockTestView
+              user={currentUserRecord}
+              updateUserDoc={updateUserDoc}
+              notify={notify}
+              furiganaEnabled={furiganaEnabled}
+              setFuriganaEnabled={setFuriganaEnabled}
             />
           )}
           {activeTab === 'interview' && (
@@ -1396,7 +1415,18 @@ function JftMockTestView({ user, updateUserDoc, notify }) {
             <h1 className="text-xl font-extrabold text-slate-900">JFT- Mock Test ({bookLabel} • ১–১৮ অধ্যায়)</h1>
             <p className="text-xs text-slate-500">নাম লিখুন, বই, অধ্যায় ও সেকশন বেছে নিন</p>
           </div>
-          <span className="px-3.5 py-1.5 rounded-full bg-slate-100 text-xs font-extrabold">উত্তর: {Object.keys(answers).length} / {examQuestions.length}</span>
+          <div className="flex items-center gap-2">
+            {setFuriganaEnabled && (
+              <button
+                type="button"
+                onClick={() => setFuriganaEnabled((v) => !v)}
+                className={`px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer border ${furiganaEnabled ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-100 text-slate-700 border-slate-300'}`}
+              >
+                ফুরিগানা: {furiganaEnabled ? 'ON' : 'OFF'}
+              </button>
+            )}
+            <span className="px-3.5 py-1.5 rounded-full bg-slate-100 text-xs font-extrabold">উত্তর: {Object.keys(answers).length} / {examQuestions.length}</span>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-3 gap-3">
@@ -1491,7 +1521,7 @@ function JftMockTestView({ user, updateUserDoc, notify }) {
                 {q.imageUrl && (
                   <img src={q.imageUrl} alt="Chart" className="max-h-72 rounded-2xl border mx-auto object-contain" />
                 )}
-                <div className="text-base sm:text-lg font-extrabold text-slate-900">{q.question}</div>
+                <div className="text-base sm:text-lg font-extrabold text-slate-900">{renderFuriganaText(q.question, furiganaEnabled ?? true)}</div>
                 <div className="flex flex-col gap-2.5">
                   {opts.map((opt, optIdx) => {
                     const isPicked = picked === optIdx;
@@ -1511,7 +1541,7 @@ function JftMockTestView({ user, updateUserDoc, notify }) {
                         onClick={() => setAnswers((prev) => ({ ...prev, [qKey]: optIdx }))}
                         className={`w-full p-3.5 rounded-2xl border-2 text-left text-sm font-bold cursor-pointer ${cls}`}
                       >
-                        {optIdx + 1}. {opt}
+                        {optIdx + 1}. {renderFuriganaText(opt, furiganaEnabled ?? true)}
                       </button>
                     );
                   })}
@@ -1660,6 +1690,223 @@ function KanaQuizView() {
             })}
           </div>
           {picked && <button type="button" onClick={() => { setPicked(null); setQIdx((i) => (i + 1 < quizList.length ? i + 1 : 0)); }} className="px-6 py-2.5 rounded-xl bg-[#0b1f3f] text-white text-xs font-extrabold cursor-pointer">পরের বর্ণ →</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// FURIGANA HELPER & IRODORI IMAGE MOCK TEST
+// ==========================================
+function renderFuriganaText(text, enabled = true) {
+  const raw = String(text || '');
+  if (!raw.includes('{') || !raw.includes('|')) return raw;
+  const parts = raw.split(/(\{[^}]+\})/g);
+  return parts.map((part, idx) => {
+    const match = part.match(/^\{([^|]+)\|([^}]+)\}$/);
+    if (!match) return <React.Fragment key={idx}>{part}</React.Fragment>;
+    const [, base, reading] = match;
+    if (!enabled) return <React.Fragment key={idx}>{base}</React.Fragment>;
+    return (
+      <ruby key={idx} className="mx-0.5">
+        {base}
+        <rt className="text-[10px] text-blue-700 font-bold">{reading}</rt>
+      </ruby>
+    );
+  });
+}
+
+function IrodoriImageMockTestView({ user, updateUserDoc, notify, furiganaEnabled, setFuriganaEnabled }) {
+  const [selectedBook, setSelectedBook] = useState('all');
+  const [selectedLesson, setSelectedLesson] = useState('all');
+  const [questions, setQuestions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [answers, setAnswers] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_irodori_image_tests');
+    const unsub = onSnapshot(
+      colRef,
+      (snap) => {
+        setQuestions(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        setLoading(false);
+      },
+      (err) => {
+        console.error('Irodori image test load error:', err);
+        setLoading(false);
+      }
+    );
+    return () => unsub();
+  }, []);
+
+  const filtered = useMemo(() => {
+    return questions.filter((q) => {
+      const bookOk = selectedBook === 'all' || (q.book || 'starter') === selectedBook;
+      const lsnOk = selectedLesson === 'all' || Number(q.lesson || 1) === Number(selectedLesson);
+      return bookOk && lsnOk;
+    });
+  }, [questions, selectedBook, selectedLesson]);
+
+  const stats = useMemo(() => {
+    let correct = 0;
+    filtered.forEach((q, i) => {
+      const key = q.id ?? i;
+      if (answers[key] === Number(q.correctIndex ?? 0)) correct++;
+    });
+    const total = filtered.length;
+    const pct = total ? Math.round((correct / total) * 100) : 0;
+    return { correct, total, pct };
+  }, [filtered, answers]);
+
+  const handleSubmit = async () => {
+    setSubmitted(true);
+    const bookName = THREE_BOOKS.find((b) => b.id === selectedBook)?.name || 'সব বই';
+    const history = [
+      { title: `ইরোদরি ইমেজ মক টেস্ট (${bookName})`, score: `${stats.correct}/${stats.total} (${stats.pct}%)`, date: new Date().toLocaleDateString('bn-BD') },
+      ...(user?.recentPractice || [])
+    ].slice(0, 15);
+    await updateUserDoc({
+      todayPractice: (Number(user?.todayPractice) || 0) + 1,
+      totalAttempts: (Number(user?.totalAttempts) || 0) + 1,
+      avgScore: stats.pct,
+      recentPractice: history
+    });
+    notify(`ইরোদরি ইমেজ মক টেস্ট জমা হয়েছে! স্কোর: ${stats.correct}/${stats.total}`);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="bg-white rounded-3xl p-6 border space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-extrabold text-slate-900">ইরোদরি অল ইমেজ মক টেস্ট</h1>
+            <p className="text-xs text-slate-500">Starter (A1), Elementary 1 (A2 পার্ট ১) ও Elementary 2 (A2) — বই ও অধ্যায়ভিত্তিক পরীক্ষা দিন</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFuriganaEnabled((v) => !v)}
+            className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer border ${furiganaEnabled ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-100 text-slate-700 border-slate-300'}`}
+          >
+            ফুরিগানা: {furiganaEnabled ? 'ON' : 'OFF'}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => { setSelectedBook('all'); setAnswers({}); setSubmitted(false); }}
+            className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${selectedBook === 'all' ? 'bg-[#0b1f3f] text-white' : 'bg-slate-100 text-slate-700'}`}
+          >
+            সব বই ({questions.length})
+          </button>
+          {THREE_BOOKS.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => { setSelectedBook(b.id); setAnswers({}); setSubmitted(false); }}
+              className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${selectedBook === b.id ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-700'}`}
+            >
+              {b.name}
+            </button>
+          ))}
+          <select
+            value={selectedLesson}
+            onChange={(e) => { setSelectedLesson(e.target.value); setAnswers({}); setSubmitted(false); }}
+            className="px-3.5 py-2 rounded-xl border text-xs font-bold bg-white"
+          >
+            <option value="all">সব অধ্যায়</option>
+            {LESSONS.map((n) => <option key={n} value={n}>অধ্যায় {n}</option>)}
+          </select>
+        </div>
+      </div>
+
+      {submitted && (
+        <div className="bg-white rounded-3xl p-6 border flex flex-wrap items-center justify-between gap-3">
+          <div className="text-base font-extrabold text-slate-900">
+            ফলাফল: {stats.correct} / {stats.total} ({stats.pct}%)
+          </div>
+          <button
+            type="button"
+            onClick={() => { setAnswers({}); setSubmitted(false); }}
+            className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer"
+          >
+            আবার পরীক্ষা দিন
+          </button>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="bg-white rounded-3xl p-10 border text-center text-sm font-bold text-slate-600">প্রশ্ন লোড হচ্ছে...</div>
+      ) : filtered.length === 0 ? (
+        <div className="bg-white rounded-3xl p-10 border text-center text-sm text-slate-500">
+          এই বই/অধ্যায়ের জন্য এখনো কোনো ইমেজ মক টেস্ট আপলোড করা হয়নি। এডমিন প্যানেলের <strong>ইরোদরি ৩ বই আপলোড</strong> ট্যাব থেকে প্রশ্ন যোগ করুন।
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filtered.map((q, i) => {
+            const key = q.id ?? i;
+            const picked = answers[key];
+            const correctIdx = Number(q.correctIndex ?? 0);
+            const opts = Array.isArray(q.options) ? q.options : [];
+            const bookTitle = THREE_BOOKS.find((b) => b.id === q.book)?.name || q.book || 'Starter';
+            return (
+              <div key={key} className="bg-white rounded-3xl p-6 border space-y-3">
+                <div className="text-xs font-bold text-slate-500">
+                  প্রশ্ন {i + 1} • {bookTitle} • অধ্যায় {q.lesson || 1}
+                </div>
+                {q.imageUrl && (
+                  <img src={q.imageUrl} alt="Irodori Test" className="max-h-72 rounded-2xl border mx-auto object-contain" />
+                )}
+                <div className="text-base sm:text-lg font-extrabold text-slate-900">
+                  {renderFuriganaText(q.question, furiganaEnabled)}
+                </div>
+                <div className="flex flex-col gap-2">
+                  {opts.map((opt, optIdx) => {
+                    const isPicked = picked === optIdx;
+                    const isRight = optIdx === correctIdx;
+                    let cls = 'bg-slate-50 border-slate-200 hover:border-blue-400';
+                    if (submitted) {
+                      if (isRight) cls = 'bg-emerald-50 border-emerald-500 text-emerald-900';
+                      else if (isPicked) cls = 'bg-rose-50 border-rose-500 text-rose-900';
+                    } else if (isPicked) {
+                      cls = 'bg-blue-50 border-blue-600 text-blue-900';
+                    }
+                    return (
+                      <button
+                        key={optIdx}
+                        type="button"
+                        disabled={submitted}
+                        onClick={() => setAnswers((prev) => ({ ...prev, [key]: optIdx }))}
+                        className={`w-full p-3.5 rounded-2xl border-2 text-left text-sm font-bold cursor-pointer ${cls}`}
+                      >
+                        {optIdx + 1}. {renderFuriganaText(opt, furiganaEnabled)}
+                      </button>
+                    );
+                  })}
+                </div>
+                {submitted && q.explanation && (
+                  <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-xs text-blue-900">
+                    <strong>ব্যাখ্যা:</strong> {renderFuriganaText(q.explanation, furiganaEnabled)}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {!submitted && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={handleSubmit}
+                className="px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg cursor-pointer"
+              >
+                পরীক্ষা জমা দিন ও ফলাফল দেখুন
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
