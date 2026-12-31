@@ -1231,7 +1231,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
 // ==========================================
 // JFT MOCK TEST VIEW (Fast Book-Based Query)
 // ==========================================
-function JftMockTestView({ user, updateUserDoc, notify }) {
+function JftMockTestView({ user, updateUserDoc, notify, furiganaEnabled = true, setFuriganaEnabled }) {
   const [studentName, setStudentName] = useState(user?.name || '');
   const [selectedBook, setSelectedBook] = useState('starter');
   const [selectedChapters, setSelectedChapters] = useState([1, 2, 3, 4, 5]);
@@ -1521,7 +1521,7 @@ function JftMockTestView({ user, updateUserDoc, notify }) {
                 {q.imageUrl && (
                   <img src={q.imageUrl} alt="Chart" className="max-h-72 rounded-2xl border mx-auto object-contain" />
                 )}
-                <div className="text-base sm:text-lg font-extrabold text-slate-900">{renderFuriganaText(q.question, furiganaEnabled ?? true)}</div>
+                <div className="text-base sm:text-lg font-extrabold text-slate-900">{renderFuriganaText(q.question, furiganaEnabled)}</div>
                 <div className="flex flex-col gap-2.5">
                   {opts.map((opt, optIdx) => {
                     const isPicked = picked === optIdx;
@@ -1541,7 +1541,7 @@ function JftMockTestView({ user, updateUserDoc, notify }) {
                         onClick={() => setAnswers((prev) => ({ ...prev, [qKey]: optIdx }))}
                         className={`w-full p-3.5 rounded-2xl border-2 text-left text-sm font-bold cursor-pointer ${cls}`}
                       >
-                        {optIdx + 1}. {renderFuriganaText(opt, furiganaEnabled ?? true)}
+                        {optIdx + 1}. {renderFuriganaText(opt, furiganaEnabled)}
                       </button>
                     );
                   })}
@@ -1785,13 +1785,7 @@ function IrodoriImageMockTestView({ user, updateUserDoc, notify, furiganaEnabled
             <h1 className="text-xl font-extrabold text-slate-900">ইরোদরি অল ইমেজ মক টেস্ট</h1>
             <p className="text-xs text-slate-500">Starter (A1), Elementary 1 (A2 পার্ট ১) ও Elementary 2 (A2) — বই ও অধ্যায়ভিত্তিক পরীক্ষা দিন</p>
           </div>
-          <button
-            type="button"
-            onClick={() => setFuriganaEnabled((v) => !v)}
-            className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer border ${furiganaEnabled ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-100 text-slate-700 border-slate-300'}`}
-          >
-            ফুরিগানা: {furiganaEnabled ? 'ON' : 'OFF'}
-          </button>
+
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -1861,7 +1855,7 @@ function IrodoriImageMockTestView({ user, updateUserDoc, notify, furiganaEnabled
                   <img src={q.imageUrl} alt="Irodori Test" className="max-h-72 rounded-2xl border mx-auto object-contain" />
                 )}
                 <div className="text-base sm:text-lg font-extrabold text-slate-900">
-                  {renderFuriganaText(q.question, furiganaEnabled)}
+                  {q.question}
                 </div>
                 <div className="flex flex-col gap-2">
                   {opts.map((opt, optIdx) => {
@@ -1882,14 +1876,14 @@ function IrodoriImageMockTestView({ user, updateUserDoc, notify, furiganaEnabled
                         onClick={() => setAnswers((prev) => ({ ...prev, [key]: optIdx }))}
                         className={`w-full p-3.5 rounded-2xl border-2 text-left text-sm font-bold cursor-pointer ${cls}`}
                       >
-                        {optIdx + 1}. {renderFuriganaText(opt, furiganaEnabled)}
+                        {optIdx + 1}. {opt}
                       </button>
                     );
                   })}
                 </div>
                 {submitted && q.explanation && (
                   <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-xs text-blue-900">
-                    <strong>ব্যাখ্যা:</strong> {renderFuriganaText(q.explanation, furiganaEnabled)}
+                    <strong>ব্যাখ্যা:</strong> {q.explanation}
                   </div>
                 )}
               </div>
