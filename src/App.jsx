@@ -1738,6 +1738,11 @@ function KanaQuizView() {
 // FURIGANA HELPER & IRODORI IMAGE MOCK TEST
 // ==========================================
 const KANJI_READING_MAP = {
+  '住んでいます': 'すんでいます',
+  '住む': 'すむ',
+  '北町': 'きたまち',
+  '長浜': 'ながはま',
+  '新町': 'しんまち',
   '新しい': 'あたらしい',
   '古い': 'ふるい',
   '広い': 'ひろい',
@@ -1801,7 +1806,16 @@ const KANJI_READING_MAP = {
   '聞く': 'きく',
   '話す': 'はなす',
   '読む': 'よむ',
-  '書く': 'かく'
+  '書く': 'かく',
+  '町': 'まち',
+  '北': 'きた',
+  '南': 'みなみ',
+  '東': 'ひがし',
+  '西': 'にし',
+  '新': 'しん',
+  '古': 'ふる',
+  '広': 'ひろ',
+  '住': 'す'
 };
 
 const KANJI_KEYS_SORTED = Object.keys(KANJI_READING_MAP).sort((a, b) => b.length - a.length);
@@ -1828,7 +1842,7 @@ function renderFuriganaText(text, enabled = true) {
     });
   }
 
-  // Auto-annotate known kanji words when furigana is ON
+  // Auto-annotate known kanji words / compounds when furigana is ON
   if (!/[\u4e00-\u9faf]/.test(raw)) return raw;
   const escapedKeys = KANJI_KEYS_SORTED.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const pattern = new RegExp(`(${escapedKeys.join('|')})`, 'g');
@@ -1836,6 +1850,14 @@ function renderFuriganaText(text, enabled = true) {
   return pieces.map((piece, idx) => {
     const reading = KANJI_READING_MAP[piece];
     if (!reading) return <React.Fragment key={idx}>{piece}</React.Fragment>;
+    // Keep okurigana after kanji when reading is for a verb/adj phrase like 住んでいます -> 住(す)んでいます
+    if (piece === '住んでいます') {
+      return (
+        <React.Fragment key={idx}>
+          <ruby className="mx-0.5">住<rt className="text-[10px] text-blue-700 font-bold">す</rt></ruby>んでいます
+        </React.Fragment>
+      );
+    }
     return (
       <ruby key={idx} className="mx-0.5">
         {piece}
