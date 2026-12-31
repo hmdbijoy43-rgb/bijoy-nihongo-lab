@@ -769,7 +769,6 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
 
   const cur = deck[idx] || deck[0];
 
-  // যদি "ইরোদরি অল কাঞ্জি" কার্ডে japanese-এ নাম্বার (যেমন "18. うえ") ও reading-এ আসল কাঞ্জি থাকে তবে ঠিকভাবে সাজিয়ে দেখানো
   const displayCard = useMemo(() => {
     if (!cur) return { mainJa: '-', kanjiLabel: '-', readingLabel: '-', bnLabel: '-' };
     const isNumberedReading = /^\d+\./.test(String(cur.japanese || '').trim());
@@ -1265,7 +1264,6 @@ function JftMockTestView({ user, updateUserDoc, notify }) {
 
   const chaptersKey = useMemo(() => [...selectedChapters].sort((a, b) => a - b).join(','), [selectedChapters]);
 
-  // শুধু সিলেক্ট করা বইয়ের প্রশ্ন Firestore থেকে লোড করা (সুপার ফাস্ট)
   useEffect(() => {
     setQuestionsLoading(true);
     const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions');
@@ -1669,7 +1667,7 @@ function KanaQuizView() {
 }
 
 // ==========================================
-// ADMIN PANEL (WITH FULL FILTERS, CHART PARSING & EDIT)
+// ADMIN PANEL (MULTI-IMAGE LINE-BY-LINE MATCHING)
 // ==========================================
 function AdminPanel({ usersList, cards, conversations, interviewQuestions, notify }) {
   const [tab, setTab] = useState('cards');
@@ -1694,7 +1692,6 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
   const [jftPasswordInput, setJftPasswordInput] = useState('');
   const [jftQuestions, setJftQuestions] = useState([]);
 
-  // ফিল্টার স্টেটস
   const [cardFilterLevel, setCardFilterLevel] = useState('all');
   const [cardFilterLesson, setCardFilterLesson] = useState('all');
   const [cardSearch, setCardSearch] = useState('');
@@ -1747,31 +1744,41 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
     });
   }, [jftQuestions, jftListLesson, jftListSection, jftSearch]);
 
-  // ছবিসহ JFT প্রশ্ন যোগ করা (এক লাইনে '|' দিলে স্বয়ংক্রিয়ভাবে ভেঙে নেয়)
+  // একাধিক ছবি ও একাধিক লাইনের প্রশ্ন আলাদাভাবে ম্যাচ করে সেভ করা
   const handleAddChartJft = async () => {
     if (!jftChartImages.length) return notify('কমপক্ষে ১টি ছবি সিলেক্ট করুন।', 'error');
-    const raw = jftChartQuestion.trim();
-    let qText = raw || 'ছবি দেখে সঠিক উত্তর দিন।';
-    let opts = jftChartOptions.split(',').map((s) => s.trim()).filter(Boolean);
-    let correctIdx = Math.max(0, (Number(jftChartCorrect) || 1) - 1);
-    let exp = jftChartExp.trim();
 
-    if (raw.includes('|')) {
-      const parts = raw.split('|').map((s) => s.trim());
-      qText = parts[0] || qText;
-      if (parts[1]) {
-        const parsedOpts = parts[1].split(',').map((s) => s.trim()).filter(Boolean);
-        if (parsedOpts.length) opts = parsedOpts;
+    const lines = jftChartQuestion
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    const fallbackOpts = jftChartOptions
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    for (let i = 0; i < jftChartImages.length; i++) {
+      const img = jftChartImages[i];
+      const rawLine = lines[i] || lines[0] || '';
+      let qText = rawLine || 'ছবি দেখে সঠিক উত্তর দিন।';
+      let opts = fallbackOpts.length ? fallbackOpts : ['অপশন ১', 'অপশন ২', 'অপশন ৩'];
+      let correctIdx = Math.max(0, (Number(jftChartCorrect) || 1) - 1);
+      let exp = jftChartExp.trim();
+
+      if (rawLine.includes('|')) {
+        const parts = rawLine.split('|').map((s) => s.trim());
+        qText = parts[0] || qText;
+        if (parts[1]) {
+          const parsedOpts = parts[1].split(',').map((s) => s.trim()).filter(Boolean);
+          if (parsedOpts.length) opts = parsedOpts;
+        }
+        if (parts[2] && !Number.isNaN(Number(parts[2]))) {
+          correctIdx = Math.max(0, Number(parts[2]) - 1);
+        }
+        if (parts[3]) exp = parts[3];
       }
-      if (parts[2] && !Number.isNaN(Number(parts[2]))) {
-        correctIdx = Math.max(0, Number(parts[2]) - 1);
-      }
-      if (parts[3]) exp = parts[3];
-    }
 
-    if (!opts.length) opts = ['অপশন ১', 'অপশন ২', 'অপশন ৩'];
-
-    for (const img of jftChartImages) {
       await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bnl_jft_questions'), {
         book: jftBook,
         lesson: Number(jftLesson),
@@ -1783,12 +1790,13 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
         imageUrl: img
       });
     }
+
     setJftChartImages([]);
     setJftChartQuestion('');
     setJftChartOptions('');
     setJftChartCorrect(1);
     setJftChartExp('');
-    notify('ছবিসহ JFT প্রশ্ন ও অপশন সফলভাবে যোগ হয়েছে!');
+    notify(`${jftChartImages.length}টি ছবিসহ প্রশ্ন আলাদাভাবে যোগ হয়েছে!`);
   };
 
   const handleVocabBulkImport = async () => {
@@ -1979,17 +1987,31 @@ function AdminPanel({ usersList, cards, conversations, interviewQuestions, notif
                 setJftChartImages((prev) => [...prev, ...compressed]);
               }} />
             </label>
-            <input
+
+            {jftChartImages.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {jftChartImages.map((img, i) => (
+                  <div key={i} className="relative w-20 h-20 rounded-xl border overflow-hidden bg-slate-50">
+                    <img src={img} alt={`Preview ${i + 1}`} className="w-full h-full object-cover" />
+                    <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold">{i + 1}</span>
+                    <button type="button" onClick={() => setJftChartImages((prev) => prev.filter((_, idx) => idx !== i))} className="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold cursor-pointer">×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <textarea
+              rows={4}
               value={jftChartQuestion}
               onChange={(e) => setJftChartQuestion(e.target.value)}
-              placeholder="প্রশ্ন লিখুন অথবা এক লাইনে দিন: প্রশ্ন | অপ১, অপ২, অপ৩ | 2 | ব্যাখ্যা"
-              className="w-full px-3 py-2 rounded-xl border text-xs"
+              placeholder={"প্রতি ছবির জন্য ১টি করে লাইন লিখুন (লাইন ১ = ছবি ১, লাইন ২ = ছবি ২):\n১. নিচের ছবি দেখ এবং সঠিক শব্দ বাছাই কর। (a) | げんかん, おふろ, トイレ | 1 | ব্যাখ্যা\n২. নিচের ছবি দেখ এবং সঠিক শব্দ বাছাই কর। (b) | おふろ, トイレ, かいだん | 1 | ব্যাখ্যা"}
+              className="w-full px-3 py-2 rounded-xl border text-xs font-mono"
             />
             <div className="grid sm:grid-cols-3 gap-2">
               <input
                 value={jftChartOptions}
                 onChange={(e) => setJftChartOptions(e.target.value)}
-                placeholder="অপশনগুলো কমা দিয়ে (অপ১, অপ২, অপ৩)"
+                placeholder="একই অপশন সবার জন্য হলে এখানে দিন (ঐচ্ছিক)"
                 className="sm:col-span-2 px-3 py-2 rounded-xl border text-xs"
               />
               <select
