@@ -863,9 +863,7 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
         <div onClick={() => setFlipped((f) => !f)} className="bg-white rounded-3xl p-10 border-2 border-slate-200 hover:border-blue-400 shadow-sm min-h-[280px] flex flex-col items-center justify-center text-center space-y-4 cursor-pointer transition">
           {cardType === 'all_kanji' ? (
             <>
-              <div className="text-5xl sm:text-6xl font-extrabold text-slate-900">
-                {displayCard.kanjiLabel && displayCard.kanjiLabel !== '-' ? displayCard.kanjiLabel : displayCard.mainJa}
-              </div>
+              <div className="text-5xl sm:text-6xl font-extrabold text-slate-900">{displayCard.mainJa}</div>
               {cur?.exampleSentence && (
                 <div className="px-4 py-2.5 rounded-2xl bg-slate-50 border text-base font-bold text-slate-800 max-w-lg">
                   {cur.exampleSentence}
@@ -1150,12 +1148,25 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
   const questions = useMemo(() => shuffleArray(pool).slice(0, Math.min(25, pool.length)), [pool]);
   const cur = questions[qIdx] || questions[0];
 
+  const getCardBn = (c) => {
+    const bn = String(c?.bengali || '').trim();
+    if (bn && /[\u0980-\u09ff]/.test(bn)) return bn;
+    const kj = String(c?.kanji || '').trim();
+    if (kj && /[\u0980-\u09ff]/.test(kj)) return kj;
+    return bn || '-';
+  };
+
   const options = useMemo(() => {
     if (!cur) return [];
     const optSource = cards.length ? cards : FALLBACK_CARDS;
-    const distractors = shuffleArray(optSource.filter((x) => x.id !== cur.id)).slice(0, 3);
+    const poolForMode =
+      mode === 'ja2bn'
+        ? optSource.filter((x) => x.id !== cur.id && /[\u0980-\u09ff]/.test(String(x.bengali || x.kanji || '')))
+        : optSource.filter((x) => x.id !== cur.id);
+    const fallbackPool = optSource.filter((x) => x.id !== cur.id);
+    const distractors = shuffleArray(poolForMode.length >= 3 ? poolForMode : fallbackPool).slice(0, 3);
     return shuffleArray([cur, ...distractors]);
-  }, [cur, cards]);
+  }, [cur, cards, mode]);
 
   const handlePick = async (opt) => {
     if (selected) return;
@@ -1215,7 +1226,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
           <div className="text-xs font-bold text-slate-400">
             {revisionOnly ? 'ভুল রিভিশন • ' : ''}প্রশ্ন {qIdx + 1} / {questions.length} • স্কোর: {score}
           </div>
-          <div className="text-4xl font-extrabold text-slate-900">{mode === 'ja2bn' ? cur.japanese : cur.bengali}</div>
+          <div className="text-4xl font-extrabold text-slate-900">{mode === 'ja2bn' ? renderFuriganaText(cur.japanese, true) : getCardBn(cur)}</div>
           <button type="button" onClick={() => speakTTS(cur.japanese)} className="px-4 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold cursor-pointer">🔊 উচ্চারণ শুনুন</button>
           <div className="grid sm:grid-cols-2 gap-3 text-left">
             {options.map((opt) => {
@@ -1228,7 +1239,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
               }
               return (
                 <button key={opt.id} type="button" onClick={() => handlePick(opt)} className={`p-4 rounded-2xl border-2 font-bold text-sm cursor-pointer ${cls}`}>
-                  {mode === 'ja2bn' ? opt.bengali : opt.japanese}
+                  {mode === 'ja2bn' ? getCardBn(opt) : renderFuriganaText(opt.japanese, true)}
                 </button>
               );
             })}
@@ -1727,6 +1738,21 @@ function KanaQuizView() {
 // FURIGANA HELPER & IRODORI IMAGE MOCK TEST
 // ==========================================
 const KANJI_READING_MAP = {
+  '新しい': 'あたらしい',
+  '古い': 'ふるい',
+  '広い': 'ひろい',
+  '狭い': 'せまい',
+  '大きい': 'おおきい',
+  '小さい': 'ちいさい',
+  '高い': 'たかい',
+  '安い': 'やすい',
+  '良い': 'いい',
+  '悪い': 'わるい',
+  '忙しい': 'いそがしい',
+  '楽しい': 'たのしい',
+  '難しい': 'むずかしい',
+  '易しい': 'やさしい',
+  '学校': 'がっこう',
   '玄関': 'げんかん',
   '食堂': 'しょくどう',
   '台所': 'だいどころ',
@@ -1763,7 +1789,19 @@ const KANJI_READING_MAP = {
   '子': 'こ',
   '本': 'ほん',
   '食べ物': 'たべもの',
-  '飲み物': 'のみもの'
+  '飲み物': 'のみもの',
+  '店': 'みせ',
+  '教える': 'おしえる',
+  '行く': 'いく',
+  '来る': 'くる',
+  '帰る': 'かえる',
+  '食べる': 'たべる',
+  '飲む': 'のむ',
+  '見る': 'みる',
+  '聞く': 'きく',
+  '話す': 'はなす',
+  '読む': 'よむ',
+  '書く': 'かく'
 };
 
 const KANJI_KEYS_SORTED = Object.keys(KANJI_READING_MAP).sort((a, b) => b.length - a.length);
