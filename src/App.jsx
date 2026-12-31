@@ -89,7 +89,8 @@ const BOOK_PARTS = [
   { id: 'starter', name: 'Starter (A1)', bn: 'বই/অংশ ১: Starter (A1)', desc: '১৮টি লেসন • ভোকাবুলারি ও কাঞ্জি', badge: '1', color: 'bg-blue-600' },
   { id: 'elem1', name: 'Elementary 1 (A2 পার্ট ১)', bn: 'বই/অংশ ২: Elementary 1 (A2 পার্ট ১)', desc: '১৮টি লেসন • ভোকাবুলারি ও কাঞ্জি', badge: '2', color: 'bg-indigo-600' },
   { id: 'elem2', name: 'Elementary 2 (A2)', bn: 'বই/অংশ ৩: Elementary 2 (A2)', desc: '১৮টি লেসন • ভোকাবুলারি ও কাঞ্জি', badge: '3', color: 'bg-violet-600' },
-  { id: 'preint', name: 'Pre-Intermediate (A2/B1)', bn: 'বই/অংশ ৪: Pre-Intermediate (A2/B1)', desc: '১৮টি লেসন • ভোকাবুলারি ও কাঞ্জি', badge: '4', color: 'bg-sky-600' }
+  { id: 'preint', name: 'Pre-Intermediate (A2/B1)', bn: 'বই/অংশ ৪: Pre-Intermediate (A2/B1)', desc: '১৮টি লেসন • ভোকাবুলারি ও কাঞ্জি', badge: '4', color: 'bg-sky-600' },
+  { id: 'all_kanji', name: 'ইরোদরি অল কাঞ্জি', bn: 'বই/অংশ ৫: ইরোদরি অল কাঞ্জি', desc: 'সকল কাঞ্জি একসাথে', badge: '漢', color: 'bg-amber-600' }
 ];
 
 const LESSONS = Array.from({ length: 18 }, (_, i) => i + 1);
