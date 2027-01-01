@@ -1135,56 +1135,34 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
 
   const wrongIds = useMemo(() => new Set(user?.wrongCardIds || []), [user?.wrongCardIds]);
 
-  const cleanJaLabel = (c) => {
-    const raw = String(c?.japanese || c?.reading || '').trim();
-    const withoutFurigana = raw
-      .replace(/\{([^|]+)\|[^}]+\}/g, '$1')
-      .replace(/([\u4e00-\u9faf][^\s/／()（）「」『』。、！？]*?)\s*[/／]\s*[\u3040-\u309f\u30a0-\u30ffー]+/g, '$1')
-      .replace(/([\u4e00-\u9faf]+)[（(][\u3040-\u309f\u30a0-\u30ffー]+[）)]/g, '$1');
-    return withoutFurigana || '-';
-  };
-
-  const getCardBn = (c) => {
-    const bn = String(c?.bengali || '').trim();
-    if (bn && /[\u0980-\u09ff]/.test(bn)) return bn;
-    const kj = String(c?.kanji || '').trim();
-    if (kj && /[\u0980-\u9ff]/.test(kj)) return kj;
-    return bn || '-';
-  };
-
   const pool = useMemo(() => {
     const source = cards.length ? cards : FALLBACK_CARDS;
     if (revisionOnly) {
-      return source.filter((c) => wrongIds.has(c.id));
+      const wrongCards = source.filter((c) => wrongIds.has(c.id));
+      return wrongCards.length ? wrongCards : [];
     }
-    const matched = source.filter(
-      (c) => (c.level || 'starter') === level && Number(c.lesson) === Number(lesson) && (c.type || 'vocab') === cardType
-    );
+    const matched = source.filter((c) => (c.level || 'starter') === level && Number(c.lesson) === Number(lesson) && (c.type || 'vocab') === cardType);
     return matched.length >= 4 ? matched : source;
   }, [cards, level, lesson, cardType, revisionOnly, wrongIds]);
 
   const questions = useMemo(() => shuffleArray(pool).slice(0, Math.min(25, pool.length)), [pool]);
   const cur = questions[qIdx] || questions[0];
 
+  const getCardBn = (c) => {
+    const bn = String(c?.bengali || '').trim();
+    if (bn && /[\u0980-\u09ff]/.test(bn)) return bn;
+    const kj = String(c?.kanji || '').trim();
+    if (kj && /[\u0980-\u09ff]/.test(kj)) return kj;
+    return bn || '-';
+  };
+
   const options = useMemo(() => {
     if (!cur) return [];
     const optSource = cards.length ? cards : FALLBACK_CARDS;
-    const curBn = getCardBn(cur);
-    const curJa = cleanJaLabel(cur);
-
     const poolForMode =
       mode === 'ja2bn'
-        ? optSource.filter((x) => {
-            if (x.id === cur.id) return false;
-            const bn = getCardBn(x);
-            return /[\u0980-\u9ff]/.test(bn) && bn !== curBn;
-          })
-        : optSource.filter((x) => {
-            if (x.id === cur.id) return false;
-            const ja = cleanJaLabel(x);
-            return ja && ja !== curJa;
-          });
-
+        ? optSource.filter((x) => x.id !== cur.id && /[\u0980-\u09ff]/.test(String(x.bengali || x.kanji || '')))
+        : optSource.filter((x) => x.id !== cur.id);
     const fallbackPool = optSource.filter((x) => x.id !== cur.id);
     const distractors = shuffleArray(poolForMode.length >= 3 ? poolForMode : fallbackPool).slice(0, 3);
     return shuffleArray([cur, ...distractors]);
@@ -1204,10 +1182,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
     const updates = { wrongCardIds: Array.from(nextWrong) };
     if (qIdx + 1 === questions.length) {
       const pct = Math.round((nextScore / questions.length) * 100);
-      const history = [
-        { title: revisionOnly ? 'ভুল রিভিশন কুইজ' : `কুইজ (${level} L${lesson})`, score: `${pct}%`, date: new Date().toLocaleDateString('bn-BD') },
-        ...(user?.recentPractice || [])
-      ].slice(0, 15);
+      const history = [{ title: revisionOnly ? 'ভুল রিভিশন কুইজ' : `কুইজ (${level} L${lesson})`, score: `${pct}%`, date: new Date().toLocaleDateString('bn-BD') }, ...(user?.recentPractice || [])].slice(0, 15);
       Object.assign(updates, {
         todayPractice: (Number(user?.todayPractice) || 0) + 1,
         totalAttempts: (Number(user?.totalAttempts) || 0) + 1,
@@ -1225,7 +1200,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
         <div className="flex gap-2 flex-wrap">
           <button type="button" onClick={() => { setRevisionOnly(false); setQIdx(0); setSelected(null); setScore(0); }} className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${!revisionOnly ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>স্মার্ট কুইজ</button>
           <button type="button" onClick={() => { setRevisionOnly(true); setQIdx(0); setSelected(null); setScore(0); }} className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${revisionOnly ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700'}`}>ভুল রিভিশন ({wrongIds.size})</button>
-          <button type="button" onClick={() => { setMode(mode === 'ja2bn' ? 'bn2ja' : 'ja2bn'); setSelected(null); }} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">{mode === 'ja2bn' ? 'জাপানি → বাংলা' : 'বাংলা → জাপানি'}</button>
+          <button type="button" onClick={() => setMode(mode === 'ja2bn' ? 'bn2ja' : 'ja2bn')} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">{mode === 'ja2bn' ? 'জাপানি → বাংলা' : 'বাংলা → জাপানি'}</button>
         </div>
         <div className="flex gap-2 flex-wrap">
           <select value={level} onChange={(e) => { setRevisionOnly(false); setLevel(e.target.value); setQIdx(0); setSelected(null); }} className="px-3 py-2 rounded-xl border text-xs font-bold bg-white">
@@ -1251,8 +1226,8 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
           <div className="text-xs font-bold text-slate-400">
             {revisionOnly ? 'ভুল রিভিশন • ' : ''}প্রশ্ন {qIdx + 1} / {questions.length} • স্কোর: {score}
           </div>
-          <div className="text-4xl font-extrabold text-slate-900">{mode === 'ja2bn' ? cleanJaLabel(cur) : getCardBn(cur)}</div>
-          <button type="button" onClick={() => speakTTS(cleanJaLabel(cur))} className="px-4 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold cursor-pointer">🔊 উচ্চারণ শুনুন</button>
+          <div className="text-4xl font-extrabold text-slate-900">{mode === 'ja2bn' ? renderFuriganaText(cur.japanese, true) : getCardBn(cur)}</div>
+          <button type="button" onClick={() => speakTTS(cur.japanese)} className="px-4 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold cursor-pointer">🔊 উচ্চারণ শুনুন</button>
           <div className="grid sm:grid-cols-2 gap-3 text-left">
             {options.map((opt) => {
               const isPicked = selected === opt.id;
@@ -1264,7 +1239,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
               }
               return (
                 <button key={opt.id} type="button" onClick={() => handlePick(opt)} className={`p-4 rounded-2xl border-2 font-bold text-sm cursor-pointer ${cls}`}>
-                  {mode === 'ja2bn' ? getCardBn(opt) : cleanJaLabel(opt)}
+                  {mode === 'ja2bn' ? getCardBn(opt) : renderFuriganaText(opt.japanese, true)}
                 </button>
               );
             })}
@@ -1779,12 +1754,12 @@ function renderFuriganaText(text, enabled = true) {
   const raw = String(text || '');
   if (!raw) return raw;
 
-  // 1) Explicit {漢字|かな} markup
+  // 1) Explicit {漢字|かな} markup (always supported, stripped when OFF)
   if (raw.includes('{') && raw.includes('|')) {
     const parts = raw.split(/(\{[^}]+\})/g);
     return parts.map((part, idx) => {
       const m = part.match(/^\{([^|]+)\|([^}]+)\}$/);
-      if (!m) return <React.Fragment key={idx}>{part}</React.Fragment>;
+      if (!m) return <React.Fragment key={idx}>{enabled ? part : m ? m[1] : part}</React.Fragment>;
       const [, base, reading] = m;
       if (!enabled) return <React.Fragment key={idx}>{base}</React.Fragment>;
       return (
@@ -1796,72 +1771,93 @@ function renderFuriganaText(text, enabled = true) {
     });
   }
 
-  // 2) Slash-pair format: "北町/きたまち", "学校/がっこう", "住む/すむ"
-  if (/[/／]/.test(raw) && /[\u4e00-\u9faf]/.test(raw)) {
-    const pairRe = /([\u4e00-\u9faf][^\s/／()（）「」『』。、！？]*?)\s*[/／]\s*([\u3040-\u309f\u30a0-\u30ffー]+)/g;
-    if (pairRe.test(raw)) {
-      pairRe.lastIndex = 0;
-      const nodes = [];
-      let lastIndex = 0;
-      let match;
-      let k = 0;
-      while ((match = pairRe.exec(raw)) !== null) {
-        if (match.index > lastIndex) {
-          nodes.push(<React.Fragment key={`t-${k++}`}>{raw.slice(lastIndex, match.index)}</React.Fragment>);
-        }
-        const kanjiPart = match[1].trim();
-        const kanaPart = match[2].trim();
-        if (!enabled) {
-          nodes.push(<React.Fragment key={`k-${k++}`}>{kanjiPart}</React.Fragment>);
-        } else {
-          nodes.push(
-            <ruby key={`r-${k++}`} className="mx-0.5">
-              {kanjiPart}
-              <rt className="text-[10px] text-blue-700 font-bold">{kanaPart}</rt>
-            </ruby>
-          );
-        }
-        lastIndex = pairRe.lastIndex;
-      }
-      if (lastIndex < raw.length) {
-        nodes.push(<React.Fragment key={`t-${k++}`}>{raw.slice(lastIndex)}</React.Fragment>);
-      }
-      if (nodes.length) return nodes;
-    }
-  }
+  if (!enabled) return raw;
 
-  // 3) Parenthesis format: "好き(すき)" / "好き（すき）"
-  if (/[\u4e00-\u9faf]/.test(raw) && /[（(][\u3040-\u9faf\u30a0-\u30ffー]+[）)]/.test(raw)) {
-    const parenRe = /([\u4e00-\u9faf]+)[（(]([\u3040-\u309f\u30a0-\u30ffー]+)[）)]/g;
-    const nodes = [];
-    let lastIndex = 0;
-    let match;
-    let k = 0;
-    while ((match = parenRe.exec(raw)) !== null) {
-      if (match.index > lastIndex) {
-        nodes.push(<React.Fragment key={`pt-${k++}`}>{raw.slice(lastIndex, match.index)}</React.Fragment>);
-      }
-      const kanjiPart = match[1];
-      const kanaPart = match[2];
-      if (!enabled) {
-        nodes.push(<React.Fragment key={`pk-${k++}`}>{kanjiPart}</React.Fragment>);
-      } else {
-        nodes.push(
-          <ruby key={`pr-${k++}`} className="mx-0.5">
+  // 2) Slash-pair format uploaded in Mock Test: "北町/きたまち" or "学校/がっこう"
+  // Show furigana above the kanji and hide the duplicate "/kana" suffix when ON
+  if (/[/／]/.test(raw) && /[\u4e00-\u9faf]/.test(raw)) {
+    const tokens = raw.split(/(\s+)/);
+    let hasSlashPair = false;
+    const mapped = tokens.map((tok, idx) => {
+      const m = tok.match(/^([^\s/／]+)\s*[/／]\s*([\u3040-\u309f\u30a0-\u30ffー]+)$/);
+      if (m && /[\u4e00-\u9faf]/.test(m[1])) {
+        hasSlashPair = true;
+        const [, kanjiPart, kanaPart] = m;
+        return (
+          <ruby key={idx} className="mx-0.5">
             {kanjiPart}
             <rt className="text-[10px] text-blue-700 font-bold">{kanaPart}</rt>
           </ruby>
         );
       }
-      lastIndex = parenRe.lastIndex;
-    }
-    if (lastIndex < raw.length) {
-      nodes.push(<React.Fragment key={`pt-${k++}`}>{raw.slice(lastIndex)}</React.Fragment>);
-    }
-    if (nodes.length) return nodes;
+      return <React.Fragment key={idx}>{tok}</React.Fragment>;
+    });
+    if (hasSlashPair) return mapped;
+  }
+
+  // 3) Parenthesis reading format like "好き(すき)" or "住む(すむ)"
+  if (/[\u4e00-\u9faf]/.test(raw) && /[（(][\u3040-\u309f\u30a0-\u30ffー]+[）)]/.test(raw)) {
+    const parts = raw.split(/([\u4e00-\u9faf]+[（(][\u3040-\u9faf\u30a0-\u30ffー]+[）)])/g);
+    return parts.map((part, idx) => {
+      const m = part.match(/^([\u4e00-\u9faf]+)[（(]([\u3040-\u9faf\u30a0-\u30ffー]+)[）)]$/);
+      if (!m) return <React.Fragment key={idx}>{part}</React.Fragment>;
+      return (
+        <ruby key={idx} className="mx-0.5">
+          {m[1]}
+          <rt className="text-[10px] text-blue-700 font-bold">{m[2]}</rt>
+        </ruby>
+      );
+    });
   }
 
   return raw;
+}
+
+
+  const raw = String(text || '');
+  if (!enabled) {
+    return raw.replace(/\{([^|]+)\|([^}]+)\}/g, '$1');
+  }
+
+  // First handle explicit {漢字|かな} markup
+  if (raw.includes('{') && raw.includes('|')) {
+    const parts = raw.split(/(\{[^}]+\})/g);
+    return parts.map((part, idx) => {
+      const match = part.match(/^\{([^|]+)\|([^}]+)\}$/);
+      if (!match) return <React.Fragment key={idx}>{part}</React.Fragment>;
+      const [, base, reading] = match;
+      return (
+        <ruby key={idx} className="mx-0.5">
+          {base}
+          <rt className="text-[10px] text-blue-700 font-bold">{reading}</rt>
+        </ruby>
+      );
+    });
+  }
+
+  // Auto-annotate known kanji words / compounds when furigana is ON
+  if (!/[\u4e00-\u9faf]/.test(raw)) return raw;
+  const escapedKeys = KANJI_KEYS_SORTED.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const pattern = new RegExp(`(${escapedKeys.join('|')})`, 'g');
+  const pieces = raw.split(pattern);
+  return pieces.map((piece, idx) => {
+    const reading = KANJI_READING_MAP[piece];
+    if (!reading) return <React.Fragment key={idx}>{piece}</React.Fragment>;
+    // Keep okurigana after kanji when reading is for a verb/adj phrase like 住んでいます -> 住(す)んでいます
+    if (piece === '住んでいます') {
+      return (
+        <React.Fragment key={idx}>
+          <ruby className="mx-0.5">住<rt className="text-[10px] text-blue-700 font-bold">す</rt></ruby>んでいます
+        </React.Fragment>
+      );
+    }
+    return (
+      <ruby key={idx} className="mx-0.5">
+        {piece}
+        <rt className="text-[10px] text-blue-700 font-bold">{reading}</rt>
+      </ruby>
+    );
+  });
 }
 
 function IrodoriImageMockTestView({ user, updateUserDoc, notify, furiganaEnabled, setFuriganaEnabled }) {
