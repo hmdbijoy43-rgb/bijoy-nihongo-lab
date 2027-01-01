@@ -240,6 +240,8 @@ const compressImageFile = (file, maxWidth = 800, quality = 0.72) =>
     reader.readAsDataURL(file);
   });
 
+const hasBengali = (str = '') => /[অ-ঔক-হড়-ঢ়য়-ৡ]/.test(String(str));
+
 const shuffleArray = (arr) => {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -792,7 +794,7 @@ function LearnView({ level, lesson, setLevel, setLesson, cards, user, updateUser
     if (!cur) return { mainJa: '-', kanjiLabel: '-', readingLabel: '-', bnLabel: '-' };
     const isNumberedReading = /^\d+\./.test(String(cur.japanese || '').trim());
     const readingHasKanji = /[\u4e00-\u9faf]/.test(String(cur.reading || ''));
-    const kanjiIsBengali = /[\u0980-\u09ff]/.test(String(cur.kanji || ''));
+    const kanjiIsBengali = hasBengali(cur.kanji);
     if (isNumberedReading && readingHasKanji && kanjiIsBengali) {
       return {
         mainJa: cur.reading,
@@ -1146,9 +1148,9 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
 
   const getCardBn = (c) => {
     const bn = String(c?.bengali || '').trim();
-    if (bn && /[\u0980-\u09ff]/.test(bn)) return bn;
+    if (bn && hasBengali(bn)) return bn;
     const kj = String(c?.kanji || '').trim();
-    if (kj && /[\u0980-\u9ff]/.test(kj)) return kj;
+    if (kj && hasBengali(kj)) return kj;
     return bn || '-';
   };
 
@@ -1177,7 +1179,7 @@ function QuizView({ level, lesson, setLevel, setLesson, cards, user, updateUserD
         ? optSource.filter((x) => {
             if (x.id === cur.id) return false;
             const bn = getCardBn(x);
-            return /[\u0980-\u9ff]/.test(bn) && bn !== curBn;
+            return hasBengali(bn) && bn !== curBn;
           })
         : optSource.filter((x) => {
             if (x.id === cur.id) return false;
